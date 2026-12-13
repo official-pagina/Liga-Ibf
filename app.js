@@ -250,19 +250,35 @@ function vLogin() {
   <p><button class="link" id="cambiar">${reg ? 'Ya tengo cuenta' : 'Soy nuevo, crear cuenta'}</button></p>
   ${reg ? '' : '<p><button class="link" id="olvide">Olvidé mi contraseña</button></p>'}</div>`;
 }
-const MSG = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/email-already-in-use': 'Ese correo ya tiene cuenta. Mejor entra.', 'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.', 'auth/invalid-email': 'Ese correo no es válido.', 'auth/too-many-requests': 'Demasiados intentos. Espera un momento.' };
+const MSG = {
+  'auth/invalid-credential': 'Correo o contraseña incorrectos. Si aún no tienes cuenta, toca "Soy nuevo, crear cuenta".',
+  'auth/invalid-login-credentials': 'Correo o contraseña incorrectos. Si aún no tienes cuenta, toca "Soy nuevo, crear cuenta".',
+  'auth/user-not-found': 'Ese correo no tiene cuenta todavía. Toca "Soy nuevo, crear cuenta".',
+  'auth/wrong-password': 'La contraseña no es correcta.',
+  'auth/email-already-in-use': 'Ese correo ya tiene cuenta. Mejor entra.',
+  'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
+  'auth/invalid-email': 'Ese correo no es válido.',
+  'auth/missing-password': 'Escribe tu contraseña.',
+  'auth/too-many-requests': 'Demasiados intentos. Espera un momento.',
+  'auth/network-request-failed': 'Sin conexión. Revisa tu internet.',
+  'auth/unauthorized-domain': 'Esta página no está autorizada en Firebase (falta agregar el dominio en Authentication).',
+  'auth/operation-not-allowed': 'El inicio con correo no está activado en Firebase (Authentication > Método de acceso).',
+  'auth/configuration-not-found': 'Authentication no está activado en Firebase todavía.',
+  'permission-denied': 'Firebase rechazó el guardado: revisa las reglas de Firestore.',
+};
+const errMsg = (x) => (MSG[x?.code] || 'Algo salió mal. Intenta otra vez.') + (x?.code ? ` (${x.code})` : '');
 function bindLogin() {
   $('#cambiar').onclick = () => { modo = modo === 'entrar' ? 'registro' : 'entrar'; render(); };
   $('#olvide') && ($('#olvide').onclick = async () => {
     const e = $('#le').value.trim(); if (!e) return ($('#lerr').textContent = 'Escribe tu correo primero.');
-    try { await D.recuperar(e); toast('Te mandamos un correo para cambiar tu contraseña'); } catch (x) { $('#lerr').textContent = MSG[x.code] || 'No se pudo enviar.'; }
+    try { await D.recuperar(e); toast('Te mandamos un correo para cambiar tu contraseña'); } catch (x) { $('#lerr').textContent = errMsg(x); }
   });
   document.querySelectorAll('#flogin [data-color]').forEach((b) => (b.onclick = () => { colorReg = b.dataset.color; document.querySelectorAll('#flogin [data-color]').forEach((x) => x.classList.toggle('on', x === b)); }));
   $('#flogin').onsubmit = async (ev) => {
     ev.preventDefault(); $('#lerr').textContent = '';
     const e = $('#le').value.trim(), p = $('#lp').value;
     try { modo === 'registro' ? await D.registro(e, p, $('#ln').value.trim(), colorReg) : await D.login(e, p); }
-    catch (x) { $('#lerr').textContent = MSG[x.code] || 'Algo salió mal. Intenta otra vez.'; }
+    catch (x) { console.error(x); $('#lerr').textContent = errMsg(x); }
   };
 }
 
