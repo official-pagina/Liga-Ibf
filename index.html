@@ -49,12 +49,14 @@ label{font-size:14px;color:var(--mute);font-weight:700}
 .stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
 .stats b{display:block;font:700 24px "Chakra Petch",sans-serif}
 .stats span{font-size:13px;color:var(--mute)}
-.ladder{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}
-.ladder div{flex:none;width:96px;text-align:center;scroll-snap-align:center;font-size:13px;color:var(--mute)}
-.ladder img{width:72px;margin:0 auto 4px}
-.ladder .off img{filter:grayscale(1) brightness(.45)}
-.ladder .on{color:var(--ink);font-weight:800}
-.ladder .on img{transform:scale(1.12)}
+.ladder{position:relative;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:34px 8px 12px;align-items:flex-end}
+.ladder div{flex:none;width:84px;text-align:center;scroll-snap-align:center;font-size:13px;color:var(--mute);position:relative;transition:transform .3s}
+.ladder img{width:60px;margin:0 auto 4px;opacity:.85}
+.ladder .on{width:120px;color:var(--ink);font-weight:800;transform:translateY(-14px)}
+.ladder .on img{width:100px;opacity:1;filter:drop-shadow(0 0 16px var(--lc)) drop-shadow(0 6px 10px #0009)}
+.ladder .on b{display:block;font-size:16px;color:var(--lc)}
+.ladder .on::before{content:"Estás aquí";position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:var(--lc);color:#120d26;font-size:12px;font-weight:800;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.ladder .on::after{content:"";position:absolute;inset:auto 10px -8px;height:4px;border-radius:99px;background:var(--lc)}
 .sec-t{font-size:20px;margin:22px 0 10px}
 .tareas{display:grid;gap:8px}
 .tarea{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}

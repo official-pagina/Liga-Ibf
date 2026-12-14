@@ -130,11 +130,11 @@ let D;
 const ICON = {
   liga: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>',
   ranking: '<path d="M8 21V10M16 21V4M12 21v-7M4 21h16"/>',
-  jovenes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.6 4.5 4.5"/>',
+  miembros: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.6 4.5 4.5"/>',
   perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/>',
   lider: '<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/>',
 };
-const NOMBRES = { liga: 'Mi liga', ranking: 'Ranking', jovenes: 'Miembros', perfil: 'Perfil', lider: 'Líder' };
+const NOMBRES = { liga: 'Mi liga', ranking: 'Ranking', miembros: 'Miembros', perfil: 'Perfil', lider: 'Líder' };
 
 const ordenados = () => [...S.users].sort((a, b) => (b.puntos || 0) - (a.puntos || 0));
 const puesto = (uid) => ordenados().findIndex((u) => u.uid === uid) + 1;
@@ -145,8 +145,9 @@ function render() {
   const tabs = ['liga', 'ranking', 'miembros', 'perfil', ...(D.lider ? ['lider'] : [])];
   if (!tabs.includes(S.tab)) S.tab = 'liga';
   const demo = D.demo ? `<div class="demo">Vista previa con datos de ejemplo <button id="rol">${D.lider ? 'Ver como miembro' : 'Ver como líder'}</button></div>` : '';
-  const V = { liga: vLiga, ranking: vRanking, jovenes: vJovenes, perfil: vPerfil, lider: vLider }[S.tab];
+  const V = { liga: vLiga, ranking: vRanking, miembros: vJovenes, perfil: vPerfil, lider: vLider }[S.tab];
   app.innerHTML = `${demo}<main>${V()}</main><nav>${tabs.map((t) => `<button data-tab="${t}" class="${t === S.tab ? 'on' : ''}"><svg viewBox="0 0 24 24">${ICON[t]}</svg>${NOMBRES[t]}</button>`).join('')}</nav>`;
+  const on = document.querySelector('.ladder .on'); if (on) on.parentElement.scrollLeft = on.offsetLeft - (on.parentElement.clientWidth - on.offsetWidth) / 2;
 }
 
 function vLiga() {
@@ -158,7 +159,7 @@ function vLiga() {
   <div class="card">${L.sig ? `<div class="bar"><i style="width:${L.pct}%;background:${L.c}"></i></div><div class="prog"><span>${esc(L.nombre)}</span><span>Faltan <b>${L.falta}</b> para ${esc(L.sig)}</span></div>` : '<b>¡Llegaste a la liga más alta!</b>'}</div>
   <div class="stats"><div><b>#${pos}</b><span>en el ranking</span></div><div><b>${L.i + 1}/8</b><span>liga</span></div><div><b>${S.movs.filter((m) => m.uid === u.uid && m.puntos > 0).length}</b><span>actividades</span></div></div>
   <h3 class="sec-t">Camino de ligas</h3>
-  <div class="ladder" id="ladder">${LIGAS.map((x, i) => `<div class="${i === L.i ? 'on' : i > L.i ? 'off' : ''}">${img(x)}${esc(x.n)}<br>${x.min} pts</div>`).join('')}</div>
+  <div class="ladder" id="ladder">${LIGAS.map((x, i) => i === L.i ? `<div class="on" style="--lc:${x.c}">${img(x)}<b>${esc(L.nombre)}</b>${x.min} pts</div>` : `<div>${img(x)}${esc(x.n)}<br>${x.min} pts</div>`).join('')}</div>
   <h3 class="sec-t">Cómo ganar puntos</h3>
   <div class="tareas">${TAREAS.map((t) => `<div class="tarea"><span>${esc(t.n)}</span><span class="${t.p > 0 ? 'pos' : 'neg'}">${signo(t.p)}</span></div>`).join('')}</div>
   <h3 class="sec-t">Mis últimos puntos</h3>${hist(mios)}`;
