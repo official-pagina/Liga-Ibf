@@ -147,7 +147,6 @@ function render() {
   const demo = D.demo ? `<div class="demo">Vista previa con datos de ejemplo <button id="rol">${D.lider ? 'Ver como miembro' : 'Ver como líder'}</button></div>` : '';
   const V = { liga: vLiga, ranking: vRanking, miembros: vJovenes, perfil: vPerfil, lider: vLider }[S.tab];
   app.innerHTML = `${demo}<main>${V()}</main><nav>${tabs.map((t) => `<button data-tab="${t}" class="${t === S.tab ? 'on' : ''}"><svg viewBox="0 0 24 24">${ICON[t]}</svg>${NOMBRES[t]}</button>`).join('')}</nav>`;
-  const on = document.querySelector('.ladder .on'); if (on) on.parentElement.scrollLeft = on.offsetLeft - (on.parentElement.clientWidth - on.offsetWidth) / 2;
 }
 
 function vLiga() {
@@ -159,7 +158,9 @@ function vLiga() {
   <div class="card">${L.sig ? `<div class="bar"><i style="width:${L.pct}%;background:${L.c}"></i></div><div class="prog"><span>${esc(L.nombre)}</span><span>Faltan <b>${L.falta}</b> para ${esc(L.sig)}</span></div>` : '<b>¡Llegaste a la liga más alta!</b>'}</div>
   <div class="stats"><div><b>#${pos}</b><span>en el ranking</span></div><div><b>${L.i + 1}/8</b><span>liga</span></div><div><b>${S.movs.filter((m) => m.uid === u.uid && m.puntos > 0).length}</b><span>actividades</span></div></div>
   <h3 class="sec-t">Camino de ligas</h3>
-  <div class="ladder" id="ladder">${LIGAS.map((x, i) => i === L.i ? `<div class="on" style="--lc:${x.c}">${img(x)}<b>${esc(L.nombre)}</b>${x.min} pts</div>` : `<div>${img(x)}${esc(x.n)}<br>${x.min} pts</div>`).join('')}</div>
+  <div class="ladder" id="ladder">${[L.i - 1, L.i, L.i + 1].map((i) => { const x = LIGAS[i]; if (!x) return '<div></div>'; return i === L.i ? `<div class="on" style="--lc:${x.c}"><span class="tag">Estás aquí</span>${img(x)}<b>${esc(L.nombre)}</b>${x.min} pts</div>` : `<div><small>${i < L.i ? 'Anterior' : 'Siguiente'}</small>${img(x)}${esc(x.n)}<br>${x.min} pts</div>`; }).join('')}</div>
+  <button class="btn sec" id="rangos" style="margin-top:10px">Ver todos los rangos</button>
+
   <h3 class="sec-t">Cómo ganar puntos</h3>
   <div class="tareas">${TAREAS.map((t) => `<div class="tarea"><span>${esc(t.n)}</span><span class="${t.p > 0 ? 'pos' : 'neg'}">${signo(t.p)}</span></div>`).join('')}</div>
   <h3 class="sec-t">Mis últimos puntos</h3>${hist(mios)}`;
@@ -222,6 +223,17 @@ function vLider() {
     <button class="btn" id="dar" ${n && pts ? '' : 'disabled'}>${n && pts ? `Dar ${signo(pts)} a ${n} persona${n > 1 ? 's' : ''}` : 'Elige personas y actividad'}</button>
   </div>
   <h3 class="sec-t">Últimos movimientos</h3>${hist(S.movs.slice(0, 25), true)}`;
+}
+
+function verRangos() {
+  const yo = liga(S.yo.puntos);
+  const divs = (i) => { const L = LIGAS[i]; if (i === LIGAS.length - 1) return `Desde ${L.min} pts`; const span = (LIGAS[i + 1].min - L.min) / 3; return DIVS.map((d, k) => `${d} ${Math.round(L.min + span * k)}`).join(' · ') + ' pts'; };
+  const s = document.createElement('div'); s.className = 'sheet';
+  s.innerHTML = `<div role="dialog" aria-modal="true"><button class="x" aria-label="Cerrar">×</button><h2 style="font-size:28px">Rangos</h2><p style="color:var(--mute);margin:6px 0 0">Sube desde Bronce hasta Leyenda.</p>
+    <div class="escalera">${LIGAS.map((x, i) => i).reverse().map((i) => { const x = LIGAS[i], on = i === yo.i; return `<div class="esc${on ? ' on' : ''}${i % 2 ? ' der' : ''}" style="--lc:${x.c}">${img(x)}<span>${on ? '<i class="tag">Estás aquí</i>' : ''}<b>${esc(on ? yo.nombre : x.n)}</b><small>${divs(i)}</small></span></div>`; }).join('')}</div></div>`;
+  s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('.x')) s.remove(); });
+  document.body.append(s);
+  const on = s.querySelector('.esc.on'); if (on) on.scrollIntoView({ block: 'center' });
 }
 
 function verPerfil(uid) {
@@ -290,6 +302,7 @@ document.addEventListener('click', async (e) => {
   else if (b.id === 'rol') { D.toggleLider(); }
   else if (b.dataset.f) { S.filtro = b.dataset.f; render(); }
   else if (b.dataset.ver) { verPerfil(b.dataset.ver); }
+  else if (b.id === 'rangos') { verRangos(); }
   else if (b.dataset.color && b.closest('#fperfil')) { S.color = b.dataset.color; document.querySelectorAll('#fperfil [data-color]').forEach((x) => x.classList.toggle('on', x === b)); }
   else if (b.dataset.emoji !== undefined && b.closest('#fperfil')) { S.emoji = b.dataset.emoji; document.querySelectorAll('#fperfil [data-emoji]').forEach((x) => x.classList.toggle('on', x === b)); }
   else if (b.id === 'salir') { await D.salir(); }
