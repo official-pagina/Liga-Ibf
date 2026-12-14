@@ -383,5 +383,5 @@ new MutationObserver(() => {
     if (!u && antes) { unsub.forEach((f) => typeof f === 'function' && f()); unsub = []; S.users = []; S.movs = []; }
     render();
   });
-  if ('serviceWorker' in navigator && !D.demo) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && !D.demo) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
 })();

@@ -1,5 +1,5 @@
-// Guarda la página para que abra rápido; los datos siempre vienen de Firebase.
-const C = 'liga-v1';
+// Siempre pide la versión más nueva (sin usar la caché del navegador); la copia guardada solo se usa sin internet.
+const C = 'liga-v2';
 const ARCHIVOS = ['./', 'index.html', 'app.js', 'config.js', 'manifest.json', 'iconos/icon-192.png',
   ...['bronce','plata','oro','cristal','maestro','campeon','titan','leyenda'].map(n => `escudos/${n}.png`)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(ARCHIVOS))); self.skipWaiting(); });
@@ -7,5 +7,5 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Pro
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => { const copia = r.clone(); caches.open(C).then(c => c.put(e.request, copia)); return r; }).catch(() => caches.match(e.request)));
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(r => { const copia = r.clone(); caches.open(C).then(c => c.put(e.request, copia)); return r; }).catch(() => caches.match(e.request)));
 });
