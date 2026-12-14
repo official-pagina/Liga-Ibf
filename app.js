@@ -154,6 +154,7 @@ function vLiga() {
   const mios = S.movs.filter((m) => m.uid === u.uid).slice(0, 10);
   return `
   <div class="top"><div><h1>Hola, ${esc(u.nombre.split(' ')[0])}</h1><small>Liga IBF</small></div>${av(u)}</div>
+  ${instalada() ? '' : '<button class="instalar-mini" id="instalar">Instalar la app en tu celular</button>'}
   <section class="hero"><div class="glow" style="background:${L.c}"></div>${img(L)}<h2 style="color:${L.c}">${esc(L.nombre)}</h2><div class="pts"><b>${u.puntos || 0}</b> puntos</div></section>
   <div class="card">${L.sig ? `<div class="bar"><i style="width:${L.pct}%;background:${L.c}"></i></div><div class="prog"><span>${esc(L.nombre)}</span><span>Faltan <b>${L.falta}</b> para ${esc(L.sig)}</span></div>` : '<b>¡Llegaste a la liga más alta!</b>'}</div>
   <div class="stats"><div><b>#${pos}</b><span>en el ranking</span></div><div><b>${L.i + 1}/8</b><span>liga</span></div><div><b>${S.movs.filter((m) => m.uid === u.uid && m.puntos > 0).length}</b><span>actividades</span></div></div>
@@ -205,7 +206,7 @@ function vPerfil() {
     <button class="btn">Guardar</button>
   </form>
   <button class="btn sec" id="salir">Cerrar sesión</button>
-  <p class="empty">Para instalar la app: en el navegador del celular abre el menú y elige "Agregar a pantalla de inicio".</p>`;
+  <div style="margin-top:12px">${btnInstalar()}</div>`;
 }
 
 function vLider() {
@@ -224,6 +225,34 @@ function vLider() {
   </div>
   <h3 class="sec-t">Últimos movimientos</h3>${hist(S.movs.slice(0, 25), true)}`;
 }
+
+// ---------- Instalar la app ----------
+let promptInstalar = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptInstalar = e; });
+window.addEventListener('appinstalled', () => { promptInstalar = null; toast('¡App instalada!'); render(); });
+const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const esIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ICO_COMPARTIR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+async function instalar() {
+  if (promptInstalar) { promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch {} promptInstalar = null; return; }
+  const ios = esIphone();
+  const ua = navigator.userAgent;
+  const fueraDeSafari = ios && (!/Safari\//.test(ua) || /CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV|Line\/|Snapchat|TikTok|GSA\//.test(ua));
+  const url = location.href.split('#')[0];
+  const abrirSafari = ios ? `<div class="safari"><p>${fueraDeSafari ? 'Estás en otra app o navegador. Primero ábrela en Safari:' : '¿No estás en Safari? Ábrela ahí primero:'}</p><a class="btn" id="safari" href="x-safari-${esc(url)}">Abrir en Safari para descargar la app</a><button class="btn sec" id="copiar" type="button">Copiar link para pegarlo en Safari</button></div>` : '';
+  const pasos = ios
+    ? [`Abre esta página en <b>Safari</b>. Si la abriste desde WhatsApp, toca los tres puntos y elige "Abrir en Safari".`, `Toca el botón <b>Compartir</b> ${ICO_COMPARTIR} (abajo en el centro, o arriba junto a la dirección).`, `Baja y toca <b>"Agregar a inicio"</b>.`, `Toca <b>Agregar</b>. Listo: aparece el escudo de Liga IBF en tu pantalla.`]
+    : [`Abre esta página en <b>Chrome</b>.`, `Toca los <b>tres puntos ⋮</b> de arriba a la derecha.`, `Elige <b>"Instalar app"</b> o <b>"Agregar a la pantalla principal"</b>.`, `Toca <b>Instalar</b>. Listo: aparece el escudo de Liga IBF en tu pantalla.`];
+  const s = document.createElement('div'); s.className = 'sheet';
+  s.innerHTML = `<div role="dialog" aria-modal="true"><button class="x" aria-label="Cerrar">×</button><h2 style="font-size:28px">Instalar la app</h2><p style="color:var(--mute);margin:6px 0 14px">${ios ? 'En iPhone' : 'En Android'} se instala desde el navegador, no desde la tienda de apps.</p>${abrirSafari}<ol class="pasos">${pasos.map((p) => `<li>${p}</li>`).join('')}</ol><button class="btn" id="entendido">Entendido</button></div>`;
+  s.addEventListener('click', async (e) => {
+    if (e.target.id === 'safari') { setTimeout(() => { if (!document.hidden) toast('Si no se abrió Safari, usa "Copiar link" y pégalo en Safari.'); }, 1500); return; }
+    if (e.target.id === 'copiar') { try { await navigator.clipboard.writeText(url); toast('Link copiado. Pégalo en Safari.'); } catch { toast(url); } return; }
+    if (e.target === s || e.target.closest('.x') || e.target.id === 'entendido') s.remove();
+  });
+  document.body.append(s);
+}
+const btnInstalar = (cls = '') => instalada() ? '' : `<button class="btn ${cls}" id="instalar">Instalar la app en mi celular</button>`;
 
 function verRangos() {
   const yo = liga(S.yo.puntos);
@@ -303,6 +332,7 @@ document.addEventListener('click', async (e) => {
   else if (b.dataset.f) { S.filtro = b.dataset.f; render(); }
   else if (b.dataset.ver) { verPerfil(b.dataset.ver); }
   else if (b.id === 'rangos') { verRangos(); }
+  else if (b.id === 'instalar') { instalar(); }
   else if (b.dataset.color && b.closest('#fperfil')) { S.color = b.dataset.color; document.querySelectorAll('#fperfil [data-color]').forEach((x) => x.classList.toggle('on', x === b)); }
   else if (b.dataset.emoji !== undefined && b.closest('#fperfil')) { S.emoji = b.dataset.emoji; document.querySelectorAll('#fperfil [data-emoji]').forEach((x) => x.classList.toggle('on', x === b)); }
   else if (b.id === 'salir') { await D.salir(); }
