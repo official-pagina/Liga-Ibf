@@ -16,14 +16,14 @@
 <style>
 :root{color-scheme:dark;--bg:#120d26;--card:#1d1640;--line:#2e2560;--ink:#f3f0ff;--mute:#a59fc9;--gold:#ffc83d;--red:#ff5d6c;--green:#3ddc97;--acc:#8b5cf6}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html{min-height:100%}body{min-height:100lvh}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,.disp{font-family:"Chakra Petch",system-ui,sans-serif;line-height:1.05;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 img{display:block;max-width:100%}
-main{max-width:720px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom));padding-top:calc(16px + env(safe-area-inset-top))}
+main{max-width:720px;min-height:100lvh;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom));padding-top:calc(16px + env(safe-area-inset-top))}
 .demo{background:var(--gold);color:#241a00;font-size:14px;font-weight:700;text-align:center;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 .demo+main{padding-top:16px}
 .demo button{min-height:32px;padding:2px 12px;border-radius:99px;background:#241a00;color:var(--gold);font-size:13px}
@@ -153,6 +153,8 @@ nav button{position:relative}
 .jreloj{position:relative;height:28px;border-radius:99px;background:#0d0a1f;border:1px solid var(--line);overflow:hidden}
 .jreloj i{position:absolute;inset:0;background:linear-gradient(90deg,var(--red),var(--gold));transform-origin:left;animation:vaciar linear forwards}
 .jreloj.parado i{animation-play-state:paused}
+.jmas1{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:900;color:#22c55e;opacity:0;text-shadow:0 1px 2px #000}.jmas1.ver{animation:mas1 .9s ease-out}
+@keyframes mas1{0%{opacity:1;transform:translateY(-50%) scale(1.3)}100%{opacity:0;transform:translateY(-140%)}}
 .jreloj span{position:relative;display:block;text-align:center;font-weight:800;line-height:26px;color:#fff;text-shadow:0 1px 2px #000}
 @keyframes vaciar{to{transform:scaleX(0)}}
 .jrep{font-size:14px;color:var(--mute);text-decoration:underline;justify-self:center}
@@ -171,7 +173,7 @@ nav button{position:relative}
 .mj-racha{font:800 14px "Nunito Sans";background:#0003;border-radius:99px;padding:2px 8px;vertical-align:4px}
 .mj-go{font-size:34px;font-weight:800}
 .sheet.full{align-items:stretch}
-.sheet.full>div{max-height:none;height:100dvh;border-radius:0;border:0;padding:0 16px calc(24px + env(safe-area-inset-bottom));animation:entra .25s ease-out}
+.sheet.full>div{max-height:none;height:100dvh;border-radius:0;border:0;padding:0 16px calc(24px + env(safe-area-inset-bottom));animation:entra .25s ease-out;overflow-y:auto;overscroll-behavior:contain}
 @keyframes entra{from{transform:translateY(30px);opacity:0}}
 .mj-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 0 10px;background:var(--bg)}
 .mj-top h2{flex:1;margin:0;font-size:24px;text-align:left}
@@ -256,21 +258,41 @@ nav button{position:relative}
 .jintro-art{width:130px;height:130px;border-radius:28px;overflow:hidden;box-shadow:0 8px 20px #0006;animation:rebote 2s ease-in-out infinite}.jintro-art .art{width:100%;height:100%;display:block}
 .jleer{margin:0;background:#ffc83d1f;border:1px solid var(--gold);border-radius:12px;padding:10px 12px;text-align:center;font-size:15px}
 .jleer b{color:var(--gold)}
+.cita{white-space:nowrap}
+.jestudio{width:100%;text-align:left;background:#ffc83d14;border:1px solid #ffc83d66;border-radius:14px;padding:12px 14px;box-sizing:border-box}
+.jestudio .jest-t{margin:0;font:700 17px "Chakra Petch",sans-serif;color:var(--gold)}
+.jestudio .jest-n{margin:2px 0 8px;font-size:13px;color:var(--mute)}
+.jestudio ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.jestudio li{display:grid;gap:3px;padding:8px 10px;border-radius:10px;background:#ffffff0d;font-size:14px;line-height:1.35}
+.jestudio li b.cita{font-size:14px;color:var(--gold);font-weight:700;white-space:normal}
+.jestudio li.ok{border-left:3px solid #22c55e}
+.jestudio .jlibs{color:var(--mute)}.jestudio .jlibs em{font-style:normal;color:var(--txt,#fff);font-weight:700}.jestudio .jlibs b{color:#22c55e;font-weight:800}.jestudio .jlibs b,.jestudio .jlibs i{white-space:nowrap;font-style:normal}.jestudio details.jlibs summary{cursor:pointer;color:var(--gold);font-weight:700;margin:4px 0;list-style:none}.jestudio details.jlibs summary::before{content:"▸ "}.jestudio details.jlibs[open] summary::before{content:"▾ "}
+.jestudio li.ok span::after{content:"  ✓";color:#22c55e;font-weight:700}
 .jcompleto{margin:0;color:var(--mute);font-size:14px;text-align:center}
 .jorden{display:grid;gap:6px;margin:0;padding-left:28px}
 .jorden li{background:#0d0a1f;border:1px dashed var(--line);border-radius:10px;padding:8px 12px;color:var(--mute)}
 .jorden li.ok{border:1px solid var(--green);color:var(--green);font-weight:800}
 .jorden li::marker{color:var(--gold);font-weight:800}
+.jorden.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none;counter-reset:lb}
+.jorden.chips li{counter-increment:lb;padding:5px 10px;font-size:14px;border-radius:99px}
+.jorden.chips li::before{content:counter(lb) ". ";color:var(--gold);font-weight:800}
 .jmemo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .carta{min-height:72px;border-radius:12px;background:linear-gradient(135deg,#2a2060,#17123a);border:1px solid var(--line);font-weight:800;font-size:14px;padding:6px;color:var(--gold)}
 .carta.abierta{background:var(--ink);color:#120d26}
 .carta.hecha{background:#3ddc9733;border-color:var(--green);color:var(--green)}
+.carta.hecha{position:relative;opacity:.85}.carta.hecha::after{content:"✓";position:absolute;top:3px;right:6px;font-size:13px;font-weight:900}
+.carta.nueva{animation:pareja .6s ease-out}
+@keyframes pareja{0%{transform:scale(1)}40%{transform:scale(1.12);box-shadow:0 0 0 4px #22c55e88}100%{transform:scale(1)}}
 .jpistas{display:grid;gap:8px;margin:0;padding-left:24px;font-size:16px}
 .jpistas li{background:var(--card);border-radius:10px;padding:10px 12px}
 .jpistas li::marker{color:var(--gold);font-weight:800}
+.jpistas li.paga{background:#f9731626;border:1px solid #f97316;color:#fdba74}.jpistas li.paga::marker{color:#f97316}
+.tnar{color:#fb923c;font-weight:800}
+.btn.paga{background:#f97316;color:#1a0d00;border-color:#f97316}.btn.sec.paga{background:#f9731622;color:#fb923c;border:1px solid #f97316}
+.jverso.paga{border-color:#f97316;background:#f9731618}.jverso.paga cite{color:#fb923c}
 .jfin{display:grid;gap:8px;text-align:center;justify-items:center;padding:12px 0}
-.jfin b{font:700 26px "Chakra Petch",sans-serif}
-.jfin strong{font-size:34px;color:var(--gold)}
+.jfin>b{font:700 26px "Chakra Petch",sans-serif}
+.jfin>strong{font-size:34px;color:var(--gold)}
 .jfin small{color:var(--mute)}
 .jfin .btn{width:100%}
 #caudio{width:100%;display:grid;gap:8px}.parte{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}.parte audio{min-width:0}.parte .link{font-size:13px}
@@ -353,6 +375,79 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .err{color:var(--red);font-weight:700;font-size:14px;min-height:20px}
 .empty{color:var(--mute);text-align:center;padding:20px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Dificultad de los minijuegos */
+.jdif-tit{margin:14px 0 6px;font-weight:900;text-align:left}
+.jdifs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.jreg-t{margin:4px 0 6px;font-weight:900;font-size:16px;text-align:left}
+.jreglas{margin:0 0 12px;padding:12px 14px 12px 30px;background:#0d0a1f;border:1px solid var(--line);border-radius:14px;text-align:left;display:grid;gap:7px;font-size:15px;line-height:1.35;color:#dcd8f0}
+.jreglas b{color:#fff}.jreglas li::marker{color:var(--gold)}
+.jdif{display:grid;justify-items:start;gap:2px;text-align:left;padding:10px 12px;border-radius:16px;background:#1d1b2b;border:2px solid #2f2f3c;transition:transform .1s}
+.jdif:active{transform:scale(.97)}
+.jdif span{font-size:20px;line-height:1}.jdif b{font-size:17px}.jdif small{color:#aab;font-size:12px;line-height:1.25}.jdif i{font-style:normal;font-weight:900;font-size:13px;color:var(--gold)}
+.jdif.d-facil.on{border-color:#22c55e;background:#123322}.jdif.d-medio.on{border-color:#facc15;background:#3a3010}.jdif.d-dificil.on{border-color:#fb923c;background:#3b2210}
+.jdif.d-experto{grid-column:1/-1;background:linear-gradient(120deg,#3a0a12,#1d1b2b)}.jdif.d-experto b{color:#ff6b6b;letter-spacing:1px;text-transform:uppercase}
+.jdif.d-experto.on{border-color:#ef4444;background:linear-gradient(120deg,#7f1d1d,#450a0a);box-shadow:0 0 18px #ef444488}.jdif.d-experto.on small{color:#fecaca}
+.jbono{color:var(--gold)!important;font-weight:800}
+.jbono.no{color:#ff9b9b!important}
+.jmemo.n8{grid-template-columns:repeat(4,1fr)}.jmemo.n8 .carta{min-height:64px;font-size:12px}
+/* Modo Extremo: todo en rojo */
+.sheet.experto>div{background:radial-gradient(120% 60% at 50% 0,#5c0b16,#1a0508 70%)!important}
+.sheet.experto .mj-top.jg{background:linear-gradient(120deg,#ef4444,#7f1d1d)!important}
+.sheet.experto .mj-top:not(.jg){background:#1a0508}
+.sheet.experto .btn:not(.sec){background:linear-gradient(120deg,#ef4444,#b91c1c);color:#fff;box-shadow:0 4px 14px #ef444466}
+.sheet.experto .jop,.sheet.experto .carta{background:#2a0b10;border-color:#7f1d1d}
+.sheet.experto .carta{color:#fecaca}
+.sheet.experto .carta.abierta{background:#fff;border-color:#fff;color:#120d26}
+.sheet.experto .carta.hecha{background:#0f3d2a;border-color:#22c55e;color:#86efac}
+.sheet.experto .jreloj{border-color:#ef4444}.sheet.experto .jreloj i{background:linear-gradient(90deg,#7f1d1d,#ef4444)}
+.sheet.experto .jintro-art{box-shadow:0 0 24px #ef4444aa}
+.sheet.experto .jintro b::after{content:" · EXTREMO";color:#ff6b6b}
+/* Nivel de dificultad del día (pantalla de minijuegos) */
+.ar-dif{margin:0 0 14px;padding:10px 12px;border-radius:16px;background:#1d1b2b;border:1px solid #2f2f3c}
+.ar-dif>b{display:block;font-weight:900;margin-bottom:8px}.ar-dif>small{display:block;color:#aab;font-size:12px;margin-top:8px;font-weight:700}
+.ar-difs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ar-difs button{display:grid;justify-items:center;gap:1px;padding:7px 2px;border-radius:12px;border:2px solid #3a3a48;background:#15141f;color:#fff;font-weight:800;font-size:12.5px}
+.ar-difs button span{font-size:18px;line-height:1.1}.ar-difs button small{color:#aab;font-size:11px}
+.ar-difs .d-facil.on{border-color:#22c55e;background:#123322}.ar-difs .d-medio.on{border-color:#facc15;background:#3a3010}.ar-difs .d-dificil.on{border-color:#fb923c;background:#3b2210}
+.ar-difs .d-experto{color:#ff8a8a}.ar-difs .d-experto.on{border-color:#ef4444;background:linear-gradient(150deg,#b91c1c,#450a0a);color:#fff;box-shadow:0 0 14px #ef444488}
+.ar-difs .off{opacity:.35}
+/* Extremo: las tarjetas de los minijuegos en rojo */
+.ar-lista.experto .ar-card{box-shadow:0 0 0 2px #ef4444,0 8px 24px #ef444466}
+.ar-lista.experto .ar-card>.art{filter:sepia(.6) hue-rotate(-40deg) saturate(2.2) brightness(.8)}
+.ar-lista.experto .ar-card.hecho>.art{filter:sepia(.6) hue-rotate(-40deg) saturate(1) brightness(.55)}
+.ar-lista.experto .ar-pie{background:linear-gradient(transparent,#450a0acc 40%,#2a0508ee)}
+.ar-lista.experto .ar-jugar:not(.ok){background:#ef4444;box-shadow:0 4px 12px #ef444488}
+.ar-lista.experto .ar-mini{border-color:#ef4444}
+.ar-nivel{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 14px;padding:12px 14px;border-radius:14px;border:2px solid var(--nc);background:color-mix(in srgb,var(--nc) 16%,#15141f);color:#fff;text-align:left}
+.ar-nivel span{font-size:20px}.ar-nivel b{flex:1;font-weight:900}.ar-nivel em{font-style:normal;color:var(--nc);margin-left:4px}.ar-nivel i{font-style:normal;font-size:20px;font-weight:900;color:#aab}
+.ar-nivel.d-facil,.nivel-pop .d-facil{--nc:#22c55e}.ar-nivel.d-medio,.nivel-pop .d-medio{--nc:#facc15}.ar-nivel.d-dificil,.nivel-pop .d-dificil{--nc:#fb923c}.ar-nivel.d-experto,.nivel-pop .d-experto{--nc:#ef4444}
+.ar-nivel.d-experto{background:linear-gradient(120deg,#7f1d1d,#2a0508);box-shadow:0 0 14px #ef444466}.ar-nivel.d-experto em{color:#ff8a8a;text-transform:uppercase}
+.nivel-pop{position:fixed;inset:0;z-index:60;background:#000a;display:grid;place-items:center;padding:20px;animation:entra .2s ease-out}
+.np-caja{width:100%;max-width:380px;background:#1d1b2b;border:1px solid #2f2f3c;border-radius:20px;padding:16px;display:grid;gap:8px}
+.np-caja>b{font-size:20px;font-weight:900}.np-caja>small{color:#aab;font-weight:700;font-size:13px;margin-bottom:4px}
+.np-caja [data-nv]{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:2px solid #3a3a48;background:#15141f;color:#fff;text-align:left}
+.np-caja [data-nv] span{font-size:22px}.np-caja [data-nv] b{display:block}.np-caja [data-nv] small{color:#aab;font-size:12px}
+.np-caja [data-nv].on{border-color:var(--nc);background:color-mix(in srgb,var(--nc) 18%,#15141f)}
+.np-caja .d-experto b{color:#ff8a8a}.np-caja .d-experto.on{background:linear-gradient(120deg,#7f1d1d,#2a0508)}
+.np-x{padding:10px;font-weight:800;color:#aab}
+/* Fácil, Intermedio y Difícil: las tarjetas toman un toque del color del nivel */
+.ar-lista.d-facil{--nc:#22c55e}.ar-lista.d-medio{--nc:#facc15}.ar-lista.d-dificil{--nc:#fb923c}
+.ar-lista:not(.experto) .ar-card{box-shadow:0 0 0 2px var(--nc),0 8px 20px #0007}
+.ar-lista:not(.experto) .ar-jugar:not(.ok){background:color-mix(in srgb,var(--nc) 55%,#1d1b2b);color:#fff;box-shadow:none}
+.ar-lista:not(.experto) .ar-mini{border-color:color-mix(in srgb,var(--nc) 50%,transparent)}
+.ar-lista .ar-fuego{z-index:2}
+.np-caja .d-facil b{color:#4ade80}.np-caja .d-medio b{color:#fde047}.np-caja .d-dificil b{color:#fdba74}
+.jreloj.jleyendo,.sheet.experto .jreloj.jleyendo{border-color:#22c55e}.jreloj.jleyendo i,.sheet.experto .jreloj.jleyendo i{background:linear-gradient(90deg,#14532d,#22c55e)}.jreloj.jleyendo span{font-weight:900}
+
+[hidden]{display:none!important}
+.jbanco[hidden]{display:none!important}.jbanco{display:flex!important;flex-wrap:wrap;gap:8px;justify-content:center}.jbanco .jop{flex:0 1 auto;min-height:44px;padding:8px 14px}
+.hueco.actual{background:#ffd23f33;border-radius:6px;outline:2px solid var(--gold);padding:0 4px;animation:pulso 1.2s ease-in-out infinite;display:inline-block}
+.hueco.lleno{color:var(--green);font-weight:800}
+.sheet.experto .hueco.actual{outline-color:#ef4444;background:#ef444433}
+.jetq{text-align:center;font-weight:900;font-size:20px;color:#fff;margin:2px 0 8px}
+.jreloj.contexto{height:auto;border-radius:16px}.jreloj.contexto span{line-height:1.3;padding:8px 14px;font-size:19px;font-weight:800}
+.jreloj .jn{display:inline-block;min-width:30px;padding:0 8px;border-radius:99px;background:#0006;font-size:20px}
+.jreloj:not(.contexto) .jn{background:none;padding:0}
 </style>
 </head>
 <body>

@@ -1,5 +1,5 @@
 import { firebaseConfig, LIDERES } from './config.js';
-import { JUEGOS, abrirJuego, hoy, triviaDeHoy, totalTrivia, reloj, ponerReporte, configurarReportes } from './juegos.js';
+import { JUEGOS, abrirJuego, hoy, contarTrivia, contarBanco, puntosDif, tope, DIFS, reloj, ponerReporte, configurarReportes, configurarMemoria, cargarMemoria, memoriaLocal } from './juegos.js';
 import { CAPS, QUIZ, clave } from './capitulos.js';
 import { dibujo } from './arte.js';
 
@@ -46,8 +46,10 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ini = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const av = (u, big) => `<div class="av${big ? ' big' : ''}${u.emoji ? ' emo' : ''}" style="background:${esc(u.color || COLORES[0])}">${esc(u.emoji || ini(u.nombre))}</div>`;
 const img = (L, cls = '') => L.img === 'leyenda'
-  ? `<span class="ley-wrap ${cls}"><img class="${cls} ley" src="escudos/leyenda.png" alt="${esc(L.n)}"><i class="ley-brillo"></i></span>`
-  : `<img class="${cls}" src="escudos/${L.img}.png" alt="${esc(L.n)}">`;
+  ? `<span class="ley-wrap ${cls}"><img class="${cls} ley" src="escudos/leyenda.png" decoding="sync" alt="${esc(L.n)}"><i class="ley-brillo"></i></span>`
+  : `<img class="${cls}" src="escudos/${L.img}.png" decoding="sync" alt="${esc(L.n)}">`;
+// Los escudos se cargan una vez y se quedan en memoria, para que no parpadeen al cambiar de sección
+const ESCUDOS_LISTOS = LIGAS.map((L) => { const i = new Image(); i.src = `escudos/${L.img}.png`; i.decode?.().catch(() => {}); return i; });
 const signo = (p) => (p > 0 ? `+${p}` : `${p}`);
 const fecha = (t) => new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); }
@@ -65,7 +67,7 @@ function crearDemo() {
     { id: 'e3', uid: 'u0', nombre: 'Obed Ochoa', tarea: 'iglesia', foto: '', nota: '', estado: 'aprobado', fecha: t - 864e5 },
   ];
   let yo = 'u0', lider = true, subs = [];
-  const jugados = { [hoy() - 1]: { trivia: { puntos: 2 } }, [hoy() - 2]: { quien: { puntos: 3 } } }, preguntas = {}, trivia = [], reportes = [];
+  const jugados = { [hoy() - 1]: { trivia: { puntos: 2 } }, [hoy() - 2]: { quien: { puntos: 3 } } }, preguntas = {}, trivia = [], reportes = [], bancos = { versos: [], personajes: [] };
   const emit = () => subs.forEach((f) => f());
   return {
     demo: true,
@@ -87,8 +89,8 @@ function crearDemo() {
     },
     async audiosDe(e) { return e.audios || []; },
     onMisJuegos(cb) { const f = () => cb(jugados[hoy()] || {}, new Set(Object.keys(jugados).map(Number))); subs.push(f); f(); },
-    async jugar(J, p, resumen) {
-      const u = users.find((x) => x.uid === yo); (jugados[hoy()] ||= {})[J.id] = { puntos: p, resumen };
+    async jugar(J, p, resumen, dif) {
+      const u = users.find((x) => x.uid === yo); (jugados[hoy()] ||= {})[J.id] = { puntos: p, resumen, dif };
       if (p > 0) { u.puntos += p; movs.push({ id: 'm' + Math.random(), uid: yo, nombre: u.nombre, tarea: `Juego: ${J.n}`, puntos: p, fecha: Date.now() }); }
       emit();
     },
@@ -98,6 +100,9 @@ function crearDemo() {
     onReportes(cb) { const f = () => cb(lider ? [...reportes] : []); subs.push(f); f(); },
     async resolverReporte(id) { reportes.splice(reportes.findIndex((x) => x.id === id), 1); emit(); },
     async agregarTrivia(q) { trivia.push({ id: 't' + Math.random(), ...q, creado: Date.now() }); emit(); },
+    onBanco(col, cb) { const f = () => cb([...bancos[col]]); subs.push(f); f(); },
+    async agregarBanco(col, q) { bancos[col].push({ id: 'b' + Math.random(), ...q, creado: Date.now() }); emit(); },
+    async quitarBanco(col, id) { bancos[col].splice(bancos[col].findIndex((x) => x.id === id), 1); emit(); },
     async quitarTrivia(id) { trivia.splice(trivia.findIndex((x) => x.id === id), 1); emit(); },
     async agregarPregunta(k, q) { (preguntas[k] ||= []).push(q); emit(); },
     async quitarPregunta(k, i) { preguntas[k].splice(i, 1); if (!preguntas[k].length) delete preguntas[k]; emit(); },
@@ -177,10 +182,10 @@ async function crearFirebase() {
         cb(Object.fromEntries(l.filter((x) => x.dia === d).map((x) => [x.juego, x])), new Set(l.map((x) => x.dia)));
       });
     },
-    async jugar(J, p, resumen) {
+    async jugar(J, p, resumen, dif) {
       const me = auth.currentUser, dia = hoy(), id = `${me.uid}_${J.id}_${dia}`, ahora = Date.now();
       const nombre = S.yo?.nombre || '', b = F.writeBatch(db);
-      b.set(F.doc(db, 'juegos', id), { uid: me.uid, nombre, juego: J.id, dia, puntos: p, resumen, fecha: ahora });
+      b.set(F.doc(db, 'juegos', id), { uid: me.uid, nombre, juego: J.id, dia, puntos: p, resumen, fecha: ahora, ...(dif ? { dif } : {}) });
       if (p > 0) {
         b.set(F.doc(F.collection(db, 'movimientos')), { uid: me.uid, nombre, tarea: `Juego: ${J.n}`, puntos: p, fecha: ahora, por: me.email, juego: id });
         b.update(F.doc(db, 'miembros', me.uid), { puntos: F.increment(p), ultimoJuego: id });
@@ -193,7 +198,18 @@ async function crearFirebase() {
     onTrivia(cb) { return F.onSnapshot(F.query(F.collection(db, 'trivia'), F.orderBy('creado')), (q) => cb(q.docs.map((d) => ({ id: d.id, ...d.data() })))); },
     async agregarTrivia(q) { await F.addDoc(F.collection(db, 'trivia'), { ...q, creado: Date.now() }); },
     async quitarTrivia(id) { await F.deleteDoc(F.doc(db, 'trivia', id)); },
+    // Versículos y personajes que agrega el líder (colecciones versos y personajes)
+    onBanco(col, cb) { return F.onSnapshot(F.query(F.collection(db, col), F.orderBy('creado')), (q) => cb(q.docs.map((d) => ({ id: d.id, ...d.data() })))); },
+    async agregarBanco(col, q) { await F.addDoc(F.collection(db, col), { ...q, creado: Date.now() }); },
+    async quitarBanco(col, id) { await F.deleteDoc(F.doc(db, col, id)); },
     onPreguntas(cb) { return F.onSnapshot(F.collection(db, 'preguntas'), (q) => cb(Object.fromEntries(q.docs.map((d) => [d.id, d.data().lista || []])))); },
+    // Avance de juegos de la persona (colección progreso, un documento por cuenta)
+    async leerMemoria() { const u = auth.currentUser; if (!u) return {}; const d = await F.getDoc(F.doc(db, 'progreso', u.uid)); return d.exists() ? d.data().m || {} : null; },
+    guardarMemoria(k, v) {
+      const u = auth.currentUser; if (!u) return;
+      (this._pend ||= {})[k] = v; clearTimeout(this._t);
+      this._t = setTimeout(() => { const m = this._pend; this._pend = {}; F.setDoc(F.doc(db, 'progreso', u.uid), { m }, { merge: true }).catch((x) => console.error(x)); }, 1200);
+    },
     async agregarPregunta(k, q) { await F.setDoc(F.doc(db, 'preguntas', k), { lista: F.arrayUnion(q) }, { merge: true }); },
     async quitarPregunta(k, i) { const l = [...(S.preguntas[k] || [])]; l.splice(i, 1); await F.setDoc(F.doc(db, 'preguntas', k), { lista: l }); },
     async audiosDe(e) { const q = await F.getDocs(F.collection(db, 'envios', e.id, 'audios')); return q.docs.map((d) => d.data()).sort((a, b) => a.n - b.n).map((d) => d.audio); },
@@ -208,7 +224,7 @@ async function crearFirebase() {
 }
 
 // ---------- Estado y vistas ----------
-const S = { yo: null, users: [], movs: [], envios: [], pendientes: [], juegos: {}, preguntas: {}, trivia: [], reportes: [], tab: 'liga', filtro: 'todos', sel: new Set(), tarea: null, extra: '' };
+const S = { yo: null, users: [], movs: [], envios: [], pendientes: [], juegos: {}, preguntas: {}, trivia: [], versos: [], personajes: [], reportes: [], tab: 'liga', filtro: 'todos', sel: new Set(), tarea: null, extra: '' };
 let D;
 
 const ICON = {
@@ -231,7 +247,10 @@ function render() {
   if (!tabs.includes(S.tab)) S.tab = 'liga';
   const demo = D.demo ? `<div class="demo">Vista previa con datos de ejemplo <button id="rol">${D.lider ? 'Ver como miembro' : 'Ver como líder'}</button></div>` : '';
   const V = { liga: vLiga, ranking: vRanking, miembros: vJovenes, perfil: vPerfil, lider: vLider }[S.tab];
-  app.innerHTML = `${demo}<main>${V()}</main><nav>${tabs.map((t) => `<button data-tab="${t}" class="${t === S.tab ? 'on' : ''}"><svg viewBox="0 0 24 24">${ICON[t]}</svg>${NOMBRES[t]}</button>`).join('')}</nav>`;
+  const html = `${demo}<main>${V()}</main><nav>${tabs.map((t) => `<button data-tab="${t}" class="${t === S.tab ? 'on' : ''}"><svg viewBox="0 0 24 24">${ICON[t]}</svg>${NOMBRES[t]}</button>`).join('')}</nav>`;
+  // Si nada cambió, no se vuelve a dibujar (evita parpadeos)
+  if (html === render.ultimo && app.querySelector('main')) return;
+  render.ultimo = html; app.innerHTML = html;
 }
 
 function vLiga() {
@@ -277,8 +296,11 @@ const NIVELES = [
   { min: 0.6, n: 'Bien', p: [15, 20, 25, 25, 15] },
   { min: 0, n: 'Normal', p: [5, 10, 20, 30, 35] },
 ];
-const MAXJ = JUEGOS.reduce((a, x) => a + x.max, 0);
-const nivelCofre = () => { const pts = JUEGOS.reduce((a, x) => a + (S.juegos[x.id]?.puntos || 0), 0); return NIVELES.find((l) => pts / MAXJ >= l.min); };
+// El máximo depende de la dificultad que eligió en cada juego
+const nivelCofre = () => {
+  const pts = JUEGOS.reduce((a, x) => a + (S.juegos[x.id]?.puntos || 0), 0), max = JUEGOS.reduce((a, x) => a + tope(x, S.juegos[x.id]?.dif || 'facil'), 0);
+  return NIVELES.find((l) => pts / max >= l.min);
+};
 function sortearPremio(L) { let r = Math.random() * 100; for (let i = 0; i < PREMIOS.length; i++) { r -= L.p[i]; if (r < 0) return PREMIOS[i]; } return 2; }
 function vCofre(hechos) {
   const c = S.juegos.cofre, listo = hechos === JUEGOS.length;
@@ -306,9 +328,31 @@ function racha() {
   let n = 0; while (dias.has(d)) { n++; d--; }
   return { n, hoy: dias.has(hoy()) };
 }
+// Dificultad del día: la eligen arriba de los minijuegos y vale para todos los de hoy.
+// Cuando ya jugaron uno, se queda fija hasta mañana.
+const difDeHoy = () => {
+  const jugada = JUEGOS.map((x) => S.juegos[x.id]?.dif).find(Boolean);
+  if (jugada && !D.demo) return jugada;
+  return localStorage.getItem('dif_' + hoy()) || 'facil';
+};
+// Ventanita para elegir el nivel de dificultad del día
+function elegirNivel() {
+  if (JUEGOS.some((x) => S.juegos[x.id]?.dif) && !D.demo) return toast(`Hoy ya empezaste a jugar en ${DIFS.find((d) => d.id === difDeHoy()).n}. Mañana puedes cambiarlo.`);
+  const v = document.createElement('div'); v.className = 'nivel-pop';
+  v.innerHTML = `<div class="np-caja"><b>Nivel de dificultad</b><small>Se usa en todos los minijuegos de hoy. Al jugar el primero ya no se puede cambiar hasta mañana.</small>
+    ${DIFS.map((d) => `<button data-nv="${d.id}" class="d-${d.id}${d.id === difDeHoy() ? ' on' : ''}"><div><b>${d.n}</b><small>${d.d}</small></div></button>`).join('')}
+    <button class="np-x">Cancelar</button></div>`;
+  v.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-nv]');
+    if (b) { localStorage.setItem('dif_' + hoy(), b.dataset.nv); pintarMJ(); return v.remove(); }
+    if (e.target === v || e.target.closest('.np-x')) v.remove();
+  });
+  document.body.append(v);
+}
 function pintarMJ() {
   const s = $('#mj'); if (!s) return;
   const ganados = Object.values(S.juegos).reduce((a, x) => a + (x.puntos || 0), 0), hechos = JUEGOS.filter((x) => S.juegos[x.id]).length, R = racha();
+  const dif = difDeHoy(), fija = hechos > 0 && !D.demo && JUEGOS.some((x) => S.juegos[x.id]?.dif);
   const f = S.mjFiltro || 'todos', lista = JUEGOS.filter((x) => f === 'todos' || (f === 'faltan' ? !S.juegos[x.id] : S.juegos[x.id]));
   s.firstElementChild.innerHTML = `<div class="ar-top"><button class="mj-back" id="mjcerrar" aria-label="Volver">‹</button><span class="ar-migas"><b>Mi liga</b> › Minijuegos</span></div>
     <h2 class="ar-tit">Minijuegos</h2><p class="ar-sub">¿Tienes 5 minutos? Juega y gana puntos para tu liga.</p>
@@ -320,10 +364,13 @@ function pintarMJ() {
     ${R.hoy ? '' : `<p class="ar-aviso">${R.n ? `¡Juega hoy para no perder tu racha de ${R.n} ${R.n === 1 ? 'día' : 'días'}!` : 'Juega hoy y empieza tu racha 🔥'}</p>`}
     ${vCofre(hechos)}
     <div class="ar-chips">${[['todos', '🎮 Todos', JUEGOS.length], ['faltan', '⏳ Por jugar', JUEGOS.length - hechos], ['jugados', '✅ Jugados', hechos]].map(([k, t, n]) => `<button data-mjf="${k}" class="ch-${k}${f === k ? ' on' : ''}">${t} <i>${n}</i></button>`).join('')}</div>
+    ${(() => { const D0 = DIFS.find((d) => d.id === dif); return `<button class="ar-nivel d-${dif}" id="mjdif"><b>Nivel de dificultad <em>${esc(D0.n)}</em></b><i>${fija ? '🔒' : '›'}</i></button>`; })()}
+    <div class="ar-lista d-${dif}${dif === 'experto' ? ' experto' : ''}">
     ${lista.length ? lista.map((x, k) => { const h = S.juegos[x.id]; return `<div class="ar-card${h ? ' hecho' : ''}" ${!h || D.demo ? `data-mj="${x.id}" role="button" tabindex="0"` : ''} style="animation-delay:${k * 60}ms">${!h && k === 0 && f !== 'jugados' ? '<span class="ar-fuego">🔥</span>' : ''}${dibujo(x.id)}
-      <div class="ar-pie"><span class="ar-mini">${dibujo(x.id)}</span><div><b>${esc(x.n)}</b><small>${esc(x.pts)} pts · ${esc(x.d)}</small></div>
+      <div class="ar-pie"><span class="ar-mini">${dibujo(x.id)}</span><div><b>${esc(x.n)}</b><small>hasta +${tope(x, dif)} pts · ${esc(x.d)}</small></div>
       ${h ? `<button class="ar-jugar ok" ${D.demo ? `data-mj="${x.id}"` : 'disabled'}>✓ ${signo(h.puntos)}</button>` : `<button class="ar-jugar" data-mj="${x.id}">Jugar</button>`}</div></div>`; }).join('')
       : `<p class="ar-vacio">${f === 'faltan' ? '¡Ya jugaste todos los de hoy! 🎉 Vuelve mañana.' : 'Todavía no juegas ninguno hoy.'}</p>`}
+    </div>
     <p class="ar-pie-txt">⏳ Nuevos juegos en ${faltaReinicio()} · Un intento al día por juego${D.demo ? ' · En la vista previa puedes repetir' : ''}</p>`;
 }
 function abrirMinijuegos() {
@@ -332,10 +379,11 @@ function abrirMinijuegos() {
   s.addEventListener('click', (e) => {
     if (e.target.closest('#mjcerrar')) return s.remove();
     const fl = e.target.closest('[data-mjf]'); if (fl) { S.mjFiltro = fl.dataset.mjf; return pintarMJ(); }
+    if (e.target.closest('#mjdif')) return elegirNivel();
     if (e.target.closest('#abrircofre')) return abrirCofre();
     const c = e.target.closest('[data-mj]'); if (!c) return;
     const J = JUEGOS.find((x) => x.id === c.dataset.mj);
-    abrirJuego(J.id, (p, r) => D.jugar(J, p, r), { demo: D.demo, extra: { trivia: S.trivia }, full: true, estilo: ESTILO_J[J.id], arte: dibujo(J.id) });
+    abrirJuego(J.id, (p, r, d) => D.jugar(J, p, r, d), { demo: D.demo, extra: { trivia: S.trivia, versos: S.versos, quien: S.personajes }, dif: difDeHoy(), full: true, estilo: ESTILO_J[J.id], arte: dibujo(J.id) });
   });
   document.body.append(s); pintarMJ();
 }
@@ -603,6 +651,8 @@ function vLider() {
   </div>
   ${vReportes()}
   ${vTrivia()}
+  ${vVersos()}
+  ${vPersonajes()}
   ${vPreguntas()}
   <h3 class="sec-t">Últimos movimientos</h3>${hist(S.movs.slice(0, 25), true)}`;
 }
@@ -617,10 +667,10 @@ function vReportes() {
 }
 
 function vTrivia() {
-  const hoyQ = triviaDeHoy(S.trivia);
-  return `<details class="misiones" id="trivs"${S.trivsAb ? ' open' : ''} style="margin-top:22px"><summary><span>Preguntas de la trivia</span><small>${totalTrivia() + S.trivia.length} preguntas</small></summary><div class="tareas">
-  <p class="aviso" style="text-align:left">Cada día salen 5 preguntas nuevas, en orden, y no se repiten hasta que se acaban todas. Si alguien falla, no se le dice la respuesta: se le dice dónde leerla. Las que agregues aquí se guardan y salen primero, 5 por día, a partir del día siguiente.</p>
-  <div class="card" style="margin-top:8px"><b>Hoy salen:</b><ol class="jpistas" style="margin-top:6px">${hoyQ.map((q) => `<li>${esc(q.q)}<br><small style="color:var(--mute)">${esc(q.ok)} · ${esc(q.cita)}</small></li>`).join('')}</ol></div>
+  const c = contarTrivia(S.trivia), NIV = ['', 'Fácil', 'Intermedio', 'Difícil'];
+  return `<details class="misiones" id="trivs"${S.trivsAb ? ' open' : ''} style="margin-top:22px"><summary><span>Preguntas de la trivia</span><small>${c[1] + c[2] + c[3]} preguntas</small></summary><div class="tareas">
+  <p class="aviso" style="text-align:left">Cada vez que alguien juega salen 5 preguntas al azar de la dificultad que eligió (Extremo usa las difíciles). Si alguien falla, no se le dice la respuesta: se le dice dónde leerla. Las que agregues aquí entran al montón de su dificultad.</p>
+  <div class="card" style="margin-top:8px"><b>Preguntas por dificultad:</b> 🟢 Fácil ${c[1]} · 🟡 Intermedio ${c[2]} · 🟠 Difícil ${c[3]}</div>
   <form id="ftriv" class="card">
     <input id="tq" placeholder="Pregunta" required maxlength="160">
     <input id="tok" placeholder="Respuesta correcta" required maxlength="80">
@@ -628,9 +678,51 @@ function vTrivia() {
     <input id="tm2" placeholder="Respuesta incorrecta 2" required maxlength="80">
     <input id="tm3" placeholder="Respuesta incorrecta 3 (opcional)" maxlength="80">
     <input id="tcita" placeholder="Dónde leerlo (ej. Juan 2)" required maxlength="60">
+    <select id="tniv"><option value="1">🟢 Fácil</option><option value="2" selected>🟡 Intermedio</option><option value="3">🟠 Difícil (también sale en Extremo)</option></select>
     <button class="btn">Agregar a la trivia</button>
   </form>
-  ${S.trivia.length ? `<ul class="hist">${S.trivia.map((q) => `<li><span>${esc(q.q)}<small>${esc(q.ok)} · ${esc(q.cita)}</small></span><button class="undo" data-tborrar="${esc(q.id)}">Borrar</button></li>`).join('')}</ul>` : '<p class="empty">Aún no agregas preguntas propias.</p>'}
+  ${S.trivia.length ? `<ul class="hist">${S.trivia.map((q) => `<li><span>${esc(q.q)}<small>${esc(q.ok)} · ${esc(q.cita)} · ${NIV[q.nivel || 2]}</small></span><button class="undo" data-tborrar="${esc(q.id)}">Borrar</button></li>`).join('')}</ul>` : '<p class="empty">Aún no agregas preguntas propias.</p>'}
+  </div></details>`;
+}
+
+const NIVSEL = (id) => `<select id="${id}"><option value="1">Fácil</option><option value="2" selected>Intermedio</option><option value="3">Difícil (también sale en Extremo)</option></select>`;
+const NIVN = ['', 'Fácil', 'Intermedio', 'Difícil'];
+function vVersos() {
+  const c = contarBanco('versos', S.versos);
+  return `<details class="misiones" id="versos"${S.versosAb ? ' open' : ''} style="margin-top:22px"><summary><span>Versículos para completar</span><small>${c[1] + c[2] + c[3]} versículos</small></summary><div class="tareas">
+  <p class="aviso" style="text-align:left">Escribe el versículo completo y la palabra principal que van a adivinar. La app esconde esa y 2 más (3 más en Extremo). Las incorrectas deben parecerse para que cueste trabajo.</p>
+  <div class="card" style="margin-top:8px"><b>Por dificultad:</b> Fácil ${c[1]} · Intermedio ${c[2]} · Difícil ${c[3]}</div>
+  <form id="fverso" class="card">
+    <input id="vcita" placeholder="Cita (ej. Juan 3:16)" required maxlength="40">
+    <textarea id="vtxt" placeholder="Versículo completo (Reina-Valera 1960)" required maxlength="400" rows="3"></textarea>
+    <input id="vok" placeholder="Palabra principal que falta (tal como está en el versículo)" required maxlength="30">
+    <input id="vm1" placeholder="Palabra incorrecta 1" required maxlength="30">
+    <input id="vm2" placeholder="Palabra incorrecta 2" required maxlength="30">
+    <input id="vm3" placeholder="Palabra incorrecta 3" required maxlength="30">
+    ${NIVSEL('vniv')}
+    <button class="btn">Agregar versículo</button>
+  </form>
+  ${S.versos.length ? `<ul class="hist">${S.versos.map((v) => `<li><span>${esc(v.cita)} · falta "${esc(v.ok)}"<small>${esc(v.txt.slice(0, 70))}… · ${NIVN[v.nivel || 2]}</small></span><button class="undo" data-bborrar="versos:${esc(v.id)}">Borrar</button></li>`).join('')}</ul>` : '<p class="empty">Aún no agregas versículos propios.</p>'}
+  </div></details>`;
+}
+function vPersonajes() {
+  const c = contarBanco('quien', S.personajes);
+  return `<details class="misiones" id="perss"${S.perssAb ? ' open' : ''} style="margin-top:22px"><summary><span>Personajes de ¿Quién soy?</span><small>${c[1] + c[2] + c[3]} personajes</small></summary><div class="tareas">
+  <p class="aviso" style="text-align:left">Escribe 3 pistas en primera persona: la 1 es la más difícil y la 3 la más fácil. En Extremo solo salen las pistas 1 y 2.</p>
+  <div class="card" style="margin-top:8px"><b>Por dificultad:</b> Fácil ${c[1]} · Intermedio ${c[2]} · Difícil ${c[3]}</div>
+  <form id="fquien" class="card">
+    <input id="pn" placeholder="Personaje (ej. Moisés)" required maxlength="40">
+    <input id="pp1" placeholder="Pista 1, la más difícil (ej. Me escondieron en una canasta)" required maxlength="140">
+    <input id="pp2" placeholder="Pista 2" required maxlength="140">
+    <input id="pp3" placeholder="Pista 3, la más fácil" required maxlength="140">
+    <input id="pm1" placeholder="Otro personaje (incorrecto) 1" required maxlength="40">
+    <input id="pm2" placeholder="Otro personaje (incorrecto) 2" required maxlength="40">
+    <input id="pm3" placeholder="Otro personaje (incorrecto) 3" required maxlength="40">
+    <input id="pcita" placeholder="Dónde leerlo (ej. Éxodo 2 y 3)" required maxlength="60">
+    ${NIVSEL('pniv')}
+    <button class="btn">Agregar personaje</button>
+  </form>
+  ${S.personajes.length ? `<ul class="hist">${S.personajes.map((p) => `<li><span>${esc(p.n)}<small>${esc(p.cita)} · ${NIVN[p.nivel || 2]}</small></span><button class="undo" data-bborrar="personajes:${esc(p.id)}">Borrar</button></li>`).join('')}</ul>` : '<p class="empty">Aún no agregas personajes propios.</p>'}
   </div></details>`;
 }
 
@@ -681,14 +773,15 @@ async function instalar() {
 const btnInstalar = (cls = '') => instalada() ? '' : `<button class="btn ${cls}" id="instalar">Instalar la app en mi celular</button>`;
 
 // Leyenda es una liga oculta: se revela cuando tú o alguien del grupo llega
-const leyendaVisible = () => S.demoLey !== undefined ? S.demoLey : S.users.some((u) => (u.puntos || 0) >= LIGAS[7].min) || (S.yo?.puntos || 0) >= LIGAS[7].min;
+// Leyenda solo aparece en Rangos y en el camino para quien ya llegó; los demás solo la ven en el ranking o perfil de esa persona
+const leyendaVisible = () => S.demoLey !== undefined ? S.demoLey : (S.yo?.puntos || 0) >= LIGAS[7].min;
 
 function verRangos() {
   const yo = liga(S.yo.puntos);
   const divs = (i) => { const L = LIGAS[i]; if (i === LIGAS.length - 1) return `Desde ${L.min} pts`; const span = (LIGAS[i + 1].min - L.min) / 3; return DIVS.map((d, k) => `${d} ${Math.round(L.min + span * k)}`).join(' · ') + ' pts'; };
   const s = document.createElement('div'); s.className = 'sheet';
   s.innerHTML = `<div role="dialog" aria-modal="true"><button class="x" aria-label="Cerrar">×</button><h2 style="font-size:28px">Rangos</h2><p style="color:var(--mute);margin:6px 0 0">${leyendaVisible() ? 'Sube desde Bronce hasta Leyenda.' : 'Sube desde Bronce hasta Titán.'}</p>
-    ${D.demo ? `<button class="link" id="demoley" style="display:block;margin:4px auto 0;font-size:13px">(Vista previa) ${leyendaVisible() ? 'Ver como si nadie fuera Leyenda' : 'Ver como si alguien ya fuera Leyenda'}</button>` : ''}
+    ${D.demo ? `<button class="link" id="demoley" style="display:block;margin:4px auto 0;font-size:13px">(Vista previa) ${leyendaVisible() ? 'Ver como si no fueras Leyenda' : 'Ver como si ya fueras Leyenda'}</button>` : ''}
     <div class="escalera">${LIGAS.map((x, i) => i).reverse().map((i) => { const x = LIGAS[i], on = i === yo.i;
       if (i === 7 && !leyendaVisible()) return '';
       return `<div class="esc${on ? ' on' : ''}${i % 2 ? ' der' : ''}" style="--lc:${x.c}">${img(x)}<span>${on ? '<i class="tag">Estás aquí</i>' : ''}<b>${esc(x.n)}</b><small>${divs(i)}</small></span></div>`; }).join('')}</div></div>`;
@@ -767,8 +860,9 @@ document.addEventListener('click', async (e) => {
   else if (b.id === 'instalar') { instalar(); }
   else if (b.dataset.completar) { completarMision(b.dataset.completar); }
   else if (b.id === 'minijuegos') { abrirMinijuegos(); }
-  else if (b.dataset.jugar) { const J = JUEGOS.find((x) => x.id === b.dataset.jugar); abrirJuego(J.id, (p, r) => D.jugar(J, p, r), { demo: D.demo, extra: { trivia: S.trivia } }); }
+  else if (b.dataset.jugar) { const J = JUEGOS.find((x) => x.id === b.dataset.jugar); abrirJuego(J.id, (p, r, d) => D.jugar(J, p, r, d), { demo: D.demo, extra: { trivia: S.trivia, versos: S.versos, quien: S.personajes } }); }
   else if (b.dataset.resolver) { try { await D.resolverReporte(b.dataset.resolver); toast('Reporte quitado'); } catch { toast('No se pudo guardar'); } }
+  else if (b.dataset.bborrar) { const [col, id] = b.dataset.bborrar.split(':'); try { await D.quitarBanco(col, id); toast('Borrado'); } catch { toast('No se pudo borrar'); } }
   else if (b.dataset.tborrar) { try { await D.quitarTrivia(b.dataset.tborrar); toast('Pregunta borrada'); } catch { toast('No se pudo borrar'); } }
   else if (b.dataset.qborrar) { const [k, i] = JSON.parse(b.dataset.qborrar); try { await D.quitarPregunta(k, i); toast('Pregunta borrada'); } catch { toast('No se pudo borrar'); } }
   else if (b.dataset.oir) {
@@ -800,7 +894,7 @@ document.addEventListener('click', async (e) => {
     if (m) { try { await D.deshacer(m); toast('Movimiento deshecho'); } catch { toast('No se pudo deshacer'); } }
   }
 });
-document.addEventListener('toggle', (e) => { if (e.target.id === 'misiones') S.misiones = e.target.open; if (e.target.id === 'juegos') S.juegosAb = e.target.open; if (e.target.id === 'pregs') S.pregsAb = e.target.open; if (e.target.id === 'trivs') S.trivsAb = e.target.open; if (e.target.id === 'reps') S.repsAb = e.target.open; }, true);
+document.addEventListener('toggle', (e) => { if (e.target.id === 'misiones') S.misiones = e.target.open; if (e.target.id === 'juegos') S.juegosAb = e.target.open; if (e.target.id === 'pregs') S.pregsAb = e.target.open; if (e.target.id === 'trivs') S.trivsAb = e.target.open; if (e.target.id === 'versos') S.versosAb = e.target.open; if (e.target.id === 'perss') S.perssAb = e.target.open; if (e.target.id === 'reps') S.repsAb = e.target.open; }, true);
 document.addEventListener('change', (e) => {
   if (e.target.dataset.sel) { const id = e.target.dataset.sel; e.target.checked ? S.sel.add(id) : S.sel.delete(id); const y = scrollY, q = $('.sel').scrollTop; render(); scrollTo(0, y); $('.sel').scrollTop = q; }
 });
@@ -814,7 +908,20 @@ document.addEventListener('submit', async (e) => {
   if (e.target.id === 'ftriv') {
     e.preventDefault();
     const v = (id) => $('#' + id).value.trim();
-    try { await D.agregarTrivia({ q: v('tq'), ok: v('tok'), m: [v('tm1'), v('tm2'), v('tm3')].filter(Boolean), cita: v('tcita') }); toast('Pregunta agregada a la trivia'); } catch (x) { console.error(x); toast('No se pudo guardar'); }
+    try { await D.agregarTrivia({ q: v('tq'), ok: v('tok'), m: [v('tm1'), v('tm2'), v('tm3')].filter(Boolean), cita: v('tcita'), nivel: +v('tniv') }); toast('Pregunta agregada a la trivia'); } catch (x) { console.error(x); toast('No se pudo guardar'); }
+    return;
+  }
+  if (e.target.id === 'fverso') {
+    e.preventDefault();
+    const v = (id) => $('#' + id).value.trim(), txt = v('vtxt').replace(/\s+/g, ' '), ok = v('vok');
+    if (!new RegExp(`(^|[^\\p{L}])${ok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'u').test(txt)) return toast('La palabra que falta debe estar escrita igual dentro del versículo');
+    try { await D.agregarBanco('versos', { cita: v('vcita'), txt, ok, m: [v('vm1'), v('vm2'), v('vm3')], nivel: +v('vniv') }); toast('Versículo agregado'); } catch (x) { console.error(x); toast('No se pudo guardar'); }
+    return;
+  }
+  if (e.target.id === 'fquien') {
+    e.preventDefault();
+    const v = (id) => $('#' + id).value.trim();
+    try { await D.agregarBanco('personajes', { n: v('pn'), p: [v('pp1'), v('pp2'), v('pp3')], m: [v('pm1'), v('pm2'), v('pm3')], cita: v('pcita'), nivel: +v('pniv') }); toast('Personaje agregado'); } catch (x) { console.error(x); toast('No se pudo guardar'); }
     return;
   }
   if (e.target.id === 'fpreg') {
@@ -846,8 +953,10 @@ new MutationObserver(() => {
   configurarReportes((r) => D.reportar(r));
   D.onUser((u) => {
     const antes = S.yo; S.yo = u || null;
-    if (u && !antes) { unsub = [D.onUsers((l) => { S.users = l; render(); }), D.onMovs((l) => { S.movs = l; render(); }), D.onMisEnvios((l) => { S.envios = l; render(); }), D.onPendientes((l) => { S.pendientes = l; render(); }), D.onMisJuegos((l, dias) => { S.juegos = l; S.diasJugados = dias; render(); }), D.onPreguntas((l) => { S.preguntas = l; render(); }), D.onTrivia((l) => { S.trivia = l; render(); }), D.onReportes((l) => { S.reportes = l; render(); })]; }
-    if (!u && antes) { unsub.forEach((f) => typeof f === 'function' && f()); unsub = []; S.users = []; S.movs = []; S.envios = []; S.pendientes = []; S.juegos = {}; S.preguntas = {}; S.trivia = []; S.reportes = []; }
+    if (u && !antes && !D.demo) { configurarMemoria((k, v) => D.guardarMemoria(k, v)); D.leerMemoria().then((m) => (m ? cargarMemoria(m) : Object.entries(memoriaLocal()).forEach(([k, v]) => D.guardarMemoria(k, v)))).catch((x) => console.error(x)); }
+    if (u && !antes) { unsub = [D.onUsers((l) => { S.users = l; render(); }), D.onMovs((l) => { S.movs = l; render(); }), D.onMisEnvios((l) => { S.envios = l; render(); }), D.onPendientes((l) => { S.pendientes = l; render(); }), D.onMisJuegos((l, dias) => { S.juegos = l; S.diasJugados = dias; render(); }), D.onPreguntas((l) => { S.preguntas = l; render(); }), D.onTrivia((l) => { S.trivia = l; render(); }), D.onBanco('versos', (l) => { S.versos = l; render(); }), D.onBanco('personajes', (l) => { S.personajes = l; render(); }), D.onReportes((l) => { S.reportes = l; render(); })]; }
+    if (!u && antes && !D.demo) { configurarMemoria(null); cargarMemoria({}); }
+    if (!u && antes) { unsub.forEach((f) => typeof f === 'function' && f()); unsub = []; S.users = []; S.movs = []; S.envios = []; S.pendientes = []; S.juegos = {}; S.preguntas = {}; S.trivia = []; S.versos = []; S.personajes = []; S.reportes = []; }
     render();
   });
   if ('serviceWorker' in navigator && !D.demo) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
