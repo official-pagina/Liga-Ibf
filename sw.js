@@ -1,6 +1,6 @@
 // Siempre pide la versión más nueva (sin usar la caché del navegador); la copia guardada solo se usa sin internet.
-const C = 'liga-v5';
-const ARCHIVOS = ['./', 'index.html', 'app.js', 'juegos.js', 'capitulos.js', 'arte.js', 'config.js', 'manifest.json', 'iconos/icon-192.png',
+const C = 'liga-v6';
+const ARCHIVOS = ['./', 'index.html', 'app.js', 'juegos.js', 'filtro.js', 'capitulos.js', 'arte.js', 'config.js', 'manifest.json', 'iconos/icon-192.png',
   ...['bronce','plata','oro','cristal','maestro','campeon','titan','leyenda'].map(n => `escudos/${n}.png`)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(ARCHIVOS))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))); self.clients.claim(); });

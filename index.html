@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Liga IBF</title>
-<meta name="claude:search" content="App de ligas para una iglesia: cada participante tiene un perfil, sube de liga (Bronce a Leyenda) con puntos por actividades y compite en un ranking. Pantallas de Mi liga, Ranking, Miembros, Perfil y un panel del líder para dar puntos. Estilo de videojuego oscuro con escudos brillantes, parecido a las ligas de juegos competitivos móviles.">
+<meta name="claude:search" content="App de ligas para una iglesia: cada participante tiene un perfil, sube de liga (Bronce a Leyenda) con puntos por actividades y compite en un ranking. Pantallas de Mi liga, Ranking, Comunidad, Perfil y un panel del líder para dar puntos. Estilo de videojuego oscuro con escudos brillantes, parecido a las ligas de juegos competitivos móviles.">
 <meta name="theme-color" content="#120d26">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="iconos/icon-192.png">
@@ -206,7 +206,11 @@ nav button{position:relative}
 .ar-migas{color:#aab;font-weight:700;font-size:14px}.ar-migas b{color:#dde}
 .ar-tit{font:400 40px "Lilita One",sans-serif;letter-spacing:1px;text-transform:uppercase;margin:2px 0 0;text-align:left}
 .ar-sub{color:#b9b9c8;font-size:14px;margin:0 0 12px}
-.ar-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.ar-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.ar-com{background:radial-gradient(circle at 50% 20%,#3730a3,#0f0d2e 75%)!important;border:1px solid #facc15!important}.ar-com small{color:#fde68a!important}.ar-com b{color:#fff!important}
+.btn.comodin{background:#facc1522;color:#fde68a;border:1px solid #facc15;margin-top:6px}
+.jpistas li.comodin{background:#facc1522;border:1px solid #facc15;color:#fef3c7}
+.jcom{display:block;margin:6px 0;padding:8px 10px;border-radius:10px;background:#facc1522;border:1px solid #facc15;color:#fef3c7;font-weight:700}
 .ar-stats>div{display:grid;justify-items:center;background:#22222c;border:1px solid #2f2f3c;border-radius:16px;padding:10px 4px;text-align:center}
 .ar-stats span{font-size:22px;line-height:1}.ar-stats b{font:400 26px "Lilita One",sans-serif;line-height:1.1}.ar-stats small{color:#aab;font-weight:700;font-size:12px}
 .ar-racha{background:linear-gradient(150deg,#ff7a1a,#e11d48)!important;border:0!important}
@@ -254,6 +258,32 @@ nav button{position:relative}
 .ar-jugar.ok{background:#2b2b38;box-shadow:none;color:#8f8}
 .ar-fuego{position:absolute;top:10px;left:10px;width:30px;height:30px;border-radius:9px;background:#ff5a1f;display:grid;place-items:center;font-size:16px;z-index:2}
 .ar-vacio{text-align:center;color:#ccd;font-weight:800;padding:30px 0}
+.ar-ads{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:-2px 0 12px;font-size:12.5px;color:#cbd5e1}
+.ar-ads b{width:100%;text-align:center;color:#fff;font-size:13.5px}.ar-ads span{background:#ffffff14;border-radius:99px;padding:3px 9px;font-weight:700}
+.ar-btns{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
+.ar-jugar.ad,.btn.ad{background:linear-gradient(110deg,#0ea5e9,#6366f1)!important;box-shadow:0 4px 12px #0ea5e966!important;color:#fff!important}
+.ar-jugar.ad{font-size:12px;padding:3px 11px;line-height:1.3;min-height:30px}
+.ar-jugar.ad.rep{background:linear-gradient(110deg,#8b5cf6,#6366f1)!important}
+.an-tit{display:block;font-size:20px;margin:4px 0 8px}.an-conf .btn{margin-top:8px}
+.cf-ad{background:#ffffff2a;border-radius:99px;padding:7px 10px;font-weight:900;font-size:13px;color:#fff;flex:none}
+.juego.bloq .jops,.juego.bloq .jop,.juego.bloq .carta,.juego.bloq .jlib,.juego.bloq button:not(.x2){pointer-events:none}
+.juego.bloq .jops{animation:apareceR .7s ease-out}
+@keyframes apareceR{from{opacity:.25}to{opacity:1}}
+.jadnota{display:block;color:var(--mute);margin:-4px 0 10px}
+.anuncio{position:fixed;inset:0;z-index:40;background:#000d;display:flex;align-items:safe center;justify-content:center;padding:18px;overflow-y:auto}
+.an-caja{background:#14141c;border-radius:20px;padding:16px;width:100%;max-width:420px;color:#fff;text-align:center}
+.an-top{display:flex;justify-content:space-between;align-items:center;color:#99a;font-weight:800;font-size:13px}
+.an-n{background:#ffffff1a;border-radius:99px;min-width:34px;padding:4px 10px;color:#fff}
+.an-ej{margin:12px 0;border:2px dashed #ffffff33;border-radius:14px;padding:38px 12px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.an-ej span{font-size:44px}.an-ej small{color:#99a}
+.an-igl{margin:12px 0;border-radius:16px;padding:16px 14px;background:linear-gradient(150deg,#1e3a8a,#4c1d95);text-align:left}
+.an-igl-t{display:block;text-align:center;font-size:20px;margin-bottom:10px}
+.an-igl ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.an-igl li{background:#ffffff14;border-radius:12px;padding:8px 12px}.an-igl li b{display:block;font-size:15px}.an-igl li span{color:#fde68a;font-weight:800;font-size:14px}
+.an-igl p{text-align:center;margin:12px 0 0;font-weight:800;font-size:16px}
+.an-para{color:#cbd5e1;margin:6px 0 12px}
+.an-rep{margin-top:10px;color:#f87171;font-weight:800}
+.an-repf{text-align:left;margin-top:10px;color:var(--ink)}
 .ar-pie-txt{text-align:center;color:#99a;font-size:13px;margin:4px 0 0}
 .jintro-art{width:130px;height:130px;border-radius:28px;overflow:hidden;box-shadow:0 8px 20px #0006;animation:rebote 2s ease-in-out infinite}.jintro-art .art{width:100%;height:100%;display:block}
 .jleer{margin:0;background:#ffc83d1f;border:1px solid var(--gold);border-radius:12px;padding:10px 12px;text-align:center;font-size:15px}
@@ -328,6 +358,26 @@ audio{width:100%;margin:6px 0}
 .row .p{font:700 18px "Chakra Petch",sans-serif;flex:none}
 .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 17px "Chakra Petch",sans-serif;color:#fff;flex:none;border:2px solid #fff3}
 .av.big{width:84px;height:84px;font-size:32px}
+.cm-buscar{width:100%;margin:0 0 10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.cm-grid .cm-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.cm-ver{background:none!important;border:0!important;padding:0!important;width:100%;color:inherit}
+.cm-ver.fila{display:flex;align-items:center;gap:10px;text-align:left;flex:1;min-width:0}.cm-ver.fila b{display:block}.cm-ver.fila small{color:var(--mute);font-size:13px}
+.cm-btn{min-height:34px;padding:4px 14px!important;border-radius:99px!important;border:0!important;background:var(--gold)!important;color:#241a00;font-weight:900;font-size:14px;flex:none}
+.cm-btn.sec{background:#ffffff14!important;color:var(--ink)}
+.cm-est{font-weight:900;font-size:14px}.cm-est.ok{color:#4ade80}
+.cm-com{display:block;color:var(--gold);font-style:normal;font-size:12px;font-weight:800;margin-top:2px}
+.cm-sols{display:grid;gap:8px;margin-bottom:6px}.cm-sol{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 10px}
+.cm-vacio{color:var(--mute);text-align:center;margin:8px 0 14px}
+.cs-ok{margin:2px 0;padding:10px 12px;border-radius:12px;background:#16a34a22;border:1px solid #16a34a66;color:#bbf7d0;font-weight:700;font-size:14px}
+.cm-us{display:block;color:#a5b4fc;font-style:normal;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm-us.big{font-size:15px;margin:2px 0 0}
+.verr{display:block;min-height:0;font-size:13px;font-weight:700;margin:-4px 0 8px;color:var(--mute)}.verr.mal{color:#f87171}.verr.bien{color:#4ade80}
+.adv-roja{background:#450a0acc}.adv-roja .np-caja{background:linear-gradient(160deg,#7f1d1d,#450a0a);border:2px solid #ef4444;text-align:center;box-shadow:0 0 40px #ef444466}
+.adv-roja .np-caja>b{color:#fff;font-size:20px}.adv-roja .np-caja>small{color:#fecaca;font-size:14px}.adv-ico{font-size:46px;animation:sacude .5s 2}
+.adv-mot{margin:0;padding:8px 10px;border-radius:10px;background:#00000040;color:#fca5a5;font-weight:800}
+.adv-roja .btn{background:#ef4444!important;color:#fff!important}
+input.prohib{border-color:#ef4444!important;background:#450a0a!important;color:#fecaca!important}
+.nr-btns{display:flex;gap:8px;margin-top:8px}.nr-btns .btn{flex:1;margin:0}.nr-no{color:#f87171!important}
+.pf-am{display:flex;justify-content:center;align-items:center;gap:10px;margin:12px 0 4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .grid button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 8px;text-align:center}
 .grid img{width:64px;margin:6px auto}
@@ -357,7 +407,58 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .tbtns button.on{border-color:var(--gold);background:#2d2350}
 .tbtns span{display:block;font:700 18px "Chakra Petch",sans-serif}
 .undo{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);font-size:13px;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:800;padding:12px 20px;border-radius:99px;z-index:20;max-width:90vw;text-align:center}
+.bv-intro{color:var(--mute);font-size:14px;margin:0 0 4px}
+.bienv h1{margin-bottom:2px}.bienv form{text-align:left}
+.bv-quitado{color:#fecaca;background:#7f1d1d;border:1px solid #ef4444;border-radius:12px;padding:8px 12px;font-weight:700}
+.bv-paso{display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px}.bv-paso b{display:block;font-size:16px}.bv-paso small{color:var(--mute);font-size:13px;line-height:1.35}
+.bv-n{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#241a00;font-weight:900}
+.bv-arroba{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding-left:12px}.bv-arroba span{color:var(--gold);font-weight:900;font-size:18px}.bv-arroba input{border:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;flex:1;min-width:0;margin:0!important}.bv-arroba:focus-within{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.bv-aviso{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:9px 12px;border-radius:12px;background:#3b2a05;border:1px solid var(--gold);color:#ffe9b0;font-size:13px;line-height:1.35}
+.bv-aviso.suave{background:#1d1640;border-color:var(--line);color:var(--mute)}
+.bv-res{background:#15141f;border:1px solid #3a3a48;border-radius:14px;padding:10px 12px;display:grid;gap:2px}.bv-res small{color:#aab;font-size:12px}.bv-res b{font-size:18px;word-break:break-word}.bv-res .bv-nota{color:var(--gold)}
+.bv-mini{display:block;color:var(--mute);font-size:12px;margin-top:4px}
+.bv-lock{display:flex;justify-content:space-between;align-items:center;background:#15141f;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;color:var(--gold)}
+.bv-ficha{margin-top:6px;width:100%;min-height:36px;border-radius:12px;border:1px solid var(--gold);color:var(--gold);background:transparent;font-weight:800;font-size:14px}
+input:disabled{opacity:.6}
+.mj-retos{display:inline-block;margin-top:6px;background:#ef4444;color:#fff;font-size:12px;font-weight:800;padding:2px 10px;border-radius:99px;animation:avisa 1.6s infinite}
+.rt-box{background:linear-gradient(160deg,#2a1240,#16131f);border:1px solid #7c3aed88;border-radius:18px;padding:12px;margin:0 0 12px;display:grid;gap:8px}
+.rt-head{display:flex;justify-content:space-between;align-items:center}.rt-head b{font:400 20px "Lilita One",sans-serif}.rt-head small{color:#fde68a;font-weight:800;font-size:12px}
+.rt-nuevos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rt-nuevos button{display:grid;justify-items:center;gap:2px;padding:10px 4px;border-radius:14px;background:#ffffff0f;border:1px solid #ffffff22;color:#fff;font-weight:800;font-size:12px;line-height:1.15}
+.rt-nuevos button span{font-size:24px}.rt-nuevos button[data-rnuevo="vivo"]{border-color:#facc15aa;background:#facc1514}
+.rt-fila{display:flex;align-items:center;gap:8px;justify-content:space-between;background:#00000040;border:1px solid #ffffff18;border-radius:12px;padding:8px 10px}
+.rt-fila.te-toca{border-color:#facc15;box-shadow:0 0 12px #facc1544}
+.rt-fila>div{flex:1;min-width:0}.rt-fila b{display:block;font-size:14px}.rt-fila small{color:#c4b5fd;font-size:12px;font-weight:700}
+.rt-b{flex:none;min-height:32px;padding:4px 12px;border-radius:99px;background:var(--gold);color:#241a00;font-weight:800;font-size:13px}.rt-b.sec{background:#ffffff1a;color:#fff}.rt-b.vivo{background:linear-gradient(90deg,#facc15,#f97316)}
+.rt-dos{display:flex;gap:4px}.rt-vacio{margin:0;color:#aab;font-size:13px;text-align:center}
+.rt-pop .np-caja{max-width:420px}.rt-lab{margin:8px 0 2px;font-weight:800;color:var(--gold)}.rt-nota{color:#aab;font-size:12px}
+.rt-amigos{display:flex;flex-wrap:wrap;gap:6px}
+.rt-am{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;border:2px solid #3a3a48;background:#15141f;color:#fff;font-weight:700;font-size:14px}
+.rt-am .av{width:28px;height:28px;font-size:12px}.rt-am.on{border-color:var(--gold);background:#3b2a05}.rt-am:disabled{opacity:.35}
+.rt-opc{display:flex;flex-wrap:wrap;gap:6px}.rt-opc button{padding:6px 10px;border-radius:99px;border:2px solid #3a3a48;background:#15141f;color:#fff;font-weight:700;font-size:13px}.rt-opc button.on{border-color:var(--gold);background:#3b2a05}
+.rt-eq{background:#15141f;border:1px solid #3a3a48;border-radius:14px;padding:8px 10px;display:grid;gap:4px}.rt-eq.gana{border-color:var(--gold);box-shadow:0 0 14px #facc1544}.rt-eq p{margin:0;font-weight:800;color:#c4b5fd}
+.rt-jug{display:flex;justify-content:space-between;gap:8px;align-items:center}.rt-jug.yo b{color:var(--gold)}.rt-jug i{font-style:normal;color:#aab;font-size:13px;font-weight:700}
+.rt-vs{text-align:center;font:400 22px "Lilita One",sans-serif;color:#ef4444}.rt-res{text-align:center;font-weight:900;font-size:18px;color:var(--gold);margin:6px 0}
+.cm-btn.rt-retar{background:linear-gradient(90deg,#ef4444,#f97316)!important;color:#fff!important}
+.vv-caja{display:grid;gap:10px}.vv-jugs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.vv-jug{display:grid;justify-items:center;gap:2px;width:72px;padding:6px 2px;border-radius:14px;background:#ffffff0a;border:1px solid #ffffff18;opacity:.5}.vv-jug.dentro{opacity:1}.vv-jug.yo{border-color:var(--gold)}
+.vv-jug .av{width:36px;height:36px;font-size:14px}.vv-jug b{font-size:12px}.vv-jug i{font-style:normal;font-size:11px;color:#fde68a;font-weight:800}
+.vv-num{text-align:center;margin:0;font-weight:800;color:#c4b5fd}.vv-barra{height:8px;border-radius:9px;background:#ffffff18;overflow:hidden}.vv-barra i{display:block;height:100%;background:linear-gradient(90deg,#facc15,#f97316);transform-origin:left;transition:transform .2s linear}
+.vv-ops{display:grid;gap:8px}.vv-ops button{min-height:52px;border-radius:14px;background:#22222c;border:2px solid #3a3a48;color:#fff;font-weight:800;font-size:16px}.vv-ops button.elegida{border-color:var(--gold);background:#3b2a05}
+.vv-lee{text-align:center;font:400 26px "Lilita One",sans-serif;color:var(--gold);animation:latido .8s infinite alternate}@keyframes latido{to{transform:scale(1.08)}}
+.vv-rev{display:grid;gap:6px}.vv-rev div{padding:8px 12px;border-radius:12px;font-weight:800}.vv-rev .bien{background:#14532d;color:#bbf7d0}.vv-rev .mal{background:#450a0a;color:#fecaca}
+.vv-cita{text-align:center;color:var(--gold);font-weight:800;margin:0}.vv-espera{text-align:center;color:#aab;font-weight:700}
+.vv-podio{display:grid;gap:6px}.vv-pos{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:#22222c;font-size:17px}.vv-pos.yo{border:2px solid var(--gold)}.vv-pos span{font-size:24px}.vv-pos b{flex:1}.vv-pos i{font-style:normal;font-weight:800;color:var(--gold)}
+.rt-plazos{display:grid;gap:6px}.rt-plazo{padding:10px 12px;border-radius:12px;border:2px solid #3a3a48;background:#15141f;color:#fff;font-size:14px;text-align:left}.rt-plazo.on{border-color:var(--gold);background:#3b2a05}
+.beta{display:inline-block;background:#f97316;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:6px;letter-spacing:.5px;vertical-align:middle}
+.beta-pop .np-caja{text-align:center;border:2px solid #f97316}.beta-pop .np-caja p{margin:0;font-size:16px}.beta-ico{font-size:48px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(92vw,420px);background:linear-gradient(135deg,#2a1f5c,#1a1338);color:#fff;font-weight:800;font-size:15px;line-height:1.3;padding:11px 16px 11px 12px;border-radius:16px;border:2px solid var(--gold);box-shadow:0 8px 24px #0009,0 0 18px #ffc83d55;animation:toastIn .35s cubic-bezier(.2,1.4,.4,1),toastOut .3s ease-in 2.3s forwards;pointer-events:none}
+.toast .ti{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#241a00;font-size:16px}
+.toast.ok{border-color:var(--green);box-shadow:0 8px 24px #0009,0 0 18px #3ddc9755}.toast.ok .ti{background:var(--green);color:#06301d}
+.toast.mal{border-color:var(--red);box-shadow:0 8px 24px #0009,0 0 18px #ff5d6c55}.toast.mal .ti{background:var(--red);color:#fff}
+.toast.largo{animation:toastIn .35s cubic-bezier(.2,1.4,.4,1),toastOut .3s ease-in 2.7s forwards}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,30px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes toastOut{to{opacity:0;transform:translate(-50%,16px) scale(.95)}}
 .av.emo{font-size:24px;font-family:system-ui}.av.big.emo{font-size:46px}
 .emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;margin:6px 0 14px}
 .emojis button{background:#0d0a1f;border:2px solid var(--line);border-radius:12px;font-size:22px;font-weight:800}
@@ -422,7 +523,7 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .ar-nivel span{font-size:20px}.ar-nivel b{flex:1;font-weight:900}.ar-nivel em{font-style:normal;color:var(--nc);margin-left:4px}.ar-nivel i{font-style:normal;font-size:20px;font-weight:900;color:#aab}
 .ar-nivel.d-facil,.nivel-pop .d-facil{--nc:#22c55e}.ar-nivel.d-medio,.nivel-pop .d-medio{--nc:#facc15}.ar-nivel.d-dificil,.nivel-pop .d-dificil{--nc:#fb923c}.ar-nivel.d-experto,.nivel-pop .d-experto{--nc:#ef4444}
 .ar-nivel.d-experto{background:linear-gradient(120deg,#7f1d1d,#2a0508);box-shadow:0 0 14px #ef444466}.ar-nivel.d-experto em{color:#ff8a8a;text-transform:uppercase}
-.nivel-pop{position:fixed;inset:0;z-index:60;background:#000a;display:grid;place-items:center;padding:20px;animation:entra .2s ease-out}
+.nivel-pop{position:fixed;inset:0;z-index:60;background:#000a;display:grid;place-items:safe center;padding:20px;animation:entra .2s ease-out;overflow-y:auto}
 .np-caja{width:100%;max-width:380px;background:#1d1b2b;border:1px solid #2f2f3c;border-radius:20px;padding:16px;display:grid;gap:8px}
 .np-caja>b{font-size:20px;font-weight:900}.np-caja>small{color:#aab;font-weight:700;font-size:13px;margin-bottom:4px}
 .np-caja [data-nv]{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:2px solid #3a3a48;background:#15141f;color:#fff;text-align:left}
@@ -430,6 +531,10 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .np-caja [data-nv].on{border-color:var(--nc);background:color-mix(in srgb,var(--nc) 18%,#15141f)}
 .np-caja .d-experto b{color:#ff8a8a}.np-caja .d-experto.on{background:linear-gradient(120deg,#7f1d1d,#2a0508)}
 .np-x{padding:10px;font-weight:800;color:#aab}
+.np-info{border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--nc) 12%,#15141f);border:1px solid color-mix(in srgb,var(--nc) 45%,transparent)}
+.np-info b{color:var(--nc)}.np-info ul{margin:6px 0 0;padding-left:18px;color:#dde;font-size:13.5px;font-weight:600;display:grid;gap:3px}
+.np-ok,.np-si{background:var(--nc)!important;color:#111!important;font-weight:900}
+.np-seguro>b{font-size:19px}.np-seguro>small{font-size:14px;color:#ccd}
 /* Fácil, Intermedio y Difícil: las tarjetas toman un toque del color del nivel */
 .ar-lista.d-facil{--nc:#22c55e}.ar-lista.d-medio{--nc:#facc15}.ar-lista.d-dificil{--nc:#fb923c}
 .ar-lista:not(.experto) .ar-card{box-shadow:0 0 0 2px var(--nc),0 8px 20px #0007}

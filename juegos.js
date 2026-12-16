@@ -450,13 +450,15 @@ export function ponerReporte(caja, info) {
 // Cuenta regresiva: una barra que se vacía; al llegar a 0 llama a acabo()
 export function reloj(caja, segs, acabo, texto = '') {
   // Si arriba hay una etiqueta (.jetq), la barra va justo debajo de ella
-  const html = `<div class="jreloj${texto ? ' contexto' : ''}"><i style="animation-duration:${segs}s"></i><span>${texto ? `${esc(texto)} ` : ''}<b class="jn">${segs}</b></span></div>`;
+  // Si las respuestas acaban de aparecer (seguro de toque), el tiempo empieza a correr cuando ya se pueden tocar
+  const espera = Math.max(0, (caja._bloqHasta || 0) - Date.now());
+  const html = `<div class="jreloj${texto ? ' contexto' : ''}"><i style="animation-duration:${segs}s;animation-delay:${espera}ms"></i><span>${texto ? `${esc(texto)} ` : ''}<b class="jn">${segs}</b></span></div>`;
   const etq = caja.querySelector(':scope > .jetq');
   etq ? etq.insertAdjacentHTML('afterend', html) : caja.insertAdjacentHTML('afterbegin', html);
-  const t0 = Date.now(), el = caja.querySelector('.jreloj .jn');
+  const t0 = Date.now() + espera, el = caja.querySelector('.jreloj .jn');
   const id = setInterval(() => {
     if (!el.isConnected) return clearInterval(id);
-    const q = Math.max(0, segs - Math.floor((Date.now() - t0) / 1000)); el.textContent = q;
+    const q = Math.min(segs, Math.max(0, segs - Math.floor((Date.now() - t0) / 1000))); el.textContent = q;
     if (Date.now() - t0 >= segs * 1000) { clearInterval(id); acabo(); }
   }, 200);
   return () => { clearInterval(id); caja.querySelector('.jreloj')?.classList.add('parado'); };
@@ -475,7 +477,7 @@ function primeroLeer(caja, segs, luego, { texto = '', etiqueta = '📖 Lee la pr
     caja.querySelector('#jya')?.remove();
     caja.querySelector('.jreloj')?.remove(); ocultos.forEach((x) => { x.hidden = false; });
     if (despues) etq.innerHTML = despues; else etq.remove();
-    luego();
+    pausaToques(caja); luego();
   };
   const parar = reloj(caja, segs, listo, texto);
   caja.querySelector('.jreloj').classList.add('jleyendo');
@@ -486,6 +488,13 @@ function botonYa(caja, segs, listo, txt = 'Contestar') {
   if (segs < 5) return;
   caja.insertAdjacentHTML('beforeend', `<button class="btn jya" id="jya">${txt} ➜</button>`);
   caja.querySelector('#jya').onclick = listo;
+}
+// Seguro de toque (Obed): cuando se quita el botón de leer (por tiempo o al tocarlo), lo que sale en su lugar
+// no se puede tocar durante 0.7 s, y la cuenta regresiva empieza después (no se come tiempo de contestar).
+export function pausaToques(caja, ms = 700) {
+  caja._bloqHasta = Date.now() + ms;
+  caja.classList.add('bloq'); clearTimeout(caja._bloq);
+  caja._bloq = setTimeout(() => caja.classList.remove('bloq'), ms);
 }
 // Libro de una cita ("1 Samuel 17" → "1 Samuel"); vacío si no es un libro de la Biblia
 const libroDe = (cita) => { const m = String(cita || '').match(/^(.+?)\s+\d/); return m && LIBROS.includes(m[1]) ? m[1] : ''; };
@@ -569,25 +578,29 @@ function opciones(caja, rondas, titulo, puntosPor, fin, segs, leerSegs = 0) {
       const { bueno, ops } = R.conCap ? opcionesCap(R.cita, R.libro) : { bueno: R.libro, ops: mezclar([R.libro, ...librosCerca(R.libro, 3)], Math.random) };
       caja.innerHTML = `<p class="jprog">${titulo} ${k + 1} de ${rondas.length} · 🔥 Segunda parte</p><p class="jprog jq2">${esc(R.txt)}</p><div class="jops">${ops.map((o) => `<button class="jop" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
       const P2 = R.conCap ? '¿En qué libro y capítulo se encuentra?' : '¿En qué libro se encuentra?';
-      primeroLeer(caja, 3, () => { parar = reloj(caja, 4, () => (bien += 0.5, fallo('¡Se acabó el tiempo! Era otro libro o capítulo. Vale la mitad.', '(libro: se acabó el tiempo)')), P2); }, { texto: P2, etiqueta: '🔥 Segunda parte', despues: '⏱ ¡Responde!' });
+      primeroLeer(caja, 3, () => { parar = reloj(caja, 4, () => (bien += pagoC ? 0.25 : 0.5, fallo('¡Se acabó el tiempo! Era otro libro o capítulo. Vale la mitad.', '(libro: se acabó el tiempo)')), P2); }, { texto: P2, etiqueta: '🔥 Segunda parte', despues: '⏱ ¡Responde!' });
       caja.querySelectorAll('.jop').forEach((b) => b.onclick = () => {
         parar(); caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; });
-        if (b.dataset.o === bueno) { bien++; R.pasar?.(); b.classList.add('bien'); return setTimeout(() => { k++; paso(); }, 1100); }
-        b.classList.add('mal'); bien += 0.5; fallo(`La respuesta era buena, pero no es ese ${R.conCap ? 'libro y capítulo' : 'libro'}. Vale la mitad.`, `(libro) ${b.dataset.o}`);
+        if (b.dataset.o === bueno) { bien += pagoC ? 0.5 : 1; R.pasar?.(); b.classList.add('bien'); return setTimeout(() => { k++; paso(); }, 1100); }
+        b.classList.add('mal'); bien += pagoC ? 0.25 : 0.5; fallo(`La respuesta era buena, pero no es ese ${R.conCap ? 'libro y capítulo' : 'libro'}. Vale la mitad.`, `(libro) ${b.dataset.o}`);
       });
     };
     // La pregunta va dentro de la barra del tiempo, con los segundos al final
     // Intermedio: si usó una cita pagada (después de la gratis), esa pregunta vale la mitad (Obed)
-    let mitad = false, pagoC = false;
+    let mitad = false, pagoC = false, porCom = false;
     const responder = () => {
       parar = reloj(caja, segs, () => fallo('¡Se acabó el tiempo!', '(se acabó el tiempo)'), R.txt);
       // Intermedio: botón "Ver cita": 5 s para leer el versículo y luego responde; la primera es gratis y con cada una después esa pregunta vale la mitad (Obed)
-      if (!R.verCita || mitad) return;
-      caja.insertAdjacentHTML('beforeend', `<button class="btn sec${citas >= 2 ? ' paga' : ''}" id="jcita">📖 Ver cita (${citas >= 2 ? 'la pregunta vale la mitad' : 'gratis'})</button>`);
+      // Por partida: Intermedio 2 ayudas (la 1ª gratis, la 2ª vale la mitad); Difícil 2, y todas valen la mitad (Obed)
+      const maxC = 2, gratisC = R.dif?.id === 'medio' ? 1 : 0, pagaC = citas >= gratisC;
+      if (!R.verCita || mitad || citas >= maxC) return;
+      caja.insertAdjacentHTML('beforeend', `<button class="btn sec${pagaC ? ' paga' : ''}" id="jcita">📖 Ver ${R.sinCita ? 'versículo' : 'cita'} (${pagaC ? 'la pregunta vale la mitad' : 'gratis'}) · ${maxC - citas} de ${maxC}</button>`);
+      if (pagaC && R.dif && puedeComodin(R.dif)) caja.insertAdjacentHTML('beforeend', botonComodin('jcitac', 'Usa una estrella para guiarte'));
+      const conCom = caja.querySelector('#jcitac'); if (conCom) conCom.onclick = () => { if (usarComodin()) { porCom = true; caja.querySelector('#jcita').click(); } };
       caja.querySelector('#jcita').onclick = () => {
-        mitad = true; pagoC = citas >= 2; citas++; parar(); caja.querySelector('#jcita').remove(); caja.querySelector('.jreloj')?.remove();
+        mitad = true; pagoC = pagaC && !porCom; citas++; parar(); caja.querySelector('#jcita').remove(); caja.querySelector('#jcitac')?.remove(); caja.querySelector('.jreloj')?.remove();
         const ops = caja.querySelector('.jops'), etq = caja.querySelector(':scope > .jetq'); ops.hidden = true; if (etq) etq.textContent = R.textoCita ? '📖 Lee el versículo' : '📖 Lee la cita';
-        ops.insertAdjacentHTML('beforebegin', R.textoCita ? `<blockquote class="jverso${pagoC ? ' paga' : ''}" id="jvcita"><span class="jvtxt">${esc(R.textoCita.txt)}</span><cite>${esc(R.textoCita.cita)}</cite></blockquote>` : `<p class="jleer" id="jvcita">📖 La respuesta está en <b class="cita">${esc(R.cita)}</b></p>`);
+        ops.insertAdjacentHTML('beforebegin', R.textoCita ? `<blockquote class="jverso${pagoC ? ' paga' : ''}" id="jvcita"><span class="jvtxt">${esc(R.textoCita.txt)}</span><cite>${R.sinCita ? '¿?' : esc(R.textoCita.cita)}</cite></blockquote>` : `<p class="jleer" id="jvcita">📖 La respuesta está en <b class="cita">${esc(R.cita)}</b></p>`);
         reloj(caja, 5, () => { if (etq) etq.textContent = '⏱ ¡Responde!'; caja.querySelector('#jvcita')?.remove(); caja.querySelector('.jreloj')?.remove(); ops.hidden = false; responder(); }, R.txt);
         caja.querySelector('.jreloj').classList.add('jleyendo');
       };
@@ -634,7 +647,7 @@ function reglas(id, dif) {
   if (id === 'trivia') return [
     '5 preguntas con 4 opciones.',
     d === 'facil' ? `Tienes <b>15 s para leer</b> la pregunta junto con el versículo donde está la respuesta. Luego el versículo se esconde y tienes <b>${dif.seg} s para responder</b>. Si ya leíste, toca <b>Contestar</b>.` : `Primero tienes <b>${LEER_TRIVIA[d]} s para leer</b> la pregunta y luego <b>${dif.seg - (lee ? 1 : 0)} s para responder</b>.`,
-    d === 'dificil' ? '🔥 Si aciertas, sale otra: <b>¿en qué libro se encuentra?</b> (3 s para leer y 4 s para responder). Si fallas la segunda, la pregunta vale <b>la mitad</b>.' : d === 'medio' ? '¿Atorado? Toca <b>📖 Ver cita</b>: ves el versículo 5 s y luego respondes, las primeras <b>2 de la partida son gratis</b> y desde la tercera, el botón y el versículo salen en <span class="tnar">naranja</span>: si la usas, esa pregunta <b>vale la mitad</b> (no pierdes puntos, solo ganas menos). Si fallas, te mostramos el versículo.' : ex ? '🔥 Si aciertas, sale otra: <b>¿en qué libro y capítulo se encuentra?</b> (3 s para leer y 4 s para responder). Si fallas la segunda, la pregunta vale <b>la mitad</b>.' : 'Si fallas, no se muestra la respuesta: te decimos dónde leerla.',
+    d === 'dificil' ? '🔥 Si aciertas, sale otra: <b>¿en qué libro se encuentra?</b> (3 s para leer y 4 s para responder). Si fallas la segunda, la pregunta vale <b>la mitad</b>. Tienes <b>2 ayudas</b> por partida (se van agotando): <span class="tnar">📖 Ver versículo</span> (5 s, sin decir el libro). Cada una hace que esa pregunta <b>valga la mitad</b>.' : d === 'medio' ? '¿Atorado? Toca <b>📖 Ver cita</b>: ves el versículo 5 s y luego respondes, tienes <b>2 por partida</b>: la primera es <b>gratis</b> y la segunda sale en <span class="tnar">naranja</span>: si la usas, esa pregunta <b>vale la mitad</b> (no pierdes puntos, solo ganas menos). Si fallas, te mostramos el versículo.' : ex ? '🔥 Si aciertas, sale otra: <b>¿en qué libro y capítulo se encuentra?</b> (3 s para leer y 4 s para responder). Si fallas la segunda, la pregunta vale <b>la mitad</b>.' : 'Si fallas, no se muestra la respuesta: te decimos dónde leerla.',
     pts(ex ? '2 puntos por cada buena y 1 por cada media: 2 = 4, 3 = 6, 4 = 8, 5 = 10. Con menos de 2 buenas, 0.' : `según tus buenas, hasta <b>${top}</b>.`)];
   if (id === 'versiculo') return [
     d === 'facil' ? 'Un versículo en <b>5 fases</b> para aprenderlo: en cada fase falta <b>una palabra más</b> (de 1 a 5). Tócalas en orden de las de abajo.' : d === 'medio' ? '<b>5 versículos</b> diferentes, a cada uno le faltan <b>2 palabras</b>. Tócalas en orden de las de abajo.' : `5 versículos. A cada uno le faltan <b>${{ dificil: 3, experto: 4 }[d]} palabras</b>: tócalas en orden de las de abajo.`,
@@ -679,7 +692,7 @@ export const puntosDif = (base, dif, max = base, r = base / max) => {
 const NIVEL = { facil: [1], medio: [2], dificil: [3], experto: [3] };
 // ---------- Avance de cada persona (preguntas ya vistas, grupo de versículos, palabras quitadas) ----------
 // Se guarda en el celular y también en su cuenta, así no se pierde si cambia de celular.
-const MEM = ['vistas_', 'grupo_', 'huecos_'];
+const MEM = ['vistas_', 'grupo_', 'huecos_', 'comodines_'];
 const GRUPO = 10;
 let alGuardar = null;
 export function configurarMemoria(fn) { alGuardar = fn; }
@@ -696,11 +709,42 @@ export function memoriaLocal() {
 }
 const leerMem = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const guardarMem = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin espacio */ } alGuardar?.(k, v); };
+// ---------- Comodines 🃏 (Obed) ----------
+// Sirven para usar una ayuda que saldría en naranja sin que la pregunta valga menos. Solo en Intermedio y Difícil
+// (en Extremo están prohibidos). Se ganan: 1 por cada 7 días de racha, 1 por cada juego perfecto en Difícil y 1 por
+// hacer perfectos los 5 juegos del día en Intermedio. Se guardan hasta 10.
+const MAX_COMODINES = 10, K_COM = 'comodines_v1';
+const estadoCom = () => { try { return { n: 0, ultDia: 0, racha: 0, perf: { dia: 0, ids: [] }, ...JSON.parse(leerMem(K_COM) || '{}') }; } catch { return { n: 0, ultDia: 0, racha: 0, perf: { dia: 0, ids: [] } }; } };
+export const comodines = () => estadoCom().n;
+const puedeComodin = (dif) => (dif.id === 'medio' || dif.id === 'dificil') && comodines() > 0;
+function usarComodin() { const st = estadoCom(); if (st.n <= 0) return false; st.n--; guardarMem(K_COM, JSON.stringify(st)); return true; }
+// Al terminar un juego: revisa si ganó comodines y regresa los motivos
+function ganarComodines(J, dif, p) {
+  const st = estadoCom(), d = hoy(), motivos = [];
+  if (st.ultDia !== d) { st.racha = st.ultDia === d - 1 ? st.racha + 1 : 1; st.ultDia = d; if (st.racha % 7 === 0) motivos.push(`${st.racha} días de racha`); }
+  const perfecto = p > 0 && p >= tope(J, dif.id);
+  if (dif.id === 'dificil' && perfecto) motivos.push('juego perfecto en Difícil');
+  if (dif.id === 'medio' && perfecto) {
+    if (st.perf.dia !== d) st.perf = { dia: d, ids: [] };
+    if (!st.perf.ids.includes(J.id)) st.perf.ids.push(J.id);
+    if (st.perf.ids.length === JUEGOS.length) motivos.push('los 5 juegos perfectos en Intermedio');
+  }
+  const antes = st.n; st.n = Math.min(MAX_COMODINES, st.n + motivos.length);
+  guardarMem(K_COM, JSON.stringify(st));
+  return st.n > antes ? motivos.slice(0, st.n - antes) : [];
+}
+const botonComodin = (id, txt) => `<button class="btn sec comodin" id="${id}">🌟 ${txt} (tienes ${comodines()})</button>`;
+
 // Elige n al azar de la lista; si en ese nivel no hay suficientes, completa con el nivel más cercano
 // Para no repetir: cada celular recuerda qué preguntas ya le salieron y primero da las que no ha visto.
 // Cuando ya vio todas las de su nivel, vuelve a empezar.
+// Retos con amigos: con enReto = true todos reciben las mismas preguntas (azar con semilla) y no se usa el grupo personal
+let enReto = false;
+const delReto = (lista, dist, n) => mezclar(lista, Math.random).sort((a, b) => dist(a) - dist(b)).slice(0, n);
+export const azarCon = rng;
 function delNivel(lista, nivelDe, dif, n, clave, idDe) {
   const quiero = NIVEL[dif], dist = (x) => Math.min(...quiero.map((q) => Math.abs(q - (nivelDe(x) || 2))));
+  if (enReto) return delReto(lista, dist, n);
   const k = `vistas_${clave}_${dif}`; let vistas = [];
   try { vistas = JSON.parse(leerMem(k) || '[]'); } catch { vistas = []; }
   const ya = new Set(vistas);
@@ -717,6 +761,7 @@ function delNivel(lista, nivelDe, dif, n, clave, idDe) {
 // (las anteriores se quedan en el grupo). Así no se abruman y repasan hasta aprenderlas.
 function grupoDe(lista, nivelDe, dif, n, clave, idDe) {
   const quiero = NIVEL[dif], dist = (x) => Math.min(...quiero.map((q) => Math.abs(q - (nivelDe(x) || 2))));
+  if (enReto) return { items: delReto(lista, dist, n), pasar() {}, estado: () => '' };
   const k = `grupo_${clave}_${dif}`; let st = { ids: [], ok: [] };
   try { st = { ...st, ...JSON.parse(leerMem(k) || '{}') }; } catch { /* nuevo */ }
   const porId = new Map(lista.map((x) => [idDe(x), x]));
@@ -735,6 +780,7 @@ function grupoDe(lista, nivelDe, dif, n, clave, idDe) {
 // En cada partida salen hasta 3 que aún no pasa y el resto de los ya pasados.
 function grupoVersos(lista, dif, n) {
   const niv = NIVEL[dif][0], k = `grupo_versos_${niv}`, dist = (v) => Math.abs((v[6] || 2) - niv);
+  if (enReto) return { versos: delReto(lista, dist, n), pasar() {}, estado: () => '' };
   let st = { ids: [], ok: [] };
   try { st = { ...st, ...JSON.parse(leerMem(k) || '{}') }; } catch { /* nuevo */ }
   const porId = new Map(lista.map((v) => [v[0], v]));
@@ -771,7 +817,7 @@ const JUGAR = {
   trivia(caja, dif, fin, extra) {
     const base = [...TRIVIA.map(([q, ok, m1, m2, m3, cita, nivel, exacta]) => ({ q, ok, m: [m1, m2, m3], cita, nivel, exacta })), ...(extra.trivia || [])];
     const GT = grupoDe(base, (x) => x.nivel, dif.id, 5, 'trivia', (x) => x.q);
-    const qs = GT.items.map(({ q, ok, m, cita, exacta }) => ({ pasar: () => GT.pasar(q), html: `<h3 class="jq">${esc(q)}</h3>`, txt: q, ok, cita: dondeLeer(dif.id, exacta, cita), verso: dif.id === 'facil' && TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, versoMal: dif.id === 'medio' && TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, libro: (dif.id === 'experto' || dif.id === 'dificil') && libroDe(cita) !== ok ? libroDe(cita) : '', conCap: dif.id === 'experto', verCita: dif.id === 'medio', textoCita: TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, ops: mezclar([ok, ...m], Math.random) }));
+    const qs = GT.items.map(({ q, ok, m, cita, exacta }) => ({ pasar: () => GT.pasar(q), html: `<h3 class="jq">${esc(q)}</h3>`, txt: q, ok, cita: dondeLeer(dif.id, exacta, cita), verso: dif.id === 'facil' && TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, versoMal: dif.id === 'medio' && TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, libro: (dif.id === 'experto' || dif.id === 'dificil') && libroDe(cita) !== ok ? libroDe(cita) : '', conCap: dif.id === 'experto', dif, verCita: dif.id === 'medio' || (dif.id === 'dificil' && !!TEXTO_TRIVIA[exacta]), sinCita: dif.id === 'dificil', textoCita: TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, ops: mezclar([ok, ...m], Math.random) }));
     // En Trivia, Difícil y Extremo tienen 1 segundo menos para responder (ya leyeron la pregunta antes)
     opciones(caja, qs, 'Pregunta', (b) => (b === 5 ? 3 : b >= 3 ? 2 : b >= 1 ? 1 : 0), fin, dif.seg - (dif.id === 'dificil' || dif.id === 'experto' ? 1 : 0), LEER_TRIVIA[dif.id]);
   },
@@ -859,23 +905,29 @@ const JUGAR = {
       };
       // Intermedio: botón "Ver versículo": 5 s para verlo completo, una vez por fase; el primero es gratis y con cada uno después ese versículo vale la mitad (Obed)
       // Intermedio: si vio el versículo pagado (después del gratis), las palabras de ese versículo valen la mitad (Obed)
-      let usado = dif.id !== 'medio', pagoV = false;
+      let usado = dif.id !== 'medio', pagoV = false, porCom = false;
       const reloj1 = () => {
         parar(); caja.querySelector('.jreloj')?.remove(); parar = reloj(caja, dif.seg, () => fallo('¡Se acabó el tiempo!', '(se acabó el tiempo)'));
         if (usado || caja.querySelector('#jvver')) return;
         caja.insertAdjacentHTML('beforeend', `<button class="btn sec${vistos >= 2 ? ' paga' : ''}" id="jvver">📖 Ver versículo (${vistos >= 2 ? 'vale la mitad' : 'gratis'})</button>`);
+        if (vistos >= 2 && puedeComodin(dif)) caja.insertAdjacentHTML('beforeend', botonComodin('jvverc', 'Usa una estrella para guiarte'));
+        const conCom = caja.querySelector('#jvverc'); if (conCom) conCom.onclick = () => { if (usarComodin()) { porCom = true; caja.querySelector('#jvver').click(); } };
         caja.querySelector('#jvver').onclick = () => {
-          usado = true; pagoV = vistos >= 2; vistos++; parar(); caja.querySelector('#jvver').remove(); caja.querySelector('.jreloj')?.remove();
+          usado = true; pagoV = vistos >= 2 && !porCom; vistos++; parar(); caja.querySelector('#jvver').remove(); caja.querySelector('#jvverc')?.remove(); caja.querySelector('.jreloj')?.remove();
           const banco = caja.querySelector('.jbanco'); banco.hidden = true; caja.querySelector('.jvtxt').textContent = R.txt; caja.querySelector('.jvtxt').closest('.jverso')?.classList.toggle('paga', pagoV);
           reloj(caja, 5, () => { caja.querySelector('.jreloj')?.remove(); banco.hidden = false; caja.querySelector('.jvtxt').closest('.jverso')?.classList.remove('paga'); caja.querySelector('.jvtxt').innerHTML = verso(); reloj1(); });
           caja.querySelector('.jreloj').classList.add('jleyendo');
         };
       };
-      primeroLeer(caja, leerSegs, () => { caja.querySelector('#jvver0')?.remove(); caja.querySelector('.jvtxt').innerHTML = verso(); reloj1(); }, { etiqueta: completo ? '📖 Lee el versículo completo' : '📖 Lee el versículo' });
+      primeroLeer(caja, leerSegs, () => { caja.querySelector('#jvver0')?.remove(); caja.querySelector('#jvverc0')?.remove(); caja.querySelector('.jvtxt').innerHTML = verso(); reloj1(); }, { etiqueta: completo ? '📖 Lee el versículo completo' : '📖 Lee el versículo' });
       // Intermedio: «Ver versículo» también está disponible desde que empieza a leer (Obed)
       if (!usado) {
         caja.insertAdjacentHTML('beforeend', `<button class="btn sec${vistos >= 2 ? ' paga' : ''}" id="jvver0">📖 Ver versículo (${vistos >= 2 ? 'vale la mitad' : 'gratis'})</button>`);
         caja.querySelector('#jvver0').onclick = () => { caja.querySelector('#jvver0')?.remove(); caja.querySelector('#jya')?.click(); caja.querySelector('#jvver')?.click(); };
+        if (vistos >= 2 && puedeComodin(dif)) {
+          caja.insertAdjacentHTML('beforeend', botonComodin('jvverc0', 'Usa una estrella para guiarte'));
+          caja.querySelector('#jvverc0').onclick = () => { caja.querySelector('#jvver0')?.remove(); caja.querySelector('#jvverc0')?.remove(); caja.querySelector('#jya')?.click(); caja.querySelector('#jvverc')?.click(); };
+        }
       }
       caja.querySelectorAll('.jbanco .jop').forEach((b) => b.onclick = () => {
         if (b.textContent.toLowerCase() === R.huecos[cur][0].toLowerCase()) {
@@ -957,11 +1009,11 @@ const JUGAR = {
         caja.querySelector('.jops').hidden = false;
         caja.querySelectorAll('.jop').forEach((b) => { b.disabled = false; });
         const barra = caja.querySelector('.jreloj i'), numEl = caja.querySelector('.jreloj .jn');
-        fin0 = Date.now() + total * 1000;
+        fin0 = Math.max(Date.now(), caja._bloqHasta || 0) + total * 1000; // empieza al terminar el seguro de toque
         const tic = () => {
           if (!barra.isConnected) return clearInterval(idT);
           const q = Math.max(0, fin0 - Date.now());
-          barra.style.transform = `scaleX(${Math.min(1, q / (total * 1000))})`; numEl.textContent = Math.ceil(q / 1000);
+          barra.style.transform = `scaleX(${Math.min(1, q / (total * 1000))})`; numEl.textContent = Math.min(total, Math.ceil(q / 1000));
           if (q <= 0) terminar(true);
         };
         idT = setInterval(tic, 100); tic();
@@ -979,7 +1031,7 @@ const JUGAR = {
         });
       };
       let mirando = true;
-      const yaMire = () => { if (!mirando || acabado) return; mirando = false; pararMirar(); caja.querySelector('#jya')?.remove(); empezar(); };
+      const yaMire = () => { if (!mirando || acabado) return; mirando = false; pararMirar(); caja.querySelector('#jya')?.remove(); pausaToques(caja); empezar(); };
       const pararMirar = reloj(caja, mirar, yaMire);
       caja.querySelector('.jreloj').classList.add('jleyendo');
       botonYa(caja, mirar, yaMire, 'Ordenar');
@@ -1021,13 +1073,13 @@ const JUGAR = {
       const tic = () => {
         if (!barra.isConnected || acabado) return clearInterval(idT);
         const q = Math.max(0, fin0 - Date.now());
-        barra.style.transform = `scaleX(${Math.min(1, q / (segs * 1000))})`; numEl.textContent = Math.ceil(q / 1000);
+        barra.style.transform = `scaleX(${Math.min(1, q / (segs * 1000))})`; numEl.textContent = Math.min(segs, Math.ceil(q / 1000));
         if (q <= 0) terminar(true);
       };
       const empezar = () => {
         if (acabado) return; mirando = false; clearInterval(idV);
         caja.querySelector('#jya')?.remove(); caja.querySelector(':scope > .jetq')?.remove(); caja.querySelector('.jreloj').classList.remove('jleyendo');
-        fin0 = Date.now() + segs * 1000; idT = setInterval(tic, 100); tic(); pintar();
+        pausaToques(caja); fin0 = Date.now() + 700 + segs * 1000; idT = setInterval(tic, 100); tic(); pintar();
       };
       const sumar = () => {
         if (!premio) return; fin0 += premio * 1000; tic();
@@ -1069,7 +1121,7 @@ const JUGAR = {
     let k = 0, total = 0, n = 1, parar = null, fallosP = 0; const descartadas = new Set();
     // Intermedio (Obed): en cada personaje la primera pista extra es gratis y con cada una después ese personaje vale la mitad.
     // Al fallar la primera vez se abre gratis la siguiente; al fallar otra vez, se pregunta si quiere otra pista (vale la mitad).
-    const medio = dif.id === 'medio'; let gratisUsada = false, pagadas = 0, pagoEste = false; const naranjas = new Set();
+    const medio = dif.id === 'medio'; let gratisUsada = false, pagadas = 0, pagoEste = false; const naranjas = new Set(), comIdx = new Set(); // comIdx: pistas abiertas con comodín (no restan)
     // Difícil 5 opciones y Extremo 6 (Obed): las falsas extra se parecen a la buena (misma letra final o inicial,
     // largo parecido) para que no se pueda adivinar por la letra. Se eligen una vez por personaje.
     const nombres = [...new Set([...QUIEN, ...quienExtra(extra.quien)].flatMap((q) => [q[0], q[4], q[5], q[6]]).filter(Boolean))];
@@ -1102,17 +1154,18 @@ const JUGAR = {
     const cobra = dif.id === 'dificil' || dif.id === 'experto';
     // Fácil e Intermedio: si fallan, se abre sola la siguiente pista (Obed)
     const otraOportunidad = dif.id === 'facil' || dif.id === 'medio';
-    const sig = () => { k++; n = 1; fallosP = 0; pagoEste = false; gratisUsada = false; naranjas.clear(); descartadas.clear(); if (k < rondas.length) return pintar(); const p = total >= 13 ? 3 : total >= 8 ? 2 : total >= 3 ? 1 : 0; fin(p, `Acertaste ${rondas.length - leer.length} de ${rondas.length} personajes${pagadas ? ` · ${pagadas} ${pagadas > 1 ? 'pistas pagadas' : 'pista pagada'}` : ''}`, leer, total / (3 * rondas.length)); };
+    const sig = () => { k++; n = 1; fallosP = 0; pagoEste = false; gratisUsada = false; naranjas.clear(); comIdx.clear(); descartadas.clear(); if (k < rondas.length) return pintar(); const p = total >= 13 ? 3 : total >= 8 ? 2 : total >= 3 ? 1 : 0; fin(p, `Acertaste ${rondas.length - leer.length} de ${rondas.length} personajes${pagadas ? ` · ${pagadas} ${pagadas > 1 ? 'pistas pagadas' : 'pista pagada'}` : ''}`, leer, total / (3 * rondas.length)); };
     const pintar = () => {
       parar?.();
       const [ok, p1, p2, p3, m1, m2, m3, cap] = rondas[k], cita = dondeLeer(dif.id, QUIEN_EXACTA[ok], cap), { ops, letras } = opsDe(k, ok, [m1, m2, m3]), pistas = !letras.length ? [p1, p2, p3] : dif.id === 'dificil' ? [p1, p2, letras[0]] : [p1, letras[0]];
       caja.innerHTML = `<p class="jprog">Personaje ${k + 1} de ${rondas.length}</p>
-        <ol class="jpistas">${pistas.slice(0, n).map((p, i) => `<li${naranjas.has(i) || (cobra && i > 0) ? ' class="paga"' : ''}>${esc(p)}</li>`).join('')}</ol>
-        ${n < maxP ? `<button class="btn sec${(medio && gratisUsada) || cobra ? ' paga' : ''}" id="jmas">Ver otra pista${medio ? ` (${gratisUsada ? 'vale la mitad' : 'gratis'})` : ''}</button>` : ''}
+        <ol class="jpistas">${pistas.slice(0, n).map((p, i) => `<li${comIdx.has(i) ? ' class="comodin"' : naranjas.has(i) || (cobra && i > 0) ? ' class="paga"' : ''}>${comIdx.has(i) ? '🌟 ' : ''}${esc(p)}</li>`).join('')}</ol>
+        ${n < maxP ? `<button class="btn sec${(medio && gratisUsada) || cobra ? ' paga' : ''}" id="jmas">Ver otra pista${medio ? ` (${gratisUsada ? 'vale la mitad' : 'gratis'})` : ''}</button>${((medio && gratisUsada) || dif.id === 'dificil') && puedeComodin(dif) ? botonComodin('jmasc', 'Usa una estrella para guiarte') : ''}` : ''}
         <div class="jops">${ops.map((o) => `<button class="jop${descartadas.has(o) ? ' mal' : ''}" data-o="${esc(o)}"${descartadas.has(o) ? ' disabled' : ''}>${esc(o)}</button>`).join('')}</div>`;
+      const masC = caja.querySelector('#jmasc'); if (masC) masC.onclick = () => { if (usarComodin()) { comIdx.add(n); n++; pintar(); } };
       const mas = caja.querySelector('#jmas'); if (mas) mas.onclick = () => { if (medio) { if (gratisUsada) { pagadas++; pagoEste = true; naranjas.add(n); } else gratisUsada = true; } n++; pintar(); };
       const fallo = (txt, elegida) => {
-        caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; }); caja.querySelector('#jmas')?.setAttribute('disabled', '');
+        caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; }); caja.querySelector('#jmas')?.setAttribute('disabled', ''); caja.querySelector('#jmasc')?.remove();
         leer.push({ q: pistas.slice(0, maxP).join(' · '), cita });
         caja.insertAdjacentHTML('beforeend', `<p class="jleer">${txt} 📖 Descúbrelo en <b class="cita">${esc(cita)}</b></p><button class="btn" id="jsig">${k + 1 < rondas.length ? 'Siguiente' : 'Ver resultado'}</button>`);
         caja.querySelector('#jsig').onclick = sig;
@@ -1126,18 +1179,19 @@ const JUGAR = {
         n++; pintar();
       }); }, { etiqueta: '📖 Lee la pista' });
       caja.querySelectorAll('.jop').forEach((b) => b.onclick = () => {
-        parar(); caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; }); mas && (mas.disabled = true);
+        parar(); caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; }); mas && (mas.disabled = true); masC && (masC.disabled = true);
         // Fácil: si lo adivina con cualquier pista cuenta completo; solo es mala si falla con las 3 (Obed)
-        if (b.dataset.o === ok) { b.classList.add('bien'); const facil = dif.id === 'facil'; total += facil ? 3 : medio ? (pagoEste ? 1.5 : 3) : [3, 2, 1][n - 1]; if (facil || !descartadas.size) GQ.pasar(ok); return setTimeout(sig, 900); }
+        if (b.dataset.o === ok) { b.classList.add('bien'); const facil = dif.id === 'facil'; total += facil ? 3 : medio ? (pagoEste ? 1.5 : 3) : [3, 2, 1][n - 1 - comIdx.size]; if (facil || !descartadas.size) GQ.pasar(ok); return setTimeout(sig, 900); }
         b.classList.add('mal');
         if (otraOportunidad && n < maxP) {
           descartadas.add(b.dataset.o); fallosP++;
           // Intermedio: una pista extra gratis por personaje (con el botón o al fallar); después, ¿otra pista? (vale la mitad)
           if (!medio || !gratisUsada) { if (medio) gratisUsada = true; return setTimeout(() => { n++; pintar(); }, 900); }
           // Intermedio, segundo error: ¿otra pista (vale la mitad)? Si no, pasa al siguiente
-          caja.querySelector('#jmas')?.remove(); caja.querySelector('.jreloj')?.remove();
-          caja.insertAdjacentHTML('beforeend', `<p class="jleer">¿Quieres usar una pista más? La verás 3 segundos, pero si aciertas, este personaje <b>vale la mitad</b>.</p><div class="jops"><button class="btn paga" id="jsi">Sí, ver pista</button><button class="btn sec" id="jno">No, siguiente</button></div>`);
+          caja.querySelector('#jmas')?.remove(); caja.querySelector('#jmasc')?.remove(); caja.querySelector('.jreloj')?.remove();
+          caja.insertAdjacentHTML('beforeend', `<p class="jleer">¿Quieres usar una pista más? La verás 3 segundos, pero si aciertas, este personaje <b>vale la mitad</b>.</p><div class="jops"><button class="btn paga" id="jsi">Sí, ver pista</button>${puedeComodin(dif) ? botonComodin('jsic', 'Usa una estrella para guiarte') : ''}<button class="btn sec" id="jno">No, siguiente</button></div>`);
           caja.querySelector('#jsi').onclick = () => { pagadas++; pagoEste = true; naranjas.add(n); n++; pintar(); };
+          const siC = caja.querySelector('#jsic'); if (siC) siC.onclick = () => { if (usarComodin()) { comIdx.add(n); n++; pintar(); } };
           caja.querySelector('#jno').onclick = () => { caja.querySelector('#jsi').parentElement.remove(); caja.querySelector('.jleer:last-of-type')?.remove(); fallo('No es ese personaje.', b.dataset.o); };
           return;
         }
@@ -1159,8 +1213,11 @@ function estudio(juego, dif, leer) {
 }
 
 // Abre un juego. guardar(puntos, resumen, dificultad) se llama una sola vez, al terminar o al salir antes de tiempo.
-export function abrirJuego(id, guardar, { demo, extra = {}, full, estilo, arte, dif: difFija } = {}) {
+export function abrirJuego(id, guardar, { demo, extra = {}, full, estilo, arte, dif: difFija, alFinal, sinEstrellas, aviso, semilla } = {}) {
   const J = JUEGOS.find((x) => x.id === id);
+  // Reto: el azar sale de la semilla del reto mientras se juega, para que todos tengan las mismas preguntas
+  const azar0 = Math.random; let t0 = 0;
+  const soltarAzar = () => { if (semilla != null) { Math.random = azar0; enReto = false; } };
   let jugando = false, guardado = false, dif = DIFS.find((d) => d.id === difFija) || DIFS[0];
   const s = document.createElement('div'); s.className = full ? 'sheet full' : 'sheet';
   s.innerHTML = full
@@ -1174,27 +1231,34 @@ export function abrirJuego(id, guardar, { demo, extra = {}, full, estilo, arte, 
     caja.querySelectorAll('[data-dif]').forEach((b) => b.classList.toggle('on', b.dataset.dif === d.id));
   };
   const terminar = async (base, resumen, leer = [], r = base / J.max, menos = 0) => {
-    if (guardado) return; guardado = true; jugando = false;
+    if (guardado) return; guardado = true; jugando = false; soltarAzar(); const ms = Date.now() - t0;
     // menos: puntos que se restan al final (Intermedio: 1 por cada cita después de la primera)
     const sinResta = porAciertos(J, dif.id, r), p = Math.max(0, Math.floor(sinResta - menos)), tabla = true, txt = `${dif.n} · ${resumen}`, falta = dif.id !== 'facil' && base > 0 && p <= base;
     const pct = Math.round(r * 100);
     const nota = tabla ? `<small class="jbono${p ? '' : ' no'}">${p ? (dif.id !== 'experto' ? `${p} de ${tope(J, dif.id)} puntos: tuviste bien el ${pct}%${menos ? ` (${sinResta} − ${menos} por ${J.id === 'quien' ? 'pistas' : 'citas'})` : ''}` : J.id === 'trivia' ? `Extremo: ${p / 2} buenas × 2 = ${p} puntos 🔥` : `Extremo: ${p} de 10 puntos 🔥`) : (dif.id !== 'experto' ? 'Necesitas más aciertos para ganar puntos.' : J.id === 'trivia' ? 'En Extremo necesitas al menos 2 buenas para ganar puntos.' : J.id === 'versiculo' ? 'En Extremo necesitas al menos 2 palabras bien para ganar puntos.' : `En Extremo necesitas tener bien al menos el 40% para ganar puntos (tuviste ${pct}%).`)}</small>` : p > base ? `<small class="jbono">${dif.id === 'experto' && p === base * 2 ? `¡Perfecto! ${base} del juego × 2 en ${esc(dif.n)} 🔥` : `${base} del juego + ${p - base} extra por tener bien el ${pct}% en ${esc(dif.n)}`}</small>`
       : falta ? `<small class="jbono no">${dif.id === 'experto' && p === 0 ? `En Extremo necesitas tener bien al menos la mitad para ganar. Te salió bien el ${pct}%.` : `Sin extra: el extra empieza cuando tienes bien al menos la mitad (te salió bien el ${pct}%).`}</small>` : '';
-    caja.innerHTML = `<div class="jfin"><b>${p > 0 ? '¡Bien hecho!' : '¡Buen intento!'}</b><span>${esc(txt)}</span><strong>${p > 0 ? `+${p}` : '0'} puntos</strong>${nota}${estudio(J.id, dif.id, leer)}<small>Vuelve mañana para jugar otra vez.</small><button class="btn" id="jcerrar">Listo</button></div>`;
+    const ganados = resumen === 'Saliste antes de terminar' || sinEstrellas ? [] : ganarComodines(J, dif, p); // Las partidas extra por anuncio no dan estrellas
+    const notaCom = ganados.length ? `<small class="jcom">🌟 ¡Ganaste ${ganados.length > 1 ? `${ganados.length} estrellas` : 'una estrella'}! (${esc(ganados.join(' · '))}). Tienes ${comodines()}.</small>` : '';
+    caja.innerHTML = `<div class="jfin"><b>${p > 0 ? '¡Bien hecho!' : '¡Buen intento!'}</b><span>${esc(txt)}</span><strong>${p > 0 ? `+${p}` : '0'} puntos</strong>${nota}${notaCom}${estudio(J.id, dif.id, leer)}<small>${semilla != null ? '⚔️ Tu resultado del reto quedó guardado. Cuando todos jueguen verás quién ganó.' : 'Vuelve mañana para jugar otra vez.'}</small><button class="btn" id="jcerrar">Listo</button></div>`;
     caja.querySelector('#jcerrar').onclick = () => s.remove();
-    try { await guardar(p, txt, dif.id); } catch (x) { console.error(x); caja.querySelector('small:last-of-type').textContent = 'No se pudieron guardar los puntos. Revisa tu internet.'; }
+    if (alFinal && resumen !== 'Saliste antes de terminar') alFinal(caja.querySelector('.jfin'), { p, cerrar: () => s.remove() });
+    try { await guardar(p, txt, dif.id, ms); } catch (x) { console.error(x); caja.querySelector('small:last-of-type').textContent = 'No se pudieron guardar los puntos. Revisa tu internet.'; }
   };
   caja.innerHTML = `${full ? `<div class="jintro">${arte ? `<div class="jintro-art">${arte}</div>` : `<span>${estilo[0]}</span>`}<b>${esc(J.n)}</b></div>` : ''}
     <div class="jdifs"><div class="jdif d-${dif.id} on"><b>${dif.n}</b><small>${dif.d}</small><i>hasta +${tope(J, dif.id)}</i></div></div>
-    <p class="jreg-t">📋 Reglas</p><ul class="jreglas">${reglas(id, dif).map((x) => `<li>${x}</li>`).join('')}</ul>
-    <p class="aviso" style="text-align:left">Tienes <b>un intento al día</b>. Si sales a la mitad, cuenta como jugado.${demo ? ' (En esta vista previa puedes repetir.)' : ''}</p><button class="btn" id="jempezar">Empezar</button>`;
+    <p class="jreg-t">📋 Reglas</p><ul class="jreglas">${reglas(id, dif).map((x) => `<li>${x}</li>`).join('')}${['trivia', 'versiculo', 'quien'].includes(id) ? `<li>${dif.id === 'experto' ? '🌟 En Extremo <b>no se pueden usar estrellas</b>.' : dif.id === 'facil' ? '🌟 En Fácil no hacen falta estrellas: las ayudas no cuestan.' : `🌟 <b>Estrellas: tienes ${comodines()}</b>. Como la estrella que guio a los magos (Mateo 2:9), úsala en una ayuda <span class="tnar">naranja</span> para guiarte a la respuesta sin que la pregunta valga la mitad.`} Se ganan con 7 días de racha, un juego perfecto en Difícil o los 5 juegos perfectos en Intermedio (máximo 10).</li>` : ''}</ul>
+    <p class="aviso" style="text-align:left">${aviso || `Tienes <b>un intento al día</b>. Si sales a la mitad, cuenta como jugado.${demo ? ' (En esta vista previa puedes repetir.)' : ''}`}</p><button class="btn" id="jempezar">Empezar</button>`;
   ponerDif(dif);
-  caja.querySelector('#jempezar').onclick = () => { jugando = true; JUGAR[id](caja, dif, terminar, extra); };
+  caja.querySelector('#jempezar').onclick = () => {
+    jugando = true; t0 = Date.now();
+    if (semilla != null) { Math.random = rng(semilla); enReto = true; }
+    JUGAR[id](caja, dif, terminar, extra);
+  };
   s.addEventListener('click', (e) => {
     if ((full || e.target !== s) && !e.target.closest('.x, .x2')) return;
     if (jugando && !confirmarSalida(s)) return;
     if (jugando) terminar(0, 'Saliste antes de terminar');
-    s.remove();
+    soltarAzar(); s.remove();
   });
   document.body.append(s);
 }
@@ -1203,7 +1267,14 @@ export function abrirJuego(id, guardar, { demo, extra = {}, full, estilo, arte, 
 function confirmarSalida(s) {
   if (s.dataset.salir) return true;
   s.dataset.salir = '1';
-  const d = document.createElement('div'); d.className = 'toast'; d.textContent = 'Si sales ahora cuenta como jugado con 0 puntos. Toca otra vez para salir.';
+  const d = document.createElement('div'); d.className = 'toast mal largo'; d.innerHTML = '<span class="ti">!</span><span>Si sales ahora cuenta como jugado con 0 puntos. Toca otra vez para salir.</span>';
   document.body.append(d); setTimeout(() => { d.remove(); delete s.dataset.salir; }, 3000);
   return false;
+}
+
+// Modo en vivo: preguntas de trivia iguales para todos los de la sala (misma semilla)
+export function preguntasVivo(semilla, n = 7, nivel = 2, extra = []) {
+  const r = rng(semilla), base = [...TRIVIA.map(([q, ok, m1, m2, m3, cita, niv, exacta]) => ({ q, ok, m: [m1, m2, m3], cita: exacta || cita, nivel: niv })), ...extra];
+  return mezclar(base, r).sort((a, b) => Math.abs((a.nivel || 2) - nivel) - Math.abs((b.nivel || 2) - nivel)).slice(0, n)
+    .map((x) => ({ q: x.q, ok: x.ok, cita: x.cita, ops: mezclar([x.ok, ...x.m.filter(Boolean)], r) }));
 }
