@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Códigos para imprimir · Duelo de luz</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#eef1f5;color:#111}
+.barra{position:sticky;top:0;background:#05070d;color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.barra b{flex:1 1 200px}
+button,select{font:600 16px system-ui;padding:10px 14px;border-radius:10px;border:0}
+button{background:#29f0ff}
+.hoja{background:#fff;width:min(100%,210mm);margin:14px auto;padding:14mm;text-align:center;page-break-after:always;break-after:page}
+.hoja svg rect{shape-rendering:crispEdges}.hoja svg{width:100%;max-width:170mm;height:auto;display:block;margin:0 auto}
+.num{font:800 54px system-ui;margin:6mm 0 0}
+.pie{font-size:13px;color:#555}
+@media print{.barra{display:none}body{background:#fff}.hoja{margin:0;width:auto;padding:8mm}}
+</style>
+</head>
+<body>
+<div class="barra"><b>Un código por hoja tamaño carta. Imprímelos sin “ajustar a página” raro y pégalos en el pecho.</b>
+<label>Hasta el código <select id="n"></select></label><button onclick="print()">Imprimir</button></div>
+<div id="hojas"></div>
+<script src="cv.js"></script>
+<script src="aruco.js"></script>
+<script src="codigos-ibf.js"></script>
+<script>
+{
+  const d = new AR.Dictionary('IBF'), n = document.getElementById('n');
+  n.innerHTML = Array.from({length: 20}, (_, i) => `<option${i === 9 ? ' selected' : ''}>${i + 1}</option>`).join('');
+  const pintar = () => document.getElementById('hojas').innerHTML = Array.from({length: +n.value}, (_, i) =>
+    `<div class="hoja">${d.generateSVG(i)}<p class="num">Código ${i + 1}</p><p class="pie">Duelo de luz · Liga IBF. No lo dobles ni lo tapes.</p></div>`).join('');
+  n.onchange = pintar; pintar();
+}
+</script>
+</body>
+</html>

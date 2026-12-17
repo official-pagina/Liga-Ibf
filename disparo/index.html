@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#05070d">
+<title>Duelo de luz · Liga IBF (prueba)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05070d;--ink:#eef4ff;--neon:#29f0ff;--rojo:#ff3355;--oro:#ffc43d;--verde:#3dff8a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+h1,h2,.hud,.btn{font-family:"Chakra Petch",Inter,sans-serif}
+.pant{position:fixed;inset:0;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px);overflow:auto}
+.pant.ver{display:flex}
+#inicio{background:radial-gradient(120% 70% at 50% 0%,#0f3550 0%,#05070d 70%)}
+#inicio h1{font-size:44px;line-height:1.02;margin:24px 0 6px;letter-spacing:.5px}
+#inicio h1 span{color:var(--neon);text-shadow:0 0 18px #29f0ff99}
+.sub{opacity:.75;margin:0 0 18px}
+.caja{background:#0c1424;border:1px solid #1d2c44;border-radius:16px;padding:16px;margin:10px 0}
+.caja h2{margin:0 0 8px;font-size:20px}
+label{display:block;font-size:14px;opacity:.8;margin:8px 0 4px}
+input,select{width:100%;font:600 18px Inter,sans-serif;padding:12px;border-radius:12px;border:1px solid #2a3d5c;background:#060b14;color:var(--ink);text-transform:uppercase}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:19px;font-weight:700;margin-top:10px;color:#04121a;background:var(--neon);box-shadow:0 0 22px #29f0ff55}
+.btn.sec{background:#16243a;color:var(--ink);box-shadow:none;border:1px solid #2a3d5c}
+.btn:disabled{opacity:.4}
+.fila{display:flex;gap:10px}.fila>*{flex:1}
+.nota{font-size:13px;opacity:.65}
+a{color:var(--neon)}
+#lista{list-style:none;padding:0;margin:8px 0}
+#lista li{display:flex;justify-content:space-between;padding:10px 12px;border-radius:10px;background:#081020;margin:6px 0}
+#lista b{color:var(--oro)}
+.salaCod{font:700 46px "Chakra Petch";letter-spacing:8px;color:var(--oro);text-align:center;margin:4px 0}
+/* Juego */
+#juego{padding:0;background:#000}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#marcas{position:absolute;inset:0;width:100%;height:100%}
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}
+#flash.dano{background:radial-gradient(transparent 35%,#ff1f3dcc);opacity:1;transition:none}
+#flash.disp{background:radial-gradient(#ffffff55,transparent 60%);opacity:1;transition:none}
+#flash.escudo{box-shadow:inset 0 0 0 10px #29f0ff,inset 0 0 60px #29f0ffaa;opacity:1}
+.mira{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 8px #000a;pointer-events:none;transition:transform .12s,border-color .12s}
+.mira::before,.mira::after{content:"";position:absolute;background:#fff;left:50%;top:50%}
+.mira::before{width:2px;height:100px;margin:-50px 0 0 -1px;opacity:.6}
+.mira::after{width:100px;height:2px;margin:-1px 0 0 -50px;opacity:.6}
+.mira.fijo{border-color:var(--rojo);transform:scale(.8)}
+.mira.fijo::before,.mira.fijo::after{background:var(--rojo)}
+.hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:flex;gap:12px;align-items:flex-start;text-shadow:0 1px 3px #000}
+.vida{flex:1}
+.barra{height:12px;border-radius:6px;background:#0008;border:1px solid #fff5;overflow:hidden}
+.barra i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--verde),#b8ff3d);transition:width .3s}
+.barra.baja i{background:linear-gradient(90deg,var(--rojo),#ff8a3d)}
+.hud small{font-size:13px;opacity:.9}
+.cont{font-size:26px;font-weight:700;text-align:right;line-height:1}
+#aviso{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);max-width:90%;padding:8px 14px;border-radius:12px;background:#000a;font:700 17px "Chakra Petch";text-align:center;opacity:0;transition:opacity .3s}
+#aviso.ver{opacity:1}
+#objetivo{position:absolute;left:50%;top:calc(50% + 52px);transform:translateX(-50%);font:700 18px "Chakra Petch";color:var(--rojo);text-shadow:0 1px 3px #000}
+.ctl{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.redondo{width:86px;height:86px;border-radius:50%;border:2px solid #ffffffaa;background:#0007;color:#fff;font:700 14px "Chakra Petch";display:grid;place-items:center;text-align:center;line-height:1.1}
+.redondo.grande{width:112px;height:112px;font-size:20px;border-color:var(--rojo);background:#ff335533}
+.redondo.gastado{opacity:.4}
+#arma{position:absolute;left:50%;bottom:0;width:min(46vw,220px);transform:translateX(-30%);pointer-events:none;transition:transform .08s}
+#arma.patea{transform:translateX(-30%) translateY(18px) rotate(-3deg)}
+#fin{background:radial-gradient(120% 70% at 50% 0%,#3b2a05 0%,#05070d 70%);text-align:center;justify-content:center}
+#fin h1{font-size:46px;margin:0;color:var(--oro)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="inicio" class="pant ver">
+  <h1>Duelo<br><span>de luz</span></h1>
+  <p class="sub">Prueba de Liga IBF. Cada jugador lleva su código en el pecho; apunta con la mira y dispara.</p>
+  <div id="cuenta" class="caja"><span class="nota">Revisando tu cuenta…</span></div>
+  <div class="caja">
+    <h2>Mi código</h2>
+    <label for="micod">Número del código que traes puesto</label>
+    <select id="micod"></select>
+    <p class="nota">¿No tienes códigos? <a href="codigos.html" target="_blank">Imprime la hoja de códigos</a>. Uno por persona, en el pecho (y si quieres otro igual en la espalda).</p>
+  </div>
+  <div class="caja" id="cajaSala">
+    <h2>Jugar con amigos</h2>
+    <button class="btn" id="crear">Crear sala</button>
+    <label for="codSala">O entra con el código de la sala</label>
+    <div class="fila"><input id="codSala" maxlength="4" placeholder="ABCD" autocomplete="off"><button class="btn sec" id="unirme" style="margin:0;flex:0 0 120px">Entrar</button></div>
+  </div>
+  <button class="btn sec" id="practica">Modo práctica (sin sala)</button>
+  <p class="nota" style="margin-top:14px">Práctica: dispara a un código impreso para ver si la cámara lo detecta bien.</p>
+</section>
+
+<section id="sala" class="pant">
+  <p class="sub" style="margin:10px 0 0">Código de la sala</p>
+  <div class="salaCod" id="salaCod">----</div>
+  <p class="nota" style="text-align:center;margin:0">Los demás entran con este código.</p>
+  <div class="caja"><h2>Jugadores</h2><ul id="lista"></ul></div>
+  <div class="caja">
+    <h2>Reglas</h2>
+    <p class="nota" style="opacity:.85;margin:0">100 de vida, cada tiro que da quita 20. Tienes 8 tiros; luego toca Recargar. El escudo te protege 3 segundos y tarda 12 en volver. Gana el último que quede con vida.</p>
+  </div>
+  <button class="btn" id="empezar">Empezar partida</button>
+  <p class="nota" id="esperaNota" style="text-align:center">Esperando a que el creador empiece…</p>
+  <button class="btn sec" id="salir1">Salir</button>
+</section>
+
+<section id="juego" class="pant">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="marcas"></canvas>
+  <div id="flash"></div>
+  <div class="mira" id="mira"></div>
+  <div id="objetivo"></div>
+  <div class="hud">
+    <div class="vida"><div class="barra" id="barra"><i id="vidaI"></i></div><small id="vidaT">100 · Código <b id="hudCod"></b></small></div>
+    <div><div class="cont" id="balas">8</div><small>tiros</small></div>
+  </div>
+  <div id="aviso"></div>
+  <svg id="arma" viewBox="0 0 200 220" aria-hidden="true">
+    <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#1b2433"/><stop offset="1" stop-color="#3a4a63"/></linearGradient></defs>
+    <path d="M70 220 L84 120 L118 120 L132 220 Z" fill="#141b27"/>
+    <rect x="62" y="60" width="78" height="70" rx="14" fill="url(#g1)" stroke="#29f0ff" stroke-width="2"/>
+    <rect x="86" y="8" width="30" height="62" rx="8" fill="#22303f" stroke="#29f0ff" stroke-width="2"/>
+    <rect x="94" y="0" width="14" height="14" rx="4" fill="#29f0ff"/>
+    <rect x="72" y="84" width="58" height="8" rx="4" fill="#29f0ff" opacity=".8"/>
+  </svg>
+  <div class="ctl">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="redondo" id="bEscudo">ESCUDO</button>
+      <button class="redondo" id="bRecarga">RECARGAR</button>
+    </div>
+    <button class="redondo grande" id="bDisparo">DISPARAR</button>
+  </div>
+  <button class="redondo" id="bSalir" style="position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 64px);width:54px;height:54px;font-size:12px">SALIR</button>
+</section>
+
+<section id="fin" class="pant">
+  <p class="sub">Terminó la partida</p>
+  <h1 id="finT">¡Ganaste!</h1>
+  <div class="caja" style="text-align:left"><h2>Marcador</h2><ul id="lista2" style="list-style:none;padding:0;margin:0"></ul></div>
+  <button class="btn" id="otra">Volver al inicio</button>
+</section>
+
+<script src="cv.js"></script>
+<script src="aruco.js"></script>
+<script src="codigos-ibf.js"></script>
+<script type="module" src="juego.js"></script>
+</body>
+</html>
