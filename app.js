@@ -1,4 +1,5 @@
 import './app/reglas.js';
+import { candadoCodigo } from './app/seguridad.js';
 import { $ } from './app/utiles.js';
 import { crearDemo } from './app/datos-demo.js';
 import { crearFirebase } from './app/datos-firebase.js';
@@ -37,6 +38,7 @@ export function avisoBeta() {
 
 // ---------- Arranque ----------
 (async () => {
+  if (firebaseConfig) candadoCodigo();
   try { ponerD(firebaseConfig ? await crearFirebase() : crearDemo()); }
   catch (x) { $('#app').innerHTML = '<div class="login"><h1>Liga IBF</h1><p>No se pudo conectar. Revisa tu internet y vuelve a abrir.</p></div>'; return; }
   // Vista previa: empieza con 3 estrellas para poder probarlos
