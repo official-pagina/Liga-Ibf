@@ -2,6 +2,7 @@ import { contarTrivia, contarBanco } from '../juegos.js';
 import { TAREAS } from './reglas.js';
 import { esc, av, signo, fecha } from './utiles.js';
 import { S } from './estado.js';
+import { vCorreos, correosListos } from './correos.js';
 import { vRevisar, hist } from './ranking.js';
 import { QUIZ, CAPS } from '../capitulos.js';
 // ---------- Panel del líder ----------
@@ -9,7 +10,8 @@ export function vLider() {
   const T = S.tarea;
   const pts = T === 'otro' ? (S.restar ? -1 : 1) * Math.abs(parseInt(S.extra, 10) || 0) : T ? TAREAS.find((t) => t.id === T).p : 0;
   const n = S.sel.size;
-  return `<div class="top"><h1>Misiones completadas</h1><small>Últimas 30</small></div>
+  const limpio = correosListos();
+  return `${limpio ? '' : vCorreos()}<div class="top"><h1>Misiones completadas</h1><small>Últimas 30</small></div>
   <p class="aviso" style="margin:-4px 0 12px">Los puntos ya se sumaron. Si una prueba (foto o audio) no cuenta, quítalos.</p>
   ${vRevisar()}
   <div class="top" style="margin-top:22px"><h1>Dar puntos</h1><small>Solo líderes</small></div>
@@ -28,7 +30,7 @@ export function vLider() {
   ${vVersos()}
   ${vPersonajes()}
   ${vPreguntas()}
-  <h3 class="sec-t">Últimos movimientos</h3>${hist(S.movs.slice(0, 25), true)}`;
+  <h3 class="sec-t">Últimos movimientos</h3>${hist(S.movs.slice(0, 25), true)}${limpio ? vCorreos() : ''}`;
 }
 
 export function vNombres() {

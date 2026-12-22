@@ -8,7 +8,7 @@ export function crearDemo() {
   const users = nombres.map(([nombre, puntos, frase, emoji], k) => ({ uid: 'u' + k, nombre, usuario: limpiarUsuario(nombre), puntos, frase, emoji: emoji || '', color: COLORES[k % COLORES.length] }));
   const movs = [];
   let t = Date.now();
-  users.forEach((u, k) => [0, 1, 2].forEach((j) => { const T = TAREAS[(k + j * 2) % TAREAS.length]; movs.push({ id: 'm' + k + j, uid: u.uid, nombre: u.nombre, tarea: T.n, puntos: T.p, fecha: t - (k * 3 + j) * 36e5 * 9 }); }));
+  users.forEach((u, k) => [0, 1, 2].forEach((j) => { const T = TAREAS[(k + j * 2) % TAREAS.length]; movs.push({ id: 'm' + k + j, por: 'ejemplo@correo.com', uid: u.uid, nombre: u.nombre, tarea: T.n, puntos: T.p, fecha: t - (k * 3 + j) * 36e5 * 9 }); }));
   const envios = [
     { id: 'e1', uid: 'u3', nombre: 'Sofía Martínez', tarea: 'amigo', puntos: 15, foto: '', nota: 'Traje a mi prima Karla', estado: 'aprobado', fecha: t - 36e5 },
     { id: 'e2', uid: 'u4', nombre: 'Jonatán Gómez', tarea: 'alma', puntos: 20, foto: '', nota: 'Le testifiqué a un compañero', estado: 'aprobado', fecha: t - 72e5 },
@@ -78,6 +78,8 @@ export function crearDemo() {
     onTrivia(cb) { const f = () => cb([...trivia]); subs.push(f); f(); },
     async reportar(r) { const u = users.find((x) => x.uid === yo); reportes.unshift({ id: 'r' + Math.random(), uid: yo, nombre: u.nombre, ...r, fecha: Date.now() }); emit(); },
     onReportes(cb) { const f = () => cb(lider ? [...reportes] : []); subs.push(f); f(); },
+    async buscarCorreos() { await new Promise((r) => setTimeout(r, 700)); return movs.filter((m) => String(m.por || '').includes('@')).map((m) => m.id); },
+    async borrarCorreos(ids) { await new Promise((r) => setTimeout(r, 700)); movs.forEach((m) => { if (ids.includes(m.id)) delete m.por; }); emit(); },
     async resolverReporte(id) { reportes.splice(reportes.findIndex((x) => x.id === id), 1); emit(); },
     async agregarTrivia(q) { trivia.push({ id: 't' + Math.random(), ...q, creado: Date.now() }); emit(); },
     onBanco(col, cb) { const f = () => cb([...bancos[col]]); subs.push(f); f(); },

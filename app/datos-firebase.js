@@ -1,4 +1,5 @@
 import { miembroLimpio, envioLimpio } from './seguridad.js';
+import { buscarCorreos, borrarCorreos } from './datos-correos.js';
 import { hoy } from '../juegos.js';
 import { COLORES, TAREAS } from './reglas.js';
 import { S } from './estado.js';
@@ -119,6 +120,8 @@ export async function crearFirebase() {
     async retoSet(id, patch) { await F.updateDoc(F.doc(db, 'retos', id), patch); },
     async reportar(r) { const me = auth.currentUser; await F.addDoc(F.collection(db, 'reportes'), { uid: me.uid, nombre: S.yo?.nombre || '', ...r, fecha: Date.now() }); },
     onReportes(cb) { if (!lider) { cb([]); return null; } return F.onSnapshot(F.query(F.collection(db, 'reportes'), F.orderBy('fecha', 'desc'), F.limit(50)), (q) => cb(q.docs.map((d) => ({ id: d.id, ...d.data() })))); },
+    buscarCorreos: () => buscarCorreos(F, db),
+    borrarCorreos: (ids) => borrarCorreos(F, db, ids),
     async resolverReporte(id) { await F.deleteDoc(F.doc(db, 'reportes', id)); },
     onTrivia(cb) { return F.onSnapshot(F.query(F.collection(db, 'trivia'), F.orderBy('creado')), (q) => cb(q.docs.map((d) => ({ id: d.id, ...d.data() })))); },
     async agregarTrivia(q) { await F.addDoc(F.collection(db, 'trivia'), { ...q, creado: Date.now() }); },
