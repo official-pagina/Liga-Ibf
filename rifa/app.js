@@ -24,6 +24,30 @@ function el(tipo, props = {}, ...hijos) {
   return e;
 }
 const boton = (texto, onclick, className = '') => el('button', { type: 'button', className, onclick }, texto);
+// Tarjeta de color para las opciones principales: dibujo, título y una línea que explica qué hace.
+// Cada color significa siempre lo mismo: rojo intercambio, azul números, morado ver, naranja elegir, verde WhatsApp.
+const DIBUJOS = {
+  regalo: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-5 0-5-5-2-5 2 0 2 5 2 5s0-5 2-5c3 0 3 5-2 5',
+  numero: 'M9 4 7 20M17 4l-2 16M4 9h17M3 15h17',
+  ojo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  papel: 'M5 3h14v18H5zM12 3v18M5 12h14',
+  persona: 'M10 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M3 21c0-5 3-7 7-7s7 2 7 7M19 7v6M16 10h6',
+  llave: 'M8 11a5 5 0 1 0 0 8 5 5 0 0 0 0-8M12 12l9-9M17 7l3 3',
+  corona: 'M3 18h18M4 15 3 6l5 4 4-6 4 6 5-4-1 9z',
+  telefono: 'M7 2h10v20H7zM11 18h2',
+  puerta: 'M6 21V3h12v18M3 21h18M14 12h1',
+  lapiz: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
+  mensaje: 'M3 4h18v13H10l-5 4v-4H3zM8 9h8M8 12h5',
+};
+function decora(b, color, dibujo, texto, detalle) {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', DIBUJOS[dibujo]); s.append(p);
+  b.className = `opcion ${color}`; b.setAttribute('aria-label', texto);
+  b.replaceChildren(s, el('span', {}, el('strong', {}, texto), detalle ? el('small', {}, detalle) : null));
+  return b;
+}
+// "target" es siempre el botón completo, aunque toquen el dibujo.
+const opcion = (color, dibujo, texto, detalle, onclick) => { const b = boton('', () => onclick({ target: b })); return decora(b, color, dibujo, texto, detalle); };
 const campo = (texto, props) => el('label', {}, texto, el(props.rows ? 'textarea' : 'input', props));
 const valor = (id) => document.getElementById(id).value.trim();
 // Campo para un código. Si pegan el mensaje completo de WhatsApp, se queda solo con el código que trae.
@@ -61,9 +85,9 @@ function inicio() {
   hoja(el('h1', {}, 'Rifa de papelitos'),
     el('div', { className: 'pila' }, [-7, 4, -3].map((g) => el('i', { className: 'doblado', style: `--r:${g}deg` }))),
     el('p', {}, '¿A cuál quieres entrar?'),
-    boton('Intercambio de regalos', pedirCodigo, 'oro'),
-    boton('Revuelta de números', (e) => hacer(e.target, () => entrar(delEnlace() || NUMEROS)), 'oro'),
-    aviso(), boton('Entrar como líder', (e) => hacer(e.target, lider), 'liga'));
+    opcion('rojo', 'regalo', 'Intercambio de regalos', 'Entra con el código que te dieron', pedirCodigo),
+    opcion('azul', 'numero', 'Revuelta de números', 'Escoge un papelito y mira qué número sale', (e) => hacer(e.target, () => entrar(delEnlace() || NUMEROS))),
+    aviso(), opcion('tinta', 'corona', 'Entrar como líder', 'Solo para quien organiza', (e) => hacer(e.target, lider)));
 }
 function pedirCodigo() {
   const f = el('form', { onsubmit: (e) => {
@@ -115,9 +139,9 @@ async function puerta() {
   sala.fase = 'puerta';
   const mias = q.docs.map((x) => ({ k: x.id, ...x.data() })), puede = !lleno() && (esNombres() || !mias.length);
   hoja(el('h1', {}, titulo(sala.d)),
-    mias.map((m) => boton(`Ver el papelito de ${m.nombre}`, (e) => hacer(e.target, () => abrir(m.k, m.nombre)))),
-    puede && el('p', {}, mias.length ? '¿Alguien más va a usar este celular?' : esNombres() ? 'Elige tu nombre y luego un papelito. Ahí sale a quién le vas a dar regalo.' : 'Escribe tu nombre y elige un papelito.'),
-    puede && boton(mias.length ? 'Elegir para otra persona' : 'Comenzar', nombre, mias.length ? '' : 'oro'),
+    mias.map((m) => opcion('morado', 'ojo', `Ver el papelito de ${m.nombre}`, esNombres() ? 'A quién le va a dar regalo' : 'Qué le salió', (e) => hacer(e.target, () => abrir(m.k, m.nombre)))),
+    puede && el('p', { style: 'margin-top:16px' }, mias.length ? '¿Alguien más va a usar este celular?' : esNombres() ? 'Elige tu nombre y luego un papelito. Ahí sale a quién le vas a dar regalo.' : 'Escribe tu nombre y elige un papelito.'),
+    puede && (mias.length ? opcion('naranja', 'persona', 'Elegir para otra persona', 'Escoge otro nombre y otro papelito', nombre) : boton('Comenzar', nombre, 'oro')),
     !puede && !mias.length && el('p', {}, 'Ya se eligieron todos los papelitos.'),
     aviso(), boton('Ir al inicio', inicio, 'liga'));
 }
@@ -288,7 +312,7 @@ async function lider() {
       if (await revisaLider()) panel();
     });
   } }, campo('Tu nombre', { id: 'minombre', maxLength: 40, autocomplete: 'name' }), campoCodigo('Código de líder', 'clavelider', 8), aviso(), el('button', { className: 'oro' }, 'Entrar')),
-  boton('Soy el líder principal', liderPrincipal), boton('Regresar', inicio, 'liga'));
+  opcion('tinta', 'corona', 'Soy el líder principal', 'Entrar con correo y contraseña', liderPrincipal), boton('Regresar', inicio, 'liga'));
 }
 function liderPrincipal() {
   hoja(el('h2', {}, 'Líder principal'), el('p', {}, 'Usa tu correo y contraseña de la Liga IBF.'), el('form', { onsubmit: (e) => {
@@ -305,7 +329,7 @@ async function lideres() {
   offLider?.();
   const claves = F.collection(db, 'rifaClaves'), nueva = () => F.setDoc(F.doc(claves, codigoNuevo(8)), { creado: Date.now() });
   if ((await conTiempo(F.getDocs(claves))).empty) await conTiempo(nueva());
-  const cod = el('p', { className: 'cod', 'aria-live': 'polite' }), wa = el('a', { className: 'boton oro', target: '_blank', rel: 'noopener' }, 'Mandar por WhatsApp'), lista = el('div');
+  const cod = el('p', { className: 'cod', 'aria-live': 'polite' }), wa = el('a', { className: 'boton verde', target: '_blank', rel: 'noopener' }, 'Mandar por WhatsApp'), lista = el('div');
   hoja(el('h2', {}, 'Líderes de la rifa'), el('p', {}, 'Este código sirve para una sola persona. Cuando alguien entra con él, aquí aparece otro nuevo.'), cod, wa,
     boton('Cambiar el código', (e) => hacer(e.target, async () => { const q = await conTiempo(F.getDocs(claves)), b = F.writeBatch(db); q.docs.forEach((x) => b.delete(x.ref)); b.set(F.doc(claves, codigoNuevo(8)), { creado: Date.now() }); await conTiempo(b.commit()); })),
     el('h3', { style: 'margin-top:22px' }, 'Ya entraron como líder'), lista, aviso(), boton('Regresar', panel, 'liga'));
@@ -322,17 +346,17 @@ function panel() {
   const lista = el('div', {}, el('p', {}, 'Cargando…'));
   hoja(el('h1', {}, 'Panel del líder'), el('h2', { className: 'sub' }, 'Rifas en curso'), lista, aviso(),
     el('h2', { className: 'sub' }, 'Crear una nueva'),
-    boton('Nuevo intercambio de regalos', nuevoIntercambio), boton('Nueva revuelta de números', nuevosNumeros),
+    opcion('rojo', 'regalo', 'Nuevo intercambio de regalos', 'Con nombres y un código para entrar', nuevoIntercambio), opcion('azul', 'numero', 'Nueva revuelta de números', 'Papelitos con número y vacíos', nuevosNumeros),
     el('h2', { className: 'sub' }, 'Más opciones'),
-    !principal && boton('Entrar a la rifa de otro líder', otraRifa), principal && boton('Líderes y código de líder', (e) => hacer(e.target, lideres)),
-    el('a', { className: 'boton', href: 'un-telefono.html' }, 'Rifa en un solo teléfono'),
-    boton('Ir a la entrada de miembros', salirPanel), principal && boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
+    !principal && opcion('naranja', 'llave', 'Entrar a la rifa de otro líder', 'Con su código y contraseña', otraRifa), principal && opcion('tinta', 'corona', 'Líderes y código de líder', 'Invita o quita a quien te ayuda', (e) => hacer(e.target, lideres)),
+    decora(el('a', { href: 'un-telefono.html' }), 'turquesa', 'telefono', 'Rifa en un solo teléfono', 'Todos escogen en el mismo aparato'),
+    opcion('claro', 'puerta', 'Ir a la entrada de miembros', 'Lo que ve la gente al entrar', salirPanel), principal && boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
   app.firstChild.classList.add('ancha');
   offLider = F.onSnapshot(principal ? F.collection(db, 'rifas') : F.query(F.collection(db, 'rifas'), F.where('socios', 'array-contains', yo())), (q) => {
     const l = q.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => b.creado - a.creado);
     lista.replaceChildren(...(l.length ? l.map((r) => {
       const b = boton('', () => verRifa(r), 'entrada'), de = principal && r.lider ? `De ${r.lider}. ` : '';
-      b.dataset.id = r.id;
+      b.dataset.id = r.id; b.classList.add(r.tipo === 'nombres' ? 'rojo' : 'azul');
       b.append(el('strong', {}, titulo(r)), el('span', {}, `${de}${r.tipo === 'nombres' ? 'Intercambio' : 'Números'}: ${avance(r)}`), el('em', {}, 'Entrar'));
       return b;
     }) : [el('p', {}, 'Todavía no hay rifas. Crea la primera aquí abajo.')]));
@@ -390,14 +414,16 @@ function tarjeta(r0) {
   const nom = r0.tipo === 'nombres', h = el('h2'), av = el('p'), lista = el('div'), pie = el('div'), e = el('div', { className: 'rifa' });
   let todos = false, vez = 0;
   e.dataset.id = r0.id; e.datos = r0;
-  const copiador = (texto, dato) => { const b = boton(texto, async () => { try { await navigator.clipboard.writeText(dato()); b.textContent = 'Copiado'; setTimeout(() => (b.textContent = texto), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } }); return b; };
-  const wa = el('a', { className: 'boton oro', target: '_blank', rel: 'noopener' }, 'Mandar por WhatsApp');
-  const ver = nom && boton('Ver a quién le tocó cada quien', () => { todos = !todos; ver.textContent = todos ? 'Ocultar a quién le tocó' : 'Ver a quién le tocó cada quien'; pintaLista(); });
+  const copiador = (texto, dato) => { const b = boton(texto, async () => { try { await navigator.clipboard.writeText(dato()); b.textContent = 'Copiado'; setTimeout(() => (b.textContent = texto), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } }, 'claro'); return b; };
+  const wa = el('a', { className: 'boton verde', target: '_blank', rel: 'noopener' }, 'Mandar por WhatsApp');
+  const pintaVer = () => (todos ? decora(ver, 'morado', 'ojo', 'Ocultar a quién le tocó') : decora(ver, 'morado', 'ojo', 'Ver a quién le tocó cada quien', 'Muestra la lista completa'));
+  const ver = nom && boton('', () => { todos = !todos; pintaVer(); pintaLista(); });
+  if (ver) pintaVer();
   e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av, wa,
     el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos))),
-    el('h3', { style: 'margin-top:24px' }, nom ? 'Participantes' : 'Papelitos abiertos'), ver || '', lista, el('h3', { style: 'margin-top:24px' }, 'Ajustes'), boton('Cambiar el nombre', () => renombrar(e.datos)),
-    (principal || r0.dueno === yo()) ? boton('Contraseña para otros líderes', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie);
-  const normal = () => pie.replaceChildren(boton('Borrar esta rifa', () => pie.replaceChildren(el('p', { style: 'margin-top:12px' }, '¿Borrarla? Nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, boton('Sí, borrar', (x) => hacer(x.target, () => borrar(e.datos))), boton('No', normal, 'oro'))), 'liga'));
+    el('h3', { style: 'margin-top:24px' }, nom ? 'Participantes' : 'Papelitos abiertos'), ver || '', lista, el('h3', { style: 'margin-top:24px' }, 'Ajustes'), opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)),
+    (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie);
+  const normal = () => pie.replaceChildren(boton('Borrar esta rifa', () => pie.replaceChildren(el('p', { style: 'margin-top:12px' }, '¿Borrarla? Nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, boton('Sí, borrar', (x) => hacer(x.target, () => borrar(e.datos)), 'rojo'), boton('No', normal))), 'liga'));
   normal();
   async function pintaLista() {
     const r = e.datos, turno = ++vez;
@@ -408,7 +434,7 @@ function tarjeta(r0) {
       const filas = nom ? r.nombres.map((n, i) => { const k = String(i), ya = T.has(k); return [k, ya && todos ? `${n} le regala a ${r.nombres[N.get(k)]}` : n, ya]; })
         : [...T].sort((a, b) => (N.get(a[0]) || 999) - (N.get(b[0]) || 999)).map(([k, x]) => [k, `${x.nombre}: ${N.get(k) || 'sin número'}`, true]);
       lista.replaceChildren(...(filas.length ? filas : [[0, 'Todavía nadie.', false, true]]).map(([k, texto, ya, solo]) => el('div', { className: 'fila' }, el('span', {}, texto),
-        !solo && !ya && el('b', {}, 'Falta'), nom && ya && !todos && boton('Mostrar', (x) => hacer(x.target, () => mostrar(r, k))), ya && boton('Liberar', (x) => { if (x.target.textContent === 'Liberar') { x.target.textContent = '¿Seguro?'; setTimeout(() => (x.target.textContent = 'Liberar'), 4000); } else hacer(x.target, () => liberar(r.id, k)); }))));
+        !solo && !ya && el('b', {}, 'Falta'), nom && ya && !todos && boton('Mostrar', (x) => hacer(x.target, () => mostrar(r, k)), 'morado'), ya && boton('Liberar', (x) => { if (x.target.textContent === 'Liberar') { x.target.textContent = '¿Seguro?'; setTimeout(() => (x.target.textContent = 'Liberar'), 4000); } else hacer(x.target, () => liberar(r.id, k)); }, 'naranja'))));
     } catch (x) { di(textoError(x)); }
   }
   e.pinta = () => { const r = e.datos, a = avance(r); h.textContent = titulo(r); av.textContent = a[0].toUpperCase() + a.slice(1); wa.href = `https://wa.me/?text=${encodeURIComponent(mensaje(r))}`; pintaLista(); };
