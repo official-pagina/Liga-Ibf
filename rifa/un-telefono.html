@@ -39,6 +39,8 @@ textarea{display:block;resize:vertical;line-height:1.4}
 <header><div><h1 id="turno">Elige un papelito</h1><p id="quedan" aria-live="polite"></p></div><button id="opc">Opciones</button></header>
 <main id="mesa"></main>
 
+<div class="capa" id="seguro" role="dialog" aria-modal="true" aria-labelledby="st" hidden><div class="hoja"><h2 id="st">¿Seguro que quieres este papelito?</h2><p id="sp"></p><button class="oro" id="acepta">Aceptar</button><button id="cancela">Cancelar</button></div></div>
+
 <div class="capa" id="ver" role="dialog" aria-modal="true" aria-labelledby="toco" hidden><div class="hoja"><h2 id="toco">Te tocó el número</h2><p id="num"></p><p id="frase"></p><button class="oro" id="listo">Listo, sigue otra persona</button></div></div>
 
 <div class="capa" id="quien" role="dialog" aria-modal="true" aria-labelledby="qt" hidden><div class="hoja"><h2 id="qt">¿Quién va a elegir?</h2><p>Toca tu nombre y luego escoge un papelito.</p><div id="lista"></div><button id="opc2">Opciones</button></div></div>
@@ -60,7 +62,7 @@ textarea{display:block;resize:vertical;line-height:1.4}
 </div></div>
 <script>{
 const $=i=>document.getElementById(i),K='rifa-papelitos-v1',mesa=$('mesa');
-let modo='num',turno=null,s=null,J={num:null,nom:null},pend=null;
+let modo='num',turno=null,s=null,J={num:null,nom:null},pend=null,elegido=0;
 const azar=n=>{const a=new Uint32Array(1),lim=2**32-2**32%n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
 const revuelve=l=>{for(let i=l.length-1;i>0;i--){const j=azar(i+1);[l[i],l[j]]=[l[j],l[i]]}return l};
 const ok=d=>{if(!d||!Array.isArray(d.nums)||!Array.isArray(d.abiertos)||typeof d.frase!=='string')return false;const m=d.nums.length,c=d.nums.filter(n=>n!==0).sort((a,b)=>a-b);
@@ -96,7 +98,10 @@ function menu(){turno=null;$('quien').hidden=true;if(s)texto();$('elige').hidden
  $('olvido').hidden=!N||!a;if(N&&a)$('quienO').replaceChildren(...s.abiertos.map(x=>new Option(s.nombres[x[1]],x[1])));
  $('cerrar').hidden=!s;$('regresar').hidden=!a;$('tit').textContent='Preparar la rifa';$('menu').hidden=false}
 function pide(d){if(!s?.abiertos.length)return nueva(d);pend=d;$('elige').hidden=true;$('conf').hidden=false;$('tit').textContent='¿Empezar de nuevo?';$('preg').textContent=`Se borran los ${s.abiertos.length} papelitos que ya se abrieron. `+(d.nombres?`Se revuelven otra vez los ${d.nombres.length} nombres.`:`La nueva rifa tendrá ${d.p} papelitos, ${d.m} con número.`)}
-mesa.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!$('ver').hidden)return;const i=[...mesa.children].indexOf(b);
+mesa.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!$('ver').hidden)return;if(modo==='nom'&&turno===null)return sigue();elegido=[...mesa.children].indexOf(b);
+ $('sp').textContent=(modo==='nom'?`Vas a elegir como ${s.nombres[turno]}. `:'')+'Si aceptas, ya no lo puedes cambiar.';$('seguro').hidden=false;$('acepta').disabled=true;setTimeout(()=>{$('acepta').disabled=false},600);$('cancela').focus({preventScroll:true})};
+$('cancela').onclick=()=>{$('seguro').hidden=true};
+$('acepta').onclick=()=>{$('seguro').hidden=true;const i=elegido;
  if(modo==='nom'){if(turno===null)return sigue();const q=turno;s.abiertos.push([i,q]);turno=null;guarda();marca(i);texto();return muestra(`${s.nombres[q]}, le vas a dar regalo a`,0,s.nombres[s.toca[q]])}
  s.abiertos.push(i);guarda();marca(i);texto();const n=s.nums[i];muestra(n?'Te tocó el número':'Esta vez no te tocó número',n,s.frase)};
 $('listo').onclick=()=>{$('ver').hidden=true;$('frase').textContent='';sigue()};

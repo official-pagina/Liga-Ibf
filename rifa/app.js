@@ -194,7 +194,7 @@ function terminoTiempo() {
 // ---------- Mesa con los papelitos ----------
 function mesa() {
   sala.fase = 'mesa'; sala.inicio = Date.now(); sala.eligiendo = false;
-  const m = el('div', { id: 'mesa' }, rango(sala.d.total).map((i) => { const b = boton('', () => elegir(i), 'doblado'); b.style.setProperty('--r', `${((i * 37) % 7 - 3) * 0.9}deg`); b.setAttribute('aria-label', `Papelito doblado ${i + 1}`); return b; }));
+  const m = el('div', { id: 'mesa' }, rango(sala.d.total).map((i) => { const b = boton('', () => confirmar(i), 'doblado'); b.style.setProperty('--r', `${((i * 37) % 7 - 3) * 0.9}deg`); b.setAttribute('aria-label', `Papelito doblado ${i + 1}`); return b; }));
   app.className = 'juego';
   app.replaceChildren(el('header', {}, el('h1', {}, `${sala.quiero.nombre}, elige un papelito`), el('p', { id: 'tiempo' }, `Te quedan ${TURNO} segundos`), el('p', { id: 'error', role: 'alert' })), m);
   marcar(); acomoda();
@@ -208,6 +208,17 @@ function acomoda() {
   m.style.gridTemplateColumns = `repeat(${c},minmax(0,1fr))`;
 }
 addEventListener('resize', acomoda);
+// Pregunta antes de voltear, para que nadie pueda decir después que lo tocó por error.
+function confirmar(i) {
+  if (sala.eligiendo || sala.d.papeles.includes(i) || document.getElementById('seguro')) return;
+  const cerrar = () => { document.getElementById('seguro')?.remove(); app.querySelectorAll('#mesa button')[i]?.focus(); };
+  const no = boton('Cancelar', cerrar), si = boton('Aceptar', () => { document.getElementById('seguro')?.remove(); elegir(i); }, 'oro');
+  si.disabled = true; setTimeout(() => (si.disabled = false), 600); // un doble toque no debe aceptar solo
+  app.append(el('div', { id: 'seguro', className: 'capa', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'st', onkeydown: (e) => { if (e.key === 'Escape') cerrar(); } },
+    el('div', { className: 'hoja' }, el('h2', { id: 'st' }, '¿Seguro que quieres este papelito?'), el('p', {}, `Vas a elegir como ${sala.quiero.nombre}. Si aceptas, ya no lo puedes cambiar.`),
+      si, no)));
+  no.focus();
+}
 async function elegir(i) {
   const esta = sala; if (esta.eligiendo || esta.d.papeles.includes(i)) return;
   esta.eligiendo = true; di('');
