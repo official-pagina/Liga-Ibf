@@ -5,7 +5,8 @@ import { firebaseConfig, LIDERES } from './config.js';
 //   rifas/{código}/secretos   lo que dice cada papelito (las reglas solo dejan leer el propio)
 //   rifas/{código}/tomas      quién eligió cada papelito
 // Líderes: rifaClaves/{código} es un código de líder sin usar; al usarse se borra y queda rifaAyudantes/{uid}.
-// Cada ayudante ve y maneja solo las rifas que creó (campo dueno); el líder principal, todas.
+// Cada ayudante maneja solo las rifas donde está en "socios": las que creó y las que abrió con su contraseña
+// (privado/clave). El líder principal maneja todas. Solo el dueño o el principal cambian la contraseña.
 // La revuelta de números del líder principal usa el documento NUMEROS, sin código. Las de los ayudantes llevan
 // código dentro del enlace (…/rifa/#CÓDIGO).
 const V = '13.5.0', base = `https://www.gstatic.com/firebasejs/${V}/`;
@@ -302,16 +303,46 @@ function panel() {
   offLider?.();
   hoja(el('h1', {}, 'Panel del líder'),
     boton('Nuevo intercambio de regalos', nuevoIntercambio, 'oro'), boton('Nueva revuelta de números', nuevosNumeros, 'oro'),
-    el('a', { className: 'boton', href: 'un-telefono.html' }, 'Rifa en un solo teléfono'), principal && boton('Líderes y código de líder', (e) => hacer(e.target, lideres)), aviso(), el('div', { id: 'rifas' }, el('p', {}, 'Cargando…')),
+    el('a', { className: 'boton', href: 'un-telefono.html' }, 'Rifa en un solo teléfono'), !principal && boton('Entrar a la rifa de otro líder', otraRifa), principal && boton('Líderes y código de líder', (e) => hacer(e.target, lideres)), aviso(), el('div', { id: 'rifas' }, el('p', {}, 'Cargando…')),
     boton('Ir a la entrada de miembros', salirPanel), principal && boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
   app.firstChild.classList.add('ancha');
-  offLider = F.onSnapshot(principal ? F.collection(db, 'rifas') : F.query(F.collection(db, 'rifas'), F.where('dueno', '==', yo())), (q) => {
+  offLider = F.onSnapshot(principal ? F.collection(db, 'rifas') : F.query(F.collection(db, 'rifas'), F.where('socios', 'array-contains', yo())), (q) => {
     const c = document.getElementById('rifas'); if (!c) return;
     const l = q.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => b.creado - a.creado);
     // Cada rifa conserva su tarjeta para no cerrar la lista que el líder tiene abierta.
     const viejas = new Map([...c.querySelectorAll('.rifa')].map((e) => [e.dataset.id, e]));
     c.replaceChildren(...(l.length ? l.map((r) => { const e = viejas.get(r.id) || tarjeta(r); e.datos = r; e.pinta(); return e; }) : [el('p', { style: 'margin-top:18px' }, 'Todavía no hay rifas. Crea la primera.')]));
   }, (e) => di(textoError(e)));
+}
+const CLAVE_MIN = 6;
+const campoClave = (value = '') => campo('Contraseña para otros líderes (opcional)', { id: 'clavrifa', maxLength: 40, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, value });
+const claveMala = () => { const c = valor('clavrifa'); return c && c.length < CLAVE_MIN ? (di(`La contraseña debe tener al menos ${CLAVE_MIN} letras o números.`), true) : false; };
+function otraRifa() {
+  offLider?.();
+  hoja(el('h2', {}, 'Rifa de otro líder'), el('p', {}, 'Pídele el código de su rifa y la contraseña que le puso.'), el('form', { onsubmit: (e) => {
+    e.preventDefault();
+    const id = valor('codrifa').toUpperCase().replace(/[^A-Z0-9]/g, ''), clave = valor('clavrifa');
+    if (!id || !clave) return di('Escribe el código y la contraseña.');
+    hacer(e.submitter, async () => {
+      const s = await conTiempo(F.getDoc(ref(id)));
+      if (!s.exists()) return di('Ese código no existe.');
+      if (s.data().socios.includes(yo())) return panel();
+      const b = F.writeBatch(db);
+      b.set(ref(id, 'llaves', yo()), { nombre: miNombre, clave }); b.update(ref(id), { socios: [...s.data().socios, yo()] });
+      try { await conTiempo(b.commit()); } catch (x) { if (x.code === 'permission-denied') return di('La contraseña no es correcta.'); throw x; }
+      panel();
+    });
+  } }, campo('Código de la rifa', { id: 'codrifa', maxLength: 8, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false }), campo('Contraseña', { id: 'clavrifa', maxLength: 40, autocomplete: 'off', autocapitalize: 'none', spellcheck: false }), aviso(), el('button', { className: 'oro' }, 'Entrar')), boton('Regresar', panel, 'liga'));
+}
+async function contrasena(r) {
+  const s = await conTiempo(F.getDoc(ref(r.id, 'privado', 'clave'))), actual = s.data()?.clave || '';
+  offLider?.();
+  hoja(el('h2', {}, 'Contraseña de esta rifa'), el('p', {}, `Con el código ${r.id} y esta contraseña, otro líder puede ver y modificar esta rifa. Si la dejas vacía, ninguno puede entrar.`), el('form', { onsubmit: (e) => {
+    e.preventDefault(); if (claveMala()) return;
+    const c = valor('clavrifa');
+    // Al cambiarla salen los líderes que habían entrado con la anterior.
+    hacer(e.submitter, async () => { if (c !== actual) { const b = F.writeBatch(db); c ? b.set(ref(r.id, 'privado', 'clave'), { clave: c }) : b.delete(ref(r.id, 'privado', 'clave')); b.update(ref(r.id), { socios: [r.dueno] }); await conTiempo(b.commit()); } panel(); });
+  } }, campoClave(actual), r.socios.length > 1 && el('p', { style: 'margin-top:12px' }, `Líderes que ya entraron: ${r.socios.length - 1}. Si cambias la contraseña, tendrán que escribir la nueva.`), aviso(), el('button', { className: 'oro' }, 'Guardar')), boton('Regresar', panel, 'liga'));
 }
 const enlace = () => new URL('./', location.href).href;
 const mensaje = (r) => (r.tipo === 'nombres' ? `🎁 Intercambio de regalos\nEntra aquí: ${enlace()}\nToca «Intercambio de regalos» y escribe este código: ${r.id}` : `🎟️ Revuelta de números\nEntra aquí: ${enlace()}${r.id === NUMEROS ? '' : `#${r.id}`}\nToca «Revuelta de números», escribe tu nombre y elige un papelito.`);
@@ -322,7 +353,7 @@ function tarjeta(r0) {
   e.dataset.id = r0.id;
   const copiar = boton('Copiar mensaje', async () => { try { await navigator.clipboard.writeText(mensaje(e.datos)); copiar.textContent = 'Copiado'; setTimeout(() => (copiar.textContent = 'Copiar mensaje'), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } });
   e.append(el('h3', {}, `${nom ? 'Intercambio de regalos' : 'Revuelta de números'}${principal && r0.lider ? ` de ${r0.lider}` : ''}`), nom ? el('p', { className: 'cod' }, r0.id) : '', avance,
-    el('div', { className: 'dos' }, copiar, el('a', { className: 'boton oro', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(mensaje(r0))}` }, 'Mandar por WhatsApp')), det, pie);
+    el('div', { className: 'dos' }, copiar, el('a', { className: 'boton oro', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(mensaje(r0))}` }, 'Mandar por WhatsApp')), det, (principal || r0.dueno === yo()) && boton('Contraseña para otros líderes', (x) => hacer(x.target, () => contrasena(e.datos))) || '', pie);
   const normal = () => pie.replaceChildren(boton('Borrar esta rifa', () => pie.replaceChildren(el('p', { style: 'margin-top:12px' }, '¿Borrarla? Nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, boton('Sí, borrar', (x) => hacer(x.target, () => borrar(e.datos))), boton('No', normal, 'oro'))), 'liga'));
   normal();
   let vez = 0;
@@ -354,7 +385,7 @@ async function liberar(id, k) {
   }));
 }
 async function borrar(r) {
-  for (const c of ['tomas', 'secretos']) {
+  for (const c of ['tomas', 'secretos', 'llaves', 'privado']) {
     const q = await conTiempo(F.getDocs(F.collection(db, 'rifas', r.id, c))), b = F.writeBatch(db);
     q.docs.forEach((x) => b.delete(x.ref)); await conTiempo(b.commit());
   }
@@ -362,7 +393,8 @@ async function borrar(r) {
 }
 async function crear(id, d, secretos) {
   const b = F.writeBatch(db);
-  b.set(ref(id), { ...d, papeles: [], hechos: [], turno: null, creado: Date.now(), dueno: yo(), lider: miNombre });
+  b.set(ref(id), { ...d, papeles: [], hechos: [], turno: null, creado: Date.now(), dueno: yo(), socios: [yo()], lider: miNombre });
+  const clave = valor('clavrifa'); if (clave) b.set(ref(id, 'privado', 'clave'), { clave });
   secretos.forEach((v, i) => b.set(ref(id, 'secretos', String(i)), { v }));
   await conTiempo(b.commit());
 }
@@ -376,8 +408,9 @@ function nuevoIntercambio() {
     if (l.length > 100) return di('Caben hasta 100 nombres.');
     if (l.some((x) => x.length > 40)) return di('Cada nombre puede tener hasta 40 letras.');
     if (rep) return di(`«${rep}» está repetido. Agrégale un apellido para distinguirlos.`);
+    if (claveMala()) return;
     hacer(e.submitter, async () => { await crear(codigoNuevo(6), { tipo: 'nombres', nombres: l, total: l.length, frase: '' }, reparte(rango(l.length), rango(l.length))); panel(); });
-  } }, campo('Nombres, uno en cada renglón', { id: 'nombres', rows: 9, autocapitalize: 'words' }), aviso(), el('button', { className: 'oro' }, 'Revolver y crear código')), boton('Regresar', panel, 'liga'));
+  } }, campo('Nombres, uno en cada renglón', { id: 'nombres', rows: 9, autocapitalize: 'words' }), campoClave(), aviso(), el('button', { className: 'oro' }, 'Revolver y crear código')), boton('Regresar', panel, 'liga'));
 }
 async function nuevosNumeros() {
   offLider?.();
@@ -387,13 +420,14 @@ async function nuevosNumeros() {
     if (!Number.isInteger(p) || p < 2 || p > 300) return di('Escribe entre 2 y 300 personas.');
     if (!Number.isInteger(m) || m < 1) return di('Escribe cuántos números se reparten.');
     if (m > p) return di('No puede haber más números que personas.');
+    if (claveMala()) return;
     hacer(e.submitter, async () => {
       const id = principal ? NUMEROS : codigoNuevo(6);
       if (principal && (await conTiempo(F.getDoc(ref(id)))).exists()) return di('Ya hay una revuelta de números abierta. Bórrala en el panel antes de crear otra.');
       await crear(id, { tipo: 'numeros', nombres: [], total: p, frase }, revuelve(rango(p).map((i) => (i < m ? i + 1 : 0)))); panel();
     });
   } }, campo('¿Cuántas personas hay?', { id: 'personas', inputMode: 'numeric', maxLength: 3, value: '100' }), campo('¿Cuántos números se reparten?', { id: 'numeros', inputMode: 'numeric', maxLength: 3, value: '40' }),
-  campo('Frase para los papelitos sin número', { id: 'texto', maxLength: 60, value: '¡Dios te bendiga!' }), aviso(), el('button', { className: 'oro' }, 'Revolver y abrir')), boton('Regresar', panel, 'liga'));
+  campo('Frase para los papelitos sin número', { id: 'texto', maxLength: 60, value: '¡Dios te bendiga!' }), campoClave(), aviso(), el('button', { className: 'oro' }, 'Revolver y abrir')), boton('Regresar', panel, 'liga'));
 }
 
 // ---------- Arranque ----------
