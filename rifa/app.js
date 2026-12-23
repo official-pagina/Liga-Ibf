@@ -39,6 +39,7 @@ const DIBUJOS = {
   lapiz: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
   arbol: 'M12 2 7 9h3l-5 6h14l-5-6h3zM12 15v6M9 21h6',
   estrella: 'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1 6.4 20.2l1.2-6.3L3 9.6l6.3-.8z',
+  alerta: 'M12 3 2 20h20zM12 10v4M12 17v.01',
   mensaje: 'M3 4h18v13H10l-5 4v-4H3zM8 9h8M8 12h5',
 };
 function decora(b, color, dibujo, texto, detalle) {
@@ -476,7 +477,10 @@ function tarjeta(r0) {
     grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lista),
     grupo('oro', 'lapiz', 'Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)),
     (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie));
-  const normal = () => pie.replaceChildren(boton('Borrar esta rifa', () => pie.replaceChildren(el('p', { style: 'margin-top:12px' }, '¿Borrarla? Nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, boton('Sí, borrar', (x) => hacer(x.target, () => borrar(e.datos)), 'rojo'), boton('No', normal))), 'liga'));
+  const normal = () => pie.replaceChildren(opcion('alerta', 'alerta', 'Borrar esta rifa', 'La elimina para siempre', () => {
+    const si = boton('Sí, borrar', () => hacer(si, async () => { si.textContent = 'Borrando…'; try { await borrar(e.datos); } finally { si.textContent = 'Sí, borrar'; } }), 'alerta');
+    pie.replaceChildren(el('div', { className: 'peligro', role: 'alert' }, el('p', {}, el('strong', {}, '¿Seguro que quieres borrarla? '), 'Se elimina todo y nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, si, boton('No', normal))));
+  }));
   normal();
   async function pintaLista() {
     const r = e.datos, turno = ++vez;
@@ -509,10 +513,11 @@ async function liberar(id, k) {
   }));
 }
 async function borrar(r) {
-  for (const c of ['tomas', 'secretos', 'llaves', 'privado']) {
-    const q = await conTiempo(F.getDocs(F.collection(db, 'rifas', r.id, c))), b = F.writeBatch(db);
-    q.docs.forEach((x) => b.delete(x.ref)); await conTiempo(b.commit());
-  }
+  // Primero se lee todo: si algo falla aquí, la rifa queda completa. Si las reglas publicadas no conocen
+  // "llaves" o "privado", no hay nada que borrar ahí y se sigue.
+  const leer = (c, opcional) => conTiempo(F.getDocs(F.collection(db, 'rifas', r.id, c))).then((q) => q.docs, (x) => { if (opcional && x.code === 'permission-denied') return []; throw x; });
+  const docs = (await Promise.all([leer('tomas'), leer('secretos'), leer('llaves', true), leer('privado', true)])).flat();
+  for (let i = 0; i < docs.length; i += 400) { const b = F.writeBatch(db); docs.slice(i, i + 400).forEach((x) => b.delete(x.ref)); await conTiempo(b.commit()); }
   await conTiempo(F.deleteDoc(ref(r.id))); // al final: de esta ficha depende el permiso para borrar lo demás
 }
 async function crear(id, d, secretos) {
