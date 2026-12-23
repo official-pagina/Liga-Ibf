@@ -77,6 +77,8 @@ function pedirCodigo() {
   document.getElementById('codigo').focus();
 }
 
+const titulo = (d) => d.titulo || (d.tipo === 'nombres' ? 'Intercambio de regalos' : 'Revuelta de números');
+
 // ---------- Sala de una rifa ----------
 let sala = null;
 // sala = { id, d (datos en vivo), fase, quiero, vistos: { id del turno, hora en que lo vi }, off }
@@ -112,7 +114,7 @@ async function puerta() {
   if (sala !== esta) return;
   sala.fase = 'puerta';
   const mias = q.docs.map((x) => ({ k: x.id, ...x.data() })), puede = !lleno() && (esNombres() || !mias.length);
-  hoja(el('h1', {}, esNombres() ? 'Intercambio de regalos' : 'Revuelta de números'),
+  hoja(el('h1', {}, titulo(sala.d)),
     mias.map((m) => boton(`Ver el papelito de ${m.nombre}`, (e) => hacer(e.target, () => abrir(m.k, m.nombre)))),
     puede && el('p', {}, mias.length ? '¿Alguien más va a usar este celular?' : esNombres() ? 'Elige tu nombre y luego un papelito. Ahí sale a quién le vas a dar regalo.' : 'Escribe tu nombre y elige un papelito.'),
     puede && boton(mias.length ? 'Elegir para otra persona' : 'Comenzar', nombre, mias.length ? '' : 'oro'),
@@ -306,19 +308,36 @@ async function lideres() {
 }
 function panel() {
   offLider?.();
-  hoja(el('h1', {}, 'Panel del líder'),
-    boton('Nuevo intercambio de regalos', nuevoIntercambio, 'oro'), boton('Nueva revuelta de números', nuevosNumeros, 'oro'),
-    el('a', { className: 'boton', href: 'un-telefono.html' }, 'Rifa en un solo teléfono'), !principal && boton('Entrar a la rifa de otro líder', otraRifa), principal && boton('Líderes y código de líder', (e) => hacer(e.target, lideres)), aviso(), el('div', { id: 'rifas' }, el('p', {}, 'Cargando…')),
+  const lista = el('div', {}, el('p', {}, 'Cargando…'));
+  hoja(el('h1', {}, 'Panel del líder'), el('h2', { className: 'sub' }, 'Rifas en curso'), lista, aviso(),
+    el('h2', { className: 'sub' }, 'Crear una nueva'),
+    boton('Nuevo intercambio de regalos', nuevoIntercambio), boton('Nueva revuelta de números', nuevosNumeros),
+    el('h2', { className: 'sub' }, 'Más opciones'),
+    !principal && boton('Entrar a la rifa de otro líder', otraRifa), principal && boton('Líderes y código de líder', (e) => hacer(e.target, lideres)),
+    el('a', { className: 'boton', href: 'un-telefono.html' }, 'Rifa en un solo teléfono'),
     boton('Ir a la entrada de miembros', salirPanel), principal && boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
   app.firstChild.classList.add('ancha');
   offLider = F.onSnapshot(principal ? F.collection(db, 'rifas') : F.query(F.collection(db, 'rifas'), F.where('socios', 'array-contains', yo())), (q) => {
-    const c = document.getElementById('rifas'); if (!c) return;
     const l = q.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => b.creado - a.creado);
-    // Cada rifa conserva su tarjeta para no cerrar la lista que el líder tiene abierta.
-    const viejas = new Map([...c.querySelectorAll('.rifa')].map((e) => [e.dataset.id, e]));
-    c.replaceChildren(...(l.length ? l.map((r) => { const e = viejas.get(r.id) || tarjeta(r); e.datos = r; e.pinta(); return e; }) : [el('p', { style: 'margin-top:18px' }, 'Todavía no hay rifas. Crea la primera.')]));
+    lista.replaceChildren(...(l.length ? l.map((r) => {
+      const b = boton('', () => verRifa(r), 'entrada'), de = principal && r.lider ? `De ${r.lider}. ` : '';
+      b.dataset.id = r.id;
+      b.append(el('strong', {}, titulo(r)), el('span', {}, `${de}${r.tipo === 'nombres' ? 'Intercambio' : 'Números'}: ${avance(r)}`), el('em', {}, 'Entrar'));
+      return b;
+    }) : [el('p', {}, 'Todavía no hay rifas. Crea la primera aquí abajo.')]));
   }, (e) => di(textoError(e)));
 }
+const avance = (r) => (r.tipo === 'nombres' ? `ya eligieron ${r.papeles.length} de ${r.total} personas` : `van ${r.papeles.length} de ${r.total} papelitos abiertos`);
+// Toda la información de una rifa, en vivo.
+function verRifa(r) {
+  offLider?.();
+  const t = tarjeta(r);
+  hoja(t, aviso(), boton('Regresar al panel', panel, 'oro'));
+  app.firstChild.classList.add('ancha');
+  offLider = F.onSnapshot(ref(r.id), (s) => { if (!s.exists() || (!principal && !s.data().socios.includes(yo()))) return panel(); t.datos = { id: s.id, ...s.data() }; t.pinta(); }, (e) => di(textoError(e)));
+}
+const leeRifa = async (id) => { const s = await conTiempo(F.getDoc(ref(id))); return { id, ...s.data() }; };
+const campoTitulo = (value = '') => campo('Nombre para distinguirla (los miembros lo ven)', { id: 'titulo', maxLength: 50, placeholder: 'Ejemplo: Jóvenes, iglesia centro', autocomplete: 'off', value });
 const CLAVE_MIN = 6;
 const campoClave = (value = '') => campo('Contraseña para otros líderes (opcional)', { id: 'clavrifa', maxLength: 40, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, value });
 const claveMala = () => { const c = valor('clavrifa'); return c && c.length < CLAVE_MIN ? (di(`La contraseña debe tener al menos ${CLAVE_MIN} letras o números.`), true) : false; };
@@ -331,11 +350,11 @@ function otraRifa() {
     hacer(e.submitter, async () => {
       const s = await conTiempo(F.getDoc(ref(id)));
       if (!s.exists()) return di('Ese código no existe.');
-      if (s.data().socios.includes(yo())) return panel();
+      if (s.data().socios.includes(yo())) return verRifa({ id, ...s.data() });
       const b = F.writeBatch(db);
       b.set(ref(id, 'llaves', yo()), { nombre: miNombre, clave }); b.update(ref(id), { socios: [...s.data().socios, yo()] });
       try { await conTiempo(b.commit()); } catch (x) { if (x.code === 'permission-denied') return di('La contraseña no es correcta.'); throw x; }
-      panel();
+      verRifa(await leeRifa(id));
     });
   } }, campoCodigo('Código de la rifa', 'codrifa', 6), campo('Contraseña', { id: 'clavrifa', maxLength: 40, autocomplete: 'off', autocapitalize: 'none', spellcheck: false }), aviso(), el('button', { className: 'oro' }, 'Entrar')), boton('Regresar', panel, 'liga'));
 }
@@ -346,38 +365,46 @@ async function contrasena(r) {
     e.preventDefault(); if (claveMala()) return;
     const c = valor('clavrifa');
     // Al cambiarla salen los líderes que habían entrado con la anterior.
-    hacer(e.submitter, async () => { if (c !== actual) { const b = F.writeBatch(db); c ? b.set(ref(r.id, 'privado', 'clave'), { clave: c }) : b.delete(ref(r.id, 'privado', 'clave')); b.update(ref(r.id), { socios: [r.dueno] }); await conTiempo(b.commit()); } panel(); });
-  } }, campoClave(actual), r.socios.length > 1 && el('p', { style: 'margin-top:12px' }, `Líderes que ya entraron: ${r.socios.length - 1}. Si cambias la contraseña, tendrán que escribir la nueva.`), aviso(), el('button', { className: 'oro' }, 'Guardar')), boton('Regresar', panel, 'liga'));
+    hacer(e.submitter, async () => { if (c !== actual) { const b = F.writeBatch(db); c ? b.set(ref(r.id, 'privado', 'clave'), { clave: c }) : b.delete(ref(r.id, 'privado', 'clave')); b.update(ref(r.id), { socios: [r.dueno] }); await conTiempo(b.commit()); } verRifa(await leeRifa(r.id)); });
+  } }, campoClave(actual), r.socios.length > 1 && el('p', { style: 'margin-top:12px' }, `Líderes que ya entraron: ${r.socios.length - 1}. Si cambias la contraseña, tendrán que escribir la nueva.`), aviso(), el('button', { className: 'oro' }, 'Guardar')), boton('Regresar', () => verRifa(r), 'liga'));
+}
+function renombrar(r) {
+  offLider?.();
+  hoja(el('h2', {}, 'Nombre de la rifa'), el('form', { onsubmit: (e) => { e.preventDefault(); const n = valor('titulo'); hacer(e.submitter, async () => { await conTiempo(F.updateDoc(ref(r.id), { titulo: n })); verRifa({ ...r, titulo: n }); }); } }, campoTitulo(r.titulo || ''), aviso(), el('button', { className: 'oro' }, 'Guardar')), boton('Regresar', () => verRifa(r), 'liga'));
 }
 const enlace = () => new URL('./', location.href).href;
-const mensaje = (r) => (r.tipo === 'nombres' ? `🎁 Intercambio de regalos\nEntra aquí: ${enlace()}\nToca «Intercambio de regalos» y escribe este código: ${r.id}` : `🎟️ Revuelta de números\nEntra aquí: ${enlace()}${r.id === NUMEROS ? '' : `#${r.id}`}\nToca «Revuelta de números», escribe tu nombre y elige un papelito.`);
+const mensaje = (r) => (r.tipo === 'nombres' ? `🎁 ${titulo(r)}\nEntra aquí: ${enlace()}\nToca «Intercambio de regalos» y escribe este código: ${r.id}` : `🎟️ ${titulo(r)}\nEntra aquí: ${enlace()}${r.id === NUMEROS ? '' : `#${r.id}`}\nToca «Revuelta de números», escribe tu nombre y elige un papelito.`);
 
 function tarjeta(r0) {
-  const avance = el('p'), lista = el('div'), pie = el('div'), det = el('details', { ontoggle: () => pintaLista() }, el('summary', {}, 'Quién ya eligió'), lista);
-  const e = el('div', { className: 'rifa' }), nom = r0.tipo === 'nombres';
-  e.dataset.id = r0.id;
+  const nom = r0.tipo === 'nombres', h = el('h2'), av = el('p'), lista = el('div'), pie = el('div'), e = el('div', { className: 'rifa' });
+  let todos = false, vez = 0;
+  e.dataset.id = r0.id; e.datos = r0;
   const copiador = (texto, dato) => { const b = boton(texto, async () => { try { await navigator.clipboard.writeText(dato()); b.textContent = 'Copiado'; setTimeout(() => (b.textContent = texto), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } }); return b; };
-  e.append(el('h3', {}, `${nom ? 'Intercambio de regalos' : 'Revuelta de números'}${principal && r0.lider ? ` de ${r0.lider}` : ''}`), nom ? el('p', { className: 'cod' }, r0.id) : '', avance,
-    el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos)), el('a', { className: 'boton oro', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(mensaje(r0))}` }, 'Mandar por WhatsApp')), det, (principal || r0.dueno === yo()) && boton('Contraseña para otros líderes', (x) => hacer(x.target, () => contrasena(e.datos))) || '', pie);
+  const wa = el('a', { className: 'boton oro', target: '_blank', rel: 'noopener' }, 'Mandar por WhatsApp');
+  const ver = nom && boton('Ver a quién le tocó cada quien', () => { todos = !todos; ver.textContent = todos ? 'Ocultar a quién le tocó' : 'Ver a quién le tocó cada quien'; pintaLista(); });
+  e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av, wa,
+    el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos))),
+    el('h3', { style: 'margin-top:24px' }, nom ? 'Participantes' : 'Papelitos abiertos'), ver || '', lista, el('h3', { style: 'margin-top:24px' }, 'Ajustes'), boton('Cambiar el nombre', () => renombrar(e.datos)),
+    (principal || r0.dueno === yo()) ? boton('Contraseña para otros líderes', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie);
   const normal = () => pie.replaceChildren(boton('Borrar esta rifa', () => pie.replaceChildren(el('p', { style: 'margin-top:12px' }, '¿Borrarla? Nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, boton('Sí, borrar', (x) => hacer(x.target, () => borrar(e.datos))), boton('No', normal, 'oro'))), 'liga'));
   normal();
-  let vez = 0;
   async function pintaLista() {
-    if (!det.open) return;
     const r = e.datos, turno = ++vez;
     try {
-      const [t, s] = await Promise.all([F.getDocs(F.collection(db, 'rifas', r.id, 'tomas')), nom ? null : F.getDocs(F.collection(db, 'rifas', r.id, 'secretos'))]);
+      const [t, s] = await Promise.all([F.getDocs(F.collection(db, 'rifas', r.id, 'tomas')), nom && !todos ? null : F.getDocs(F.collection(db, 'rifas', r.id, 'secretos'))]);
       if (turno !== vez) return;
       const T = new Map(t.docs.map((x) => [x.id, x.data()])), N = s && new Map(s.docs.map((x) => [x.id, x.data().v]));
-      const filas = nom ? r.nombres.map((n, i) => [String(i), n, T.has(String(i))]) : [...T].sort((a, b) => (N.get(a[0]) || 999) - (N.get(b[0]) || 999)).map(([k, x]) => [k, `${x.nombre}: ${N.get(k) || 'sin número'}`, true]);
+      const filas = nom ? r.nombres.map((n, i) => { const k = String(i), ya = T.has(k); return [k, ya && todos ? `${n} le regala a ${r.nombres[N.get(k)]}` : n, ya]; })
+        : [...T].sort((a, b) => (N.get(a[0]) || 999) - (N.get(b[0]) || 999)).map(([k, x]) => [k, `${x.nombre}: ${N.get(k) || 'sin número'}`, true]);
       lista.replaceChildren(...(filas.length ? filas : [[0, 'Todavía nadie.', false, true]]).map(([k, texto, ya, solo]) => el('div', { className: 'fila' }, el('span', {}, texto),
-        !solo && !ya && el('b', {}, 'Falta'), nom && ya && boton('Mostrar', (x) => hacer(x.target, () => mostrar(r, k))), ya && boton('Liberar', (x) => { if (x.target.textContent === 'Liberar') { x.target.textContent = '¿Seguro?'; setTimeout(() => (x.target.textContent = 'Liberar'), 4000); } else hacer(x.target, () => liberar(r.id, k)); }))));
+        !solo && !ya && el('b', {}, 'Falta'), nom && ya && !todos && boton('Mostrar', (x) => hacer(x.target, () => mostrar(r, k))), ya && boton('Liberar', (x) => { if (x.target.textContent === 'Liberar') { x.target.textContent = '¿Seguro?'; setTimeout(() => (x.target.textContent = 'Liberar'), 4000); } else hacer(x.target, () => liberar(r.id, k)); }))));
     } catch (x) { di(textoError(x)); }
   }
-  e.pinta = () => { const r = e.datos; avance.textContent = `${r.papeles.length} de ${r.total} ${nom ? 'personas ya eligieron' : 'papelitos abiertos'}${r.turno ? `. Último en entrar: ${r.turno.nombre}` : ''}`; pintaLista(); };
+  e.pinta = () => { const r = e.datos, a = avance(r); h.textContent = titulo(r); av.textContent = a[0].toUpperCase() + a.slice(1); wa.href = `https://wa.me/?text=${encodeURIComponent(mensaje(r))}`; pintaLista(); };
+  e.pinta();
   return e;
 }
-async function mostrar(r, k) { const s = await conTiempo(F.getDoc(ref(r.id, 'secretos', k))); offLider?.(); resultado(r, s.data().v, r.nombres[+k], panel); }
+async function mostrar(r, k) { const s = await conTiempo(F.getDoc(ref(r.id, 'secretos', k))); offLider?.(); resultado(r, s.data().v, r.nombres[+k], () => verRifa(r)); }
 // Regresa el papelito de alguien a la mesa y vuelve a revolver los que siguen doblados.
 async function liberar(id, k) {
   await conTiempo(F.runTransaction(db, async (t) => {
@@ -414,8 +441,8 @@ function nuevoIntercambio() {
     if (l.some((x) => x.length > 40)) return di('Cada nombre puede tener hasta 40 letras.');
     if (rep) return di(`«${rep}» está repetido. Agrégale un apellido para distinguirlos.`);
     if (claveMala()) return;
-    hacer(e.submitter, async () => { await crear(codigoNuevo(6), { tipo: 'nombres', nombres: l, total: l.length, frase: '' }, reparte(rango(l.length), rango(l.length))); panel(); });
-  } }, campo('Nombres, uno en cada renglón', { id: 'nombres', rows: 9, autocapitalize: 'words' }), campoClave(), aviso(), el('button', { className: 'oro' }, 'Revolver y crear código')), boton('Regresar', panel, 'liga'));
+    hacer(e.submitter, async () => { const id = codigoNuevo(6); await crear(id, { titulo: valor('titulo'), tipo: 'nombres', nombres: l, total: l.length, frase: '' }, reparte(rango(l.length), rango(l.length))); verRifa(await leeRifa(id)); });
+  } }, campoTitulo(), campo('Nombres, uno en cada renglón', { id: 'nombres', rows: 9, autocapitalize: 'words' }), campoClave(), aviso(), el('button', { className: 'oro' }, 'Revolver y crear código')), boton('Regresar', panel, 'liga'));
 }
 async function nuevosNumeros() {
   offLider?.();
@@ -429,9 +456,9 @@ async function nuevosNumeros() {
     hacer(e.submitter, async () => {
       const id = principal ? NUMEROS : codigoNuevo(6);
       if (principal && (await conTiempo(F.getDoc(ref(id)))).exists()) return di('Ya hay una revuelta de números abierta. Bórrala en el panel antes de crear otra.');
-      await crear(id, { tipo: 'numeros', nombres: [], total: p, frase }, revuelve(rango(p).map((i) => (i < m ? i + 1 : 0)))); panel();
+      await crear(id, { titulo: valor('titulo'), tipo: 'numeros', nombres: [], total: p, frase }, revuelve(rango(p).map((i) => (i < m ? i + 1 : 0)))); verRifa(await leeRifa(id));
     });
-  } }, campo('¿Cuántas personas hay?', { id: 'personas', inputMode: 'numeric', maxLength: 3, value: '100' }), campo('¿Cuántos números se reparten?', { id: 'numeros', inputMode: 'numeric', maxLength: 3, value: '40' }),
+  } }, campoTitulo(), campo('¿Cuántas personas hay?', { id: 'personas', inputMode: 'numeric', maxLength: 3, value: '100' }), campo('¿Cuántos números se reparten?', { id: 'numeros', inputMode: 'numeric', maxLength: 3, value: '40' }),
   campo('Frase para los papelitos sin número', { id: 'texto', maxLength: 60, value: '¡Dios te bendiga!' }), campoClave(), aviso(), el('button', { className: 'oro' }, 'Revolver y abrir')), boton('Regresar', panel, 'liga'));
 }
 
