@@ -26,6 +26,11 @@ function el(tipo, props = {}, ...hijos) {
 const boton = (texto, onclick, className = '') => el('button', { type: 'button', className, onclick }, texto);
 const campo = (texto, props) => el('label', {}, texto, el(props.rows ? 'textarea' : 'input', props));
 const valor = (id) => document.getElementById(id).value.trim();
+// Campo para un código. Si pegan el mensaje completo de WhatsApp, se queda solo con el código que trae.
+function campoCodigo(texto, id, n) {
+  const sacar = (t) => (t.match(new RegExp(`[Cc][oó]digo[^:]*:\\s*([A-Z0-9]{${n}})`)) || t.match(new RegExp(`(?:^|[^A-Za-z0-9])([A-Z0-9]{${n}})(?![A-Za-z0-9])`)))?.[1];
+  return campo(texto, { id, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, oninput: (e) => { if (e.target.value.trim().length > n) { const c = sacar(e.target.value); if (c) e.target.value = c; } } });
+}
 const azar = (n) => { const a = new Uint32Array(1), lim = 2 ** 32 - (2 ** 32 % n); do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
 const revuelve = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = azar(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const rango = (n) => Array.from({ length: n }, (_, i) => i);
@@ -66,7 +71,7 @@ function pedirCodigo() {
     const c = valor('codigo').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (c.length !== 6) return di('El código tiene 6 letras y números.');
     hacer(e.submitter, () => entrar(c));
-  } }, campo('Escribe el código que te pasó el líder', { id: 'codigo', maxLength: 8, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false }),
+  } }, campoCodigo('Escribe o pega el código que te pasó el líder', 'codigo', 6),
   aviso(), el('button', { className: 'oro' }, 'Entrar'));
   hoja(el('h2', {}, 'Intercambio de regalos'), f, boton('Regresar', inicio, 'liga'));
   document.getElementById('codigo').focus();
@@ -269,7 +274,7 @@ async function lider() {
       catch (x) { if (x.code === 'permission-denied') return di('Ese código no es válido o ya se usó. Pide otro al líder principal.'); throw x; }
       if (await revisaLider()) panel();
     });
-  } }, campo('Tu nombre', { id: 'minombre', maxLength: 40, autocomplete: 'name' }), campo('Código de líder', { id: 'clavelider', maxLength: 10, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false }), aviso(), el('button', { className: 'oro' }, 'Entrar')),
+  } }, campo('Tu nombre', { id: 'minombre', maxLength: 40, autocomplete: 'name' }), campoCodigo('Código de líder', 'clavelider', 8), aviso(), el('button', { className: 'oro' }, 'Entrar')),
   boton('Soy el líder principal', liderPrincipal), boton('Regresar', inicio, 'liga'));
 }
 function liderPrincipal() {
@@ -332,7 +337,7 @@ function otraRifa() {
       try { await conTiempo(b.commit()); } catch (x) { if (x.code === 'permission-denied') return di('La contraseña no es correcta.'); throw x; }
       panel();
     });
-  } }, campo('Código de la rifa', { id: 'codrifa', maxLength: 8, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false }), campo('Contraseña', { id: 'clavrifa', maxLength: 40, autocomplete: 'off', autocapitalize: 'none', spellcheck: false }), aviso(), el('button', { className: 'oro' }, 'Entrar')), boton('Regresar', panel, 'liga'));
+  } }, campoCodigo('Código de la rifa', 'codrifa', 6), campo('Contraseña', { id: 'clavrifa', maxLength: 40, autocomplete: 'off', autocapitalize: 'none', spellcheck: false }), aviso(), el('button', { className: 'oro' }, 'Entrar')), boton('Regresar', panel, 'liga'));
 }
 async function contrasena(r) {
   const s = await conTiempo(F.getDoc(ref(r.id, 'privado', 'clave'))), actual = s.data()?.clave || '';
@@ -351,9 +356,9 @@ function tarjeta(r0) {
   const avance = el('p'), lista = el('div'), pie = el('div'), det = el('details', { ontoggle: () => pintaLista() }, el('summary', {}, 'Quién ya eligió'), lista);
   const e = el('div', { className: 'rifa' }), nom = r0.tipo === 'nombres';
   e.dataset.id = r0.id;
-  const copiar = boton('Copiar mensaje', async () => { try { await navigator.clipboard.writeText(mensaje(e.datos)); copiar.textContent = 'Copiado'; setTimeout(() => (copiar.textContent = 'Copiar mensaje'), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } });
+  const copiador = (texto, dato) => { const b = boton(texto, async () => { try { await navigator.clipboard.writeText(dato()); b.textContent = 'Copiado'; setTimeout(() => (b.textContent = texto), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } }); return b; };
   e.append(el('h3', {}, `${nom ? 'Intercambio de regalos' : 'Revuelta de números'}${principal && r0.lider ? ` de ${r0.lider}` : ''}`), nom ? el('p', { className: 'cod' }, r0.id) : '', avance,
-    el('div', { className: 'dos' }, copiar, el('a', { className: 'boton oro', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(mensaje(r0))}` }, 'Mandar por WhatsApp')), det, (principal || r0.dueno === yo()) && boton('Contraseña para otros líderes', (x) => hacer(x.target, () => contrasena(e.datos))) || '', pie);
+    el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos)), el('a', { className: 'boton oro', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(mensaje(r0))}` }, 'Mandar por WhatsApp')), det, (principal || r0.dueno === yo()) && boton('Contraseña para otros líderes', (x) => hacer(x.target, () => contrasena(e.datos))) || '', pie);
   const normal = () => pie.replaceChildren(boton('Borrar esta rifa', () => pie.replaceChildren(el('p', { style: 'margin-top:12px' }, '¿Borrarla? Nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, boton('Sí, borrar', (x) => hacer(x.target, () => borrar(e.datos))), boton('No', normal, 'oro'))), 'liga'));
   normal();
   let vez = 0;
