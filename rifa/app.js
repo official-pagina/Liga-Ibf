@@ -37,6 +37,8 @@ const DIBUJOS = {
   telefono: 'M7 2h10v20H7zM11 18h2',
   puerta: 'M6 21V3h12v18M3 21h18M14 12h1',
   lapiz: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
+  arbol: 'M12 2 7 9h3l-5 6h14l-5-6h3zM12 15v6M9 21h6',
+  estrella: 'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1 6.4 20.2l1.2-6.3L3 9.6l6.3-.8z',
   mensaje: 'M3 4h18v13H10l-5 4v-4H3zM8 9h8M8 12h5',
 };
 function decora(b, color, dibujo, texto, detalle) {
@@ -49,8 +51,9 @@ function decora(b, color, dibujo, texto, detalle) {
 // "target" es siempre el botón completo, aunque toquen el dibujo.
 const opcion = (color, dibujo, texto, detalle, onclick) => { const b = boton('', () => onclick({ target: b })); return decora(b, color, dibujo, texto, detalle); };
 // Sección que empieza cerrada y se extiende al tocarla. Al abrir una se cierra la otra que estaba abierta.
-function grupo(titulo, detalle, ...hijos) {
-  const s = el('summary', {}, el('span', {}, el('strong', {}, titulo), el('small', {}, detalle))), d = el('details', { className: 'grupo' }, s, el('div', { className: 'dentro' }, ...hijos));
+// Encabezados en colores navideños: verde pino, rojo y dorado.
+function grupo(color, dibujo, titulo, detalle, ...hijos) {
+  const s = decora(el('summary'), color, dibujo, titulo, detalle), d = el('details', { className: 'grupo' }, s, el('div', { className: 'dentro' }, ...hijos));
   d.addEventListener('toggle', () => {
     if (!d.open) return;
     d.parentElement.querySelectorAll(':scope > .grupo[open]').forEach((x) => { if (x !== d) x.open = false; });
@@ -393,11 +396,11 @@ async function lideres() {
 }
 function panel() {
   offLider?.();
-  const lista = el('div', {}, el('p', {}, 'Cargando…')), curso = grupo('Rifas en curso', 'Cargando…', lista);
+  const lista = el('div', {}, el('p', {}, 'Cargando…')), curso = grupo('pino', 'arbol', 'Rifas en curso', 'Cargando…', lista);
   hoja(el('h1', {}, 'Panel del líder'), curso,
-    grupo('Crear una nueva', 'Intercambio o revuelta de números', crearEn('rojo', 'regalo', 'Nuevo intercambio de regalos', 'Cada quien saca a quién le regala', nuevoIntercambio, 'nombres'),
+    grupo('rojo', 'papel', 'Crear una nueva', 'Intercambio o revuelta de números', crearEn('rojo', 'regalo', 'Nuevo intercambio de regalos', 'Cada quien saca a quién le regala', nuevoIntercambio, 'nombres'),
       crearEn('azul', 'numero', 'Nueva revuelta de números', 'Papelitos con número y vacíos', nuevosNumeros, 'numeros')),
-    grupo('Más opciones', principal ? 'Líderes y entrada de miembros' : 'Otra rifa y entrada de miembros', !principal && opcion('naranja', 'llave', 'Entrar a la rifa de otro líder', 'Con su código y contraseña', otraRifa), principal && opcion('tinta', 'corona', 'Líderes y código de líder', 'Invita o quita a quien te ayuda', (e) => hacer(e.target, lideres)),
+    grupo('oro', 'estrella', 'Más opciones', principal ? 'Líderes y entrada de miembros' : 'Otra rifa y entrada de miembros', !principal && opcion('naranja', 'llave', 'Entrar a la rifa de otro líder', 'Con su código y contraseña', otraRifa), principal && opcion('tinta', 'corona', 'Líderes y código de líder', 'Invita o quita a quien te ayuda', (e) => hacer(e.target, lideres)),
     opcion('claro', 'puerta', 'Ir a la entrada de miembros', 'Lo que ve la gente al entrar', salirPanel)), aviso(), principal && boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
   app.firstChild.classList.add('ancha');
   offLider = F.onSnapshot(principal ? F.collection(db, 'rifas') : F.query(F.collection(db, 'rifas'), F.where('socios', 'array-contains', yo())), (q) => {
@@ -416,7 +419,7 @@ const avance = (r) => (r.tipo === 'nombres' ? `ya eligieron ${r.papeles.length} 
 function verRifa(r) {
   offLider?.();
   const t = tarjeta(r);
-  hoja(t, aviso(), boton('Regresar al panel', panel, 'oro'));
+  hoja(t, aviso(), boton('Regresar al panel', panel, 'tinta'));
   app.firstChild.classList.add('ancha');
   offLider = F.onSnapshot(ref(r.id), (s) => { if (!s.exists() || (!principal && !s.data().socios.includes(yo()))) return panel(); t.datos = { id: s.id, ...s.data() }; t.pinta(); }, (e) => di(textoError(e)));
 }
@@ -469,9 +472,9 @@ function tarjeta(r0) {
   const ver = nom && boton('', () => { todos = !todos; pintaVer(); pintaLista(); });
   if (ver) pintaVer();
   e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av,
-    grupo('Invitar', nom ? 'Mandar el código por WhatsApp o copiarlo' : 'Mandar el enlace por WhatsApp o copiarlo', wa, el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos)))),
-    grupo(nom ? 'Participantes' : 'Papelitos abiertos', nom ? 'Quién ya eligió y a quién le tocó' : 'Quién eligió y qué número le salió', ver || '', lista),
-    grupo('Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)),
+    grupo('pino', 'mensaje', 'Invitar', nom ? 'Mandar el código por WhatsApp o copiarlo' : 'Mandar el enlace por WhatsApp o copiarlo', wa, el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos)))),
+    grupo('rojo', 'persona', nom ? 'Participantes' : 'Papelitos abiertos', nom ? 'Quién ya eligió y a quién le tocó' : 'Quién eligió y qué número le salió', ver || '', lista),
+    grupo('oro', 'lapiz', 'Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)),
     (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie));
   const normal = () => pie.replaceChildren(boton('Borrar esta rifa', () => pie.replaceChildren(el('p', { style: 'margin-top:12px' }, '¿Borrarla? Nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, boton('Sí, borrar', (x) => hacer(x.target, () => borrar(e.datos)), 'rojo'), boton('No', normal))), 'liga'));
   normal();
