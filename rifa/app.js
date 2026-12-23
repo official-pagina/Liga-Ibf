@@ -4,6 +4,8 @@ import { firebaseConfig, LIDERES } from './config.js';
 //   rifas/{código}            datos públicos: nombres, papelitos ya abiertos y de quién es el turno
 //   rifas/{código}/secretos   lo que dice cada papelito (las reglas solo dejan leer el propio)
 //   rifas/{código}/tomas      quién eligió cada papelito
+// Intercambio en preparación: borrador = true y total = 0 (así nadie puede tomar turno) y sin "secretos".
+// Al tocar «Comenzar» se reparten los nombres que haya en ese momento.
 // Líderes: rifaClaves/{código} es un código de líder sin usar; al usarse se borra y queda rifaAyudantes/{uid}.
 // Cada ayudante maneja solo las rifas donde está en "socios": las que creó y las que abrió con su contraseña
 // (privado/clave). El líder principal maneja todas. Solo el dueño o el principal cambian la contraseña.
@@ -93,7 +95,7 @@ const ref = (id, ...resto) => F.doc(db, 'rifas', id, ...resto);
 
 function hoja(...hijos) { app.className = ''; app.replaceChildren(el('div', { className: 'hoja' }, ...hijos)); scrollTo(0, 0); }
 const aviso = () => el('p', { className: 'error', role: 'alert', id: 'error' });
-function di(t) { const e = document.getElementById('error'); if (e) e.textContent = t; }
+function di(t) { const e = document.getElementById('error'); if (!e) return; e.textContent = t; if (t) e.scrollIntoView({ block: 'nearest' }); }
 function textoError(e) {
   console.error(e);
   const c = e?.code || '';
@@ -161,7 +163,15 @@ function verTurno() { const id = sala.d.turno?.id || null; if (id !== (sala.vist
 const segundos = () => (sala.visto ? Math.floor((Date.now() - sala.visto.hora) / 1000) : 0);
 const ocupado = () => !!sala.d.turno && sala.d.turno.uid !== yo() && segundos() < VENCE;
 
+// Entró antes de que el líder toque «Comenzar»: esta pantalla cambia sola cuando empieza.
+function previa() {
+  sala.fase = 'previa';
+  const n = sala.d.nombres;
+  hoja(el('h1', {}, titulo(sala.d)), el('p', {}, el('strong', {}, 'Todavía no empieza.')), el('p', {}, 'El líder está juntando los nombres. Cuando empiece, entra con este mismo código para elegir tu papelito.'),
+    n.length > 0 && el('p', {}, `Anotados hasta ahora: ${n.join(', ')}.`), aviso(), boton('Ir al inicio', inicio, 'oro'));
+}
 async function puerta() {
+  if (sala.d.borrador) return previa();
   const esta = sala, q = await conTiempo(F.getDocs(F.query(F.collection(db, 'rifas', esta.id, 'tomas'), F.where('uid', '==', yo()))));
   if (sala !== esta) return;
   sala.fase = 'puerta';
@@ -225,6 +235,7 @@ function pintaEspera() {
   b.hidden = o;
 }
 function alCambiar() {
+  if (sala.fase === 'previa') return sala.d.borrador ? previa() : puerta().catch((e) => di(textoError(e)));
   if (sala.fase === 'nombre' && esNombres()) listaNombres();
   if (sala.fase === 'espera') pintaEspera();
   if (sala.fase === 'mesa') marcar();
@@ -415,14 +426,15 @@ function panel() {
     }) : [el('p', {}, 'Todavía no hay rifas. Hazla en «Crear una nueva».')]));
   }, (e) => di(textoError(e)));
 }
-const avance = (r) => (r.tipo === 'nombres' ? `ya eligieron ${r.papeles.length} de ${r.total} personas` : `van ${r.papeles.length} de ${r.total} papelitos abiertos`);
+const cuantos = (n) => `${n} ${n === 1 ? 'nombre' : 'nombres'}`;
+const avance = (r) => (r.borrador ? `en preparación, ${cuantos(r.nombres.length)}` : r.tipo === 'nombres' ? `ya eligieron ${r.papeles.length} de ${r.total} personas` : `van ${r.papeles.length} de ${r.total} papelitos abiertos`);
 // Toda la información de una rifa, en vivo.
 function verRifa(r) {
   offLider?.();
   const t = tarjeta(r);
   hoja(t, aviso(), boton('Regresar al panel', panel, 'tinta'));
   app.firstChild.classList.add('ancha');
-  offLider = F.onSnapshot(ref(r.id), (s) => { if (!s.exists() || (!principal && !s.data().socios.includes(yo()))) return panel(); t.datos = { id: s.id, ...s.data() }; t.pinta(); }, (e) => di(textoError(e)));
+  offLider = F.onSnapshot(ref(r.id), (s) => { if (!s.exists() || (!principal && !s.data().socios.includes(yo()))) return panel(); if (!!s.data().borrador !== !!r.borrador) return verRifa({ id: s.id, ...s.data() }); t.datos = { id: s.id, ...s.data() }; t.pinta(); }, (e) => di(textoError(e)));
 }
 const leeRifa = async (id) => { const s = await conTiempo(F.getDoc(ref(id))); return { id, ...s.data() }; };
 const campoTitulo = (value = '') => campo('Nombre para distinguirla (los miembros lo ven)', { id: 'titulo', maxLength: 50, placeholder: 'Ejemplo: Jóvenes, iglesia centro', autocomplete: 'off', value });
@@ -461,10 +473,71 @@ function renombrar(r) {
   hoja(el('h2', {}, 'Nombre de la rifa'), el('form', { onsubmit: (e) => { e.preventDefault(); const n = valor('titulo'); hacer(e.submitter, async () => { await conTiempo(F.updateDoc(ref(r.id), { titulo: n })); verRifa({ ...r, titulo: n }); }); } }, campoTitulo(r.titulo || ''), aviso(), el('button', { className: 'oro' }, 'Guardar')), boton('Regresar', () => verRifa(r), 'liga'));
 }
 const enlace = () => new URL('./', location.href).href;
-const mensaje = (r) => (r.tipo === 'nombres' ? `🎁 ${titulo(r)}\nEntra aquí: ${enlace()}\nToca «Intercambio de regalos» y escribe este código: ${r.id}` : `🎟️ ${titulo(r)}\nEntra aquí: ${enlace()}${r.id === NUMEROS ? '' : `#${r.id}`}\nToca «Revuelta de números», escribe tu nombre y elige un papelito.`);
+const mensaje = (r) => (r.tipo === 'nombres' ? `🎁 ${titulo(r)}\n${r.borrador ? 'Todavía no empieza. Yo te aviso cuándo elegir tu papelito.\n' : ''}Entra aquí: ${enlace()}\nToca «Intercambio de regalos» y escribe este código: ${r.id}` : `🎟️ ${titulo(r)}\nEntra aquí: ${enlace()}${r.id === NUMEROS ? '' : `#${r.id}`}\nToca «Revuelta de números», escribe tu nombre y elige un papelito.`);
 
+// Separa los nombres escritos y avisa si alguno está mal. "ya" son los que estaban en la lista.
+const igual = (x) => x.toLocaleLowerCase('es');
+function sacaNombres(texto, ya = []) {
+  const l = texto.split(/[\n,;]+/).map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean), v = new Set(ya.map(igual));
+  const rep = l.find((x) => v.has(igual(x)) || !v.add(igual(x)));
+  return { l, mal: ya.length + l.length > 100 ? 'Caben hasta 100 nombres.' : l.some((x) => x.length > 40) ? 'Cada nombre puede tener hasta 40 letras.' : rep ? `«${rep}» está repetido. Agrégale un apellido para distinguirlos.` : '' };
+}
+// Cambia la lista de un intercambio en preparación. "f" recibe los nombres guardados en ese momento y regresa
+// los nuevos, o un texto si algo está mal. Regresa ese texto o ''.
+const cambiaNombres = (id, f) => conTiempo(F.runTransaction(db, async (t) => {
+  const d = (await t.get(ref(id))).data();
+  if (!d?.borrador) return 'Este intercambio ya empezó.';
+  const n = f(d.nombres); if (typeof n === 'string') return n;
+  t.update(ref(id), { nombres: n }); return '';
+}));
+const comenzar = (id) => conTiempo(F.runTransaction(db, async (t) => {
+  const d = (await t.get(ref(id))).data(), n = d?.nombres.length;
+  if (!d?.borrador) return '';
+  if (n < 3) return 'Se necesitan al menos 3 nombres.';
+  t.update(ref(id), { borrador: false, total: n });
+  reparte(rango(n), rango(n)).forEach((v, i) => t.set(ref(id, 'secretos', String(i)), { v }));
+  return '';
+}));
+// Las dos partes propias de un intercambio en preparación: el botón «Comenzar» y la lista que se puede editar.
+function preparacion(id) {
+  const inicia = el('div'), lista = el('div'), caja = el('textarea', { id: 'masnombres', rows: 4, autocapitalize: 'words' });
+  let nombres = [], pregunta = false;
+  const pintaInicia = () => {
+    const b = opcion('verde', 'regalo', 'Comenzar', nombres.length < 3 ? 'Se necesitan al menos 3 nombres' : 'Revuelve los nombres y abre los papelitos', () => { pregunta = true; pintaInicia(); });
+    b.disabled = nombres.length < 3;
+    if (!pregunta || b.disabled) return inicia.replaceChildren(b);
+    const si = boton('Sí, comenzar', () => hacer(si, async () => di(await comenzar(id))), 'verde');
+    inicia.replaceChildren(el('div', { className: 'pregunta', role: 'alert' }, el('p', {}, el('strong', {}, `¿Comenzar con ${cuantos(nombres.length)}? `), 'Después ya no se pueden agregar, cambiar ni quitar.'), el('div', { className: 'dos' }, si, boton('Todavía no', () => { pregunta = false; pintaInicia(); }))));
+  };
+  const fila = (n) => {
+    const f = el('div', { className: 'fila' });
+    const normal = () => f.replaceChildren(el('span', {}, n), boton('Cambiar', editar, 'turquesa'),
+      boton('Quitar', (x) => { const b = x.target; if (b.textContent === 'Quitar') { b.textContent = '¿Seguro?'; setTimeout(() => (b.textContent = 'Quitar'), 4000); } else hacer(b, async () => di(await cambiaNombres(id, (l) => l.filter((y) => y !== n)))); }, 'naranja'));
+    const editar = () => {
+      const c = el('input', { value: n, maxLength: 40, autocapitalize: 'words', 'aria-label': `Nuevo nombre para ${n}` });
+      f.replaceChildren(el('form', { onsubmit: (e) => { e.preventDefault(); hacer(e.submitter, async () => {
+        const { l: [nuevo, otro], mal } = sacaNombres(c.value); if (mal || !nuevo || otro) return di(mal || 'Escribe un solo nombre.');
+        if (nuevo === n) return normal();
+        di(await cambiaNombres(id, (l) => (l.some((y) => y !== n && igual(y) === igual(nuevo)) ? `«${nuevo}» ya está en la lista.` : l.map((y) => (y === n ? nuevo : y)))));
+      }); } }, c, el('button', { className: 'turquesa' }, 'Guardar'), el('button', { type: 'button', onclick: normal }, 'Cancelar')));
+      c.focus();
+    };
+    normal(); return f;
+  };
+  const agrega = el('form', { onsubmit: (e) => { e.preventDefault(); hacer(e.submitter, async () => {
+    if (!caja.value.trim()) return di('Escribe los nombres que quieres agregar.');
+    const mal = await cambiaNombres(id, (ya) => { const { l, mal: m } = sacaNombres(caja.value, ya); return m || [...ya, ...l]; });
+    if (!mal) caja.value = ''; di(mal);
+  }); } }, el('label', {}, 'Agregar nombres, uno en cada renglón', caja), el('button', { className: 'oro' }, 'Agregar a la lista'));
+  return { inicia, dentro: [agrega, lista], pinta(l) {
+    // Solo se vuelve a dibujar si cambió la lista, para no borrar lo que se esté editando.
+    if (l.length && l.join('\n') === nombres.join('\n')) return;
+    nombres = l; pintaInicia();
+    lista.replaceChildren(el('h3', { style: 'margin-top:20px' }, l.length ? cuantos(l.length) : 'Todavía no hay nombres'), ...l.map(fila));
+  } };
+}
 function tarjeta(r0) {
-  const nom = r0.tipo === 'nombres', h = el('h2'), av = el('p'), lista = el('div'), pie = el('div'), e = el('div', { className: 'rifa' });
+  const nom = r0.tipo === 'nombres', prep = r0.borrador && preparacion(r0.id), h = el('h2'), av = el('p'), lista = el('div'), pie = el('div'), e = el('div', { className: 'rifa' });
   let todos = false, vez = 0;
   e.dataset.id = r0.id; e.datos = r0;
   const copiador = (texto, dato) => { const b = boton(texto, async () => { try { await navigator.clipboard.writeText(dato()); b.textContent = 'Copiado'; setTimeout(() => (b.textContent = texto), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } }, 'claro'); return b; };
@@ -472,14 +545,14 @@ function tarjeta(r0) {
   const pintaVer = () => (todos ? decora(ver, 'morado', 'ojo', 'Ocultar a quién le tocó') : decora(ver, 'morado', 'ojo', 'Ver a quién le tocó cada quien', 'Muestra la lista completa'));
   const ver = nom && boton('', () => { todos = !todos; pintaVer(); pintaLista(); });
   if (ver) pintaVer();
-  e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av,
+  e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av, prep ? prep.inicia : '',
     grupo('pino', 'mensaje', 'Invitar', nom ? 'Mandar el código por WhatsApp o copiarlo' : 'Mandar el enlace por WhatsApp o copiarlo', wa, el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos)))),
-    grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lista),
+    prep ? grupo('rojo', 'persona', 'Nombres', 'Agregar, cambiar o quitar', ...prep.dentro) : grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lista),
     grupo('oro', 'lapiz', 'Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)),
     (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie));
   const normal = () => pie.replaceChildren(opcion('alerta', 'alerta', 'Borrar esta rifa', 'La elimina para siempre', () => {
     const si = boton('Sí, borrar', () => hacer(si, async () => { si.textContent = 'Borrando…'; try { await borrar(e.datos); } finally { si.textContent = 'Sí, borrar'; } }), 'alerta');
-    pie.replaceChildren(el('div', { className: 'peligro', role: 'alert' }, el('p', {}, el('strong', {}, '¿Seguro que quieres borrarla? '), 'Se elimina todo y nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, si, boton('No', normal))));
+    pie.replaceChildren(el('div', { className: 'peligro', role: 'alert' }, el('p', {}, el('strong', {}, '¿Seguro que quieres borrarla? '), prep ? 'Se elimina la lista de nombres.' : 'Se elimina todo y nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, si, boton('No', normal))));
   }));
   normal();
   async function pintaLista() {
@@ -496,7 +569,7 @@ function tarjeta(r0) {
         !solo && !ya && el('b', {}, 'Falta'), nom && ya && !todos && boton('Mostrar', (x) => hacer(x.target, () => mostrar(r, k)), 'morado'), ya && boton('Liberar', (x) => { if (x.target.textContent === 'Liberar') { x.target.textContent = '¿Seguro?'; setTimeout(() => (x.target.textContent = 'Liberar'), 4000); } else hacer(x.target, () => liberar(r.id, k)); }, 'naranja'))));
     } catch (x) { di(textoError(x)); }
   }
-  e.pinta = () => { const r = e.datos, a = avance(r); h.textContent = titulo(r); av.textContent = a[0].toUpperCase() + a.slice(1); wa.href = `https://wa.me/?text=${encodeURIComponent(mensaje(r))}`; pintaLista(); };
+  e.pinta = () => { const r = e.datos, a = avance(r); h.textContent = titulo(r); av.textContent = a[0].toUpperCase() + a.slice(1); wa.href = `https://wa.me/?text=${encodeURIComponent(mensaje(r))}`; prep ? prep.pinta(r.nombres) : pintaLista(); };
   e.pinta();
   return e;
 }
@@ -531,15 +604,18 @@ function nuevoIntercambio() {
   offLider?.();
   hoja(el('h2', {}, 'Nuevo intercambio'), el('form', { onsubmit: (e) => {
     e.preventDefault();
-    const l = valor('nombres').split(/[\n,;]+/).map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean), v = new Set();
-    const rep = l.find((x) => { const k = x.toLocaleLowerCase('es'); return v.has(k) || !v.add(k); });
-    if (l.length < 3) return di('Escribe al menos 3 nombres.');
-    if (l.length > 100) return di('Caben hasta 100 nombres.');
-    if (l.some((x) => x.length > 40)) return di('Cada nombre puede tener hasta 40 letras.');
-    if (rep) return di(`«${rep}» está repetido. Agrégale un apellido para distinguirlos.`);
+    const ya = e.submitter?.value === 'ya', { l, mal } = sacaNombres(valor('nombres'));
+    if (mal) return di(mal);
+    if (ya && l.length < 3) return di('Escribe al menos 3 nombres.');
     if (claveMala()) return;
-    hacer(e.submitter, async () => { const id = codigoNuevo(6); await crear(id, { titulo: valor('titulo'), tipo: 'nombres', nombres: l, total: l.length, frase: '' }, reparte(rango(l.length), rango(l.length))); verRifa(await leeRifa(id)); });
-  } }, campoTitulo(), campo('Nombres, uno en cada renglón', { id: 'nombres', rows: 9, autocapitalize: 'words' }), campoClave(), aviso(), el('button', { className: 'oro' }, 'Revolver y crear código')), boton('Regresar', panel, 'liga'));
+    hacer(e.submitter, async () => {
+      const id = codigoNuevo(6), d = { titulo: valor('titulo'), tipo: 'nombres', nombres: l, frase: '' };
+      await (ya ? crear(id, { ...d, total: l.length }, reparte(rango(l.length), rango(l.length))) : crear(id, { ...d, total: 0, borrador: true }, []));
+      verRifa(await leeRifa(id));
+    });
+  } }, campoTitulo(), campo('Nombres, uno en cada renglón', { id: 'nombres', rows: 9, autocapitalize: 'words' }), campoClave(), aviso(),
+  el('button', { className: 'oro', value: 'guardar' }, 'Guardar la lista y empezar después'), el('p', { className: 'nota' }, 'Podrás agregar más nombres hasta el día del intercambio.'),
+  el('button', { className: 'verde', value: 'ya' }, 'Revolver y empezar ya'), el('p', { className: 'nota' }, 'La lista queda fija y todos pueden elegir desde ahora.')), boton('Regresar', panel, 'liga'));
 }
 async function nuevosNumeros() {
   offLider?.();
