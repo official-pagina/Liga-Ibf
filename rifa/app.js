@@ -48,6 +48,30 @@ function decora(b, color, dibujo, texto, detalle) {
 }
 // "target" es siempre el botón completo, aunque toquen el dibujo.
 const opcion = (color, dibujo, texto, detalle, onclick) => { const b = boton('', () => onclick({ target: b })); return decora(b, color, dibujo, texto, detalle); };
+// Sección que empieza cerrada y se extiende al tocarla. Al abrir una se cierra la otra que estaba abierta.
+function grupo(titulo, detalle, ...hijos) {
+  const s = el('summary', {}, el('span', {}, el('strong', {}, titulo), el('small', {}, detalle))), d = el('details', { className: 'grupo' }, s, el('div', { className: 'dentro' }, ...hijos));
+  d.addEventListener('toggle', () => {
+    if (!d.open) return;
+    d.parentElement.querySelectorAll(':scope > .grupo[open]').forEach((x) => { if (x !== d) x.open = false; });
+    // Si arriba se cerró una lista larga, el título que tocaron no debe quedar fuera de la pantalla.
+    if (s.getBoundingClientRect().top < 0) d.scrollIntoView();
+  });
+  return d;
+}
+// Al crear, primero se elige dónde: las dos opciones se abren debajo de la tarjeta que tocaron.
+function crearEn(color, dibujo, texto, detalle, enLinea, modo) {
+  const donde = el('div', { className: 'donde', hidden: true },
+    opcion('verde', 'mensaje', 'Entre varios teléfonos', 'Cada quien elige desde su celular', enLinea),
+    decora(el('a', { href: `un-telefono.html#${modo}` }), 'turquesa', 'telefono', 'En un solo teléfono', 'Todos eligen aquí, o para proyectar'));
+  const b = opcion(color, dibujo, texto, detalle, () => {
+    const abrir = donde.hidden;
+    b.parentElement.parentElement.querySelectorAll('.donde').forEach((x) => { x.hidden = true; x.previousSibling.setAttribute('aria-expanded', false); });
+    donde.hidden = !abrir; b.setAttribute('aria-expanded', abrir);
+  });
+  b.setAttribute('aria-expanded', false);
+  return el('div', {}, b, donde);
+}
 const campo = (texto, props) => el('label', {}, texto, el(props.rows ? 'textarea' : 'input', props));
 const valor = (id) => document.getElementById(id).value.trim();
 // Campo para un código. Si pegan el mensaje completo de WhatsApp, se queda solo con el código que trae.
@@ -369,23 +393,22 @@ async function lideres() {
 }
 function panel() {
   offLider?.();
-  const lista = el('div', {}, el('p', {}, 'Cargando…'));
-  hoja(el('h1', {}, 'Panel del líder'), el('h2', { className: 'sub' }, 'Rifas en curso'), lista, aviso(),
-    el('h2', { className: 'sub' }, 'Crear una nueva'),
-    opcion('rojo', 'regalo', 'Nuevo intercambio de regalos', 'Con nombres y un código para entrar', nuevoIntercambio), opcion('azul', 'numero', 'Nueva revuelta de números', 'Papelitos con número y vacíos', nuevosNumeros),
-    el('h2', { className: 'sub' }, 'Más opciones'),
-    !principal && opcion('naranja', 'llave', 'Entrar a la rifa de otro líder', 'Con su código y contraseña', otraRifa), principal && opcion('tinta', 'corona', 'Líderes y código de líder', 'Invita o quita a quien te ayuda', (e) => hacer(e.target, lideres)),
-    decora(el('a', { href: 'un-telefono.html' }), 'turquesa', 'telefono', 'Rifa en una sola pantalla', 'Para proyectarla o usar un solo celular'),
-    opcion('claro', 'puerta', 'Ir a la entrada de miembros', 'Lo que ve la gente al entrar', salirPanel), principal && boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
+  const lista = el('div', {}, el('p', {}, 'Cargando…')), curso = grupo('Rifas en curso', 'Cargando…', lista);
+  hoja(el('h1', {}, 'Panel del líder'), curso,
+    grupo('Crear una nueva', 'Intercambio o revuelta de números', crearEn('rojo', 'regalo', 'Nuevo intercambio de regalos', 'Cada quien saca a quién le regala', nuevoIntercambio, 'nombres'),
+      crearEn('azul', 'numero', 'Nueva revuelta de números', 'Papelitos con número y vacíos', nuevosNumeros, 'numeros')),
+    grupo('Más opciones', principal ? 'Líderes y entrada de miembros' : 'Otra rifa y entrada de miembros', !principal && opcion('naranja', 'llave', 'Entrar a la rifa de otro líder', 'Con su código y contraseña', otraRifa), principal && opcion('tinta', 'corona', 'Líderes y código de líder', 'Invita o quita a quien te ayuda', (e) => hacer(e.target, lideres)),
+    opcion('claro', 'puerta', 'Ir a la entrada de miembros', 'Lo que ve la gente al entrar', salirPanel)), aviso(), principal && boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
   app.firstChild.classList.add('ancha');
   offLider = F.onSnapshot(principal ? F.collection(db, 'rifas') : F.query(F.collection(db, 'rifas'), F.where('socios', 'array-contains', yo())), (q) => {
     const l = q.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => b.creado - a.creado);
+    curso.querySelector('small').textContent = l.length ? `${l.length} ${l.length === 1 ? 'abierta' : 'abiertas'}` : 'Todavía no hay';
     lista.replaceChildren(...(l.length ? l.map((r) => {
       const b = boton('', () => verRifa(r), 'entrada'), de = principal && r.lider ? `De ${r.lider}. ` : '';
       b.dataset.id = r.id; b.classList.add(r.tipo === 'nombres' ? 'rojo' : 'azul');
       b.append(el('strong', {}, titulo(r)), el('span', {}, `${de}${r.tipo === 'nombres' ? 'Intercambio' : 'Números'}: ${avance(r)}`), el('em', {}, 'Entrar'));
       return b;
-    }) : [el('p', {}, 'Todavía no hay rifas. Crea la primera aquí abajo.')]));
+    }) : [el('p', {}, 'Todavía no hay rifas. Hazla en «Crear una nueva».')]));
   }, (e) => di(textoError(e)));
 }
 const avance = (r) => (r.tipo === 'nombres' ? `ya eligieron ${r.papeles.length} de ${r.total} personas` : `van ${r.papeles.length} de ${r.total} papelitos abiertos`);
@@ -445,10 +468,11 @@ function tarjeta(r0) {
   const pintaVer = () => (todos ? decora(ver, 'morado', 'ojo', 'Ocultar a quién le tocó') : decora(ver, 'morado', 'ojo', 'Ver a quién le tocó cada quien', 'Muestra la lista completa'));
   const ver = nom && boton('', () => { todos = !todos; pintaVer(); pintaLista(); });
   if (ver) pintaVer();
-  e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av, wa,
-    el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos))),
-    el('h3', { style: 'margin-top:24px' }, nom ? 'Participantes' : 'Papelitos abiertos'), ver || '', lista, el('h3', { style: 'margin-top:24px' }, 'Ajustes'), opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)),
-    (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie);
+  e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av,
+    grupo('Invitar', nom ? 'Mandar el código por WhatsApp o copiarlo' : 'Mandar el enlace por WhatsApp o copiarlo', wa, el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos)))),
+    grupo(nom ? 'Participantes' : 'Papelitos abiertos', nom ? 'Quién ya eligió y a quién le tocó' : 'Quién eligió y qué número le salió', ver || '', lista),
+    grupo('Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)),
+    (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie));
   const normal = () => pie.replaceChildren(boton('Borrar esta rifa', () => pie.replaceChildren(el('p', { style: 'margin-top:12px' }, '¿Borrarla? Nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, boton('Sí, borrar', (x) => hacer(x.target, () => borrar(e.datos)), 'rojo'), boton('No', normal))), 'liga'));
   normal();
   async function pintaLista() {

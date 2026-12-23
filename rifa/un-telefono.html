@@ -153,8 +153,10 @@ $('si').onclick=()=>nueva(pend);
 const lee=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},campos=['personas','numeros','texto','nombres'];
 function start(d){d=d||{};const a=lee(K),b=lee(K+'-nombres');let m=d.modo;try{m=localStorage.getItem(K+'-modo')||m}catch{}
  const copia=x=>JSON.parse(JSON.stringify(x));J={num:ok(a)?a:ok(d.num)?copia(d.num):null,nom:okN(b)?b:okN(d.nom)?copia(d.nom):null};if(J.num?.frase==='¡Dios te bendiga!')J.num.frase='¡Lo siento!'; // frase inicial de antes
+ // El panel del líder manda aquí con #nombres o #numeros: abre la preparación de ese tipo de rifa.
+ const pedido={'#nombres':'nom','#numeros':'num'}[location.hash];if(pedido){m=pedido;history.replaceState(null,'',location.pathname)}
  cambia(m==='nom'?'nom':'num');
- if(!s||d.campos){menu();if(d.campos)campos.forEach(c=>{if(typeof d.campos[c]==='string')$(c).value=d.campos[c]})}else sigue()}
+ if(!s||d.campos||pedido){menu();if(d.campos)campos.forEach(c=>{if(typeof d.campos[c]==='string')$(c).value=d.campos[c]})}else sigue()}
 if(document.fullscreenEnabled&&matchMedia('(min-width:700px)').matches){$('llena').hidden=false;$('llena').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});document.addEventListener('fullscreenchange',()=>{$('llena').textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'})}
 const ro=new ResizeObserver(acomoda);ro.observe(mesa);
 const h=window.claude?.hot;h?.snapshot?.(()=>({modo,...J,campos:$('menu').hidden?null:Object.fromEntries(campos.map(c=>[c,$(c).value]))}));h?.ready?h.ready(start):start();
