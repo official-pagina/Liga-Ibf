@@ -275,20 +275,31 @@ async function elegir(i) {
     return;
   }
   if (sala !== esta) return;
-  try { await abrir(k, n); } catch (e) { hoja(el('h2', {}, 'Ya elegiste tu papelito'), aviso(), boton('Ver mi papelito', (x) => hacer(x.target, () => abrir(k, n)), 'oro')); di(textoError(e)); }
+  try { await abrir(k, n, true); } catch (e) { hoja(el('h2', {}, 'Ya elegiste tu papelito'), aviso(), boton('Ver mi papelito', (x) => hacer(x.target, () => abrir(k, n)), 'oro')); di(textoError(e)); }
 }
-async function abrir(k, n) {
+async function abrir(k, n, nuevo = false) {
   const esta = sala, s = await conTiempo(F.getDoc(ref(esta.id, 'secretos', k)));
   if (sala !== esta) return;
   sala.fase = 'abierto';
-  resultado(sala.d, s.data().v, n, () => puerta().catch(() => inicio()));
+  resultado(sala.d, s.data().v, n, () => puerta().catch(() => inicio()), nuevo);
 }
-function resultado(d, v, n, seguir) {
+// Confeti que sale del centro y se quita solo.
+function fiesta() {
+  document.getElementById('fiesta')?.remove();
+  const f = document.createElement('div'), al = (a, b) => a + Math.random() * (b - a); f.id = 'fiesta'; f.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 110; i++) {
+    const p = document.createElement('i'), s = p.style; s.background = ['#ffd04a', '#1f5fd0', '#1b7f38', '#cc2a75', '#7431b8', '#ff7a1a', '#cf1f2e'][i % 7];
+    s.setProperty('--x', `${al(-52, 52)}vw`); s.setProperty('--y', `${al(-48, 5)}vh`); s.setProperty('--g', `${al(-900, 900)}deg`); s.setProperty('--d', `${al(2.4, 4.2)}s`); s.setProperty('--e', `${al(0, 0.35)}s`); f.append(p);
+  }
+  document.body.append(f); setTimeout(() => f.remove(), 4800);
+}
+function resultado(d, v, n, seguir, nuevo = false) {
   const nom = d.tipo === 'nombres';
-  hoja(el('h2', {}, nom ? `${n}, le vas a dar regalo a` : v ? `${n}, te tocó el número` : `${n}, esta vez no te tocó número`),
+  hoja(v && !nom ? el('p', { className: 'viva' }, '¡Felicidades!') : null, el('h2', {}, nom ? `${n}, le vas a dar regalo a` : v ? `${n}, te tocó el número` : `${n}, esta vez no te tocó número`),
     v && !nom ? el('p', { className: 'grande' }, String(v)) : el('p', { className: 'frase' }, nom ? d.nombres[v] : d.frase),
     nom && el('p', {}, 'Es secreto, no se lo digas a nadie.'), boton('Listo', seguir, 'oro'));
   app.firstChild.classList.add('voltea');
+  if (nuevo && v && !nom) fiesta();
 }
 
 // ---------- Líder ----------
