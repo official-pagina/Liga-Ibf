@@ -4,11 +4,14 @@ import { firebaseConfig, LIDERES } from './config.js';
 //   rifas/{código}            datos públicos: nombres, papelitos ya abiertos y de quién es el turno
 //   rifas/{código}/secretos   lo que dice cada papelito (las reglas solo dejan leer el propio)
 //   rifas/{código}/tomas      quién eligió cada papelito
-// Líderes: rifaClave/actual guarda el código que reparte el líder principal; rifaAyudantes/{uid}, quién entró con él.
-// La revuelta de números usa siempre el documento NUMEROS, sin código.
+// Líderes: rifaClaves/{código} es un código de líder sin usar; al usarse se borra y queda rifaAyudantes/{uid}.
+// Cada ayudante ve y maneja solo las rifas que creó (campo dueno); el líder principal, todas.
+// La revuelta de números del líder principal usa el documento NUMEROS, sin código. Las de los ayudantes llevan
+// código dentro del enlace (…/rifa/#CÓDIGO).
 const V = '13.5.0', base = `https://www.gstatic.com/firebasejs/${V}/`;
 const NUMEROS = 'NUMEROS', TURNO = 60, VENCE = 73, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const app = document.getElementById('app');
+const delEnlace = () => { const c = location.hash.slice(1).toUpperCase(); return /^[A-Z0-9]{6}$/.test(c) ? c : ''; };
 let A, F, auth, db;
 
 // ---------- Utilidades ----------
@@ -53,7 +56,7 @@ function inicio() {
     el('div', { className: 'pila' }, [-7, 4, -3].map((g) => el('i', { className: 'doblado', style: `--r:${g}deg` }))),
     el('p', {}, '¿A cuál quieres entrar?'),
     boton('Intercambio de regalos', pedirCodigo, 'oro'),
-    boton('Revuelta de números', (e) => hacer(e.target, () => entrar(NUMEROS)), 'oro'),
+    boton('Revuelta de números', (e) => hacer(e.target, () => entrar(delEnlace() || NUMEROS)), 'oro'),
     aviso(), boton('Entrar como líder', (e) => hacer(e.target, lider), 'liga'));
 }
 function pedirCodigo() {
@@ -79,7 +82,7 @@ function cerrarSala() { if (sala) { sala.off?.(); clearInterval(sala.reloj); sal
 async function entrar(id) {
   if (!yo()) await conTiempo(A.signInAnonymously(auth));
   const s = await conTiempo(F.getDoc(ref(id)));
-  if (!s.exists()) return di(id === NUMEROS ? 'El líder todavía no abre la revuelta de números.' : 'Ese código no existe. Revísalo con el líder.');
+  if (!s.exists()) return di(id === NUMEROS || id === delEnlace() ? 'El líder todavía no abre la revuelta de números.' : 'Ese código no existe. Revísalo con el líder.');
   cerrarSala();
   const esta = sala = { id, d: s.data(), fase: 'puerta', quiero: null, visto: null, off: null, reloj: 0 };
   verTurno();
@@ -232,7 +235,7 @@ function resultado(d, v, n, seguir) {
 
 // ---------- Líder ----------
 // Líder principal: la cuenta de config.js. Ayudantes: quien entró con el código de líder; solo mandan en la rifa.
-let principal = false, offLider = null;
+let principal = false, miNombre = '', offLider = null;
 const codigoNuevo = (n) => rango(n).map(() => LETRAS[azar(LETRAS.length)]).join('');
 async function revisaLider() {
   principal = false;
@@ -241,7 +244,11 @@ async function revisaLider() {
     const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email.toLowerCase()));
     principal = LIDERES.includes([...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''));
   }
-  return principal || (await conTiempo(F.getDoc(F.doc(db, 'rifaAyudantes', u.uid)))).exists();
+  miNombre = '';
+  if (principal) return true;
+  const s = await conTiempo(F.getDoc(F.doc(db, 'rifaAyudantes', u.uid)));
+  miNombre = s.data()?.nombre || '';
+  return s.exists();
 }
 function salirPanel() { offLider?.(); offLider = null; inicio(); }
 async function lider() {
@@ -253,8 +260,12 @@ async function lider() {
     if (codigo.length !== 8) return di('El código de líder tiene 8 letras y números.');
     hacer(e.submitter, async () => {
       if (!yo()) await conTiempo(A.signInAnonymously(auth));
-      try { await conTiempo(F.setDoc(F.doc(db, 'rifaAyudantes', yo()), { nombre: n, codigo, fecha: F.serverTimestamp() })); }
-      catch (x) { if (x.code === 'permission-denied') return di('Ese código de líder no es válido.'); throw x; }
+      // Entrar y borrar el código van juntos: por eso cada código sirve una sola vez.
+      const b = F.writeBatch(db);
+      b.set(F.doc(db, 'rifaAyudantes', yo()), { nombre: n, codigo, fecha: F.serverTimestamp() });
+      b.delete(F.doc(db, 'rifaClaves', codigo));
+      try { await conTiempo(b.commit()); }
+      catch (x) { if (x.code === 'permission-denied') return di('Ese código no es válido o ya se usó. Pide otro al líder principal.'); throw x; }
       if (await revisaLider()) panel();
     });
   } }, campo('Tu nombre', { id: 'minombre', maxLength: 40, autocomplete: 'name' }), campo('Código de líder', { id: 'clavelider', maxLength: 10, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false }), aviso(), el('button', { className: 'oro' }, 'Entrar')),
@@ -273,20 +284,19 @@ function liderPrincipal() {
 // Código de líder y lista de quienes entraron con él. Solo lo ve el líder principal.
 async function lideres() {
   offLider?.();
-  const clave = F.doc(db, 'rifaClave', 'actual'), s = await conTiempo(F.getDoc(clave));
-  let codigo = s.data()?.codigo;
-  if (!codigo) { codigo = codigoNuevo(8); await conTiempo(F.setDoc(clave, { codigo })); }
-  const q = await conTiempo(F.getDocs(F.collection(db, 'rifaAyudantes')));
-  const texto = `Código de líder de la rifa: ${codigo}\nEntra aquí: ${enlace()}\nToca «Entrar como líder», escribe tu nombre y el código.`;
-  // Quitar a alguien también cambia el código, para que no pueda volver a entrar con el que ya conoce.
-  const quitar = async (ids) => { const b = F.writeBatch(db); ids.forEach((id) => b.delete(F.doc(db, 'rifaAyudantes', id))); b.set(clave, { codigo: codigoNuevo(8) }); await conTiempo(b.commit()); await lideres(); };
-  hoja(el('h2', {}, 'Líderes de la rifa'), el('p', {}, 'Quien tenga este código puede crear y borrar rifas, y ver a quién le tocó cada quien.'), el('p', { className: 'cod' }, codigo),
-    el('a', { className: 'boton oro', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(texto)}` }, 'Mandar por WhatsApp'),
-    boton('Cambiar el código', (e) => hacer(e.target, () => quitar([]))),
-    el('h3', { style: 'margin-top:22px' }, 'Ya entraron como líder'),
-    q.empty ? el('p', {}, 'Todavía nadie.') : q.docs.map((x) => el('div', { className: 'fila', style: 'text-align:left' }, el('span', {}, x.data().nombre), boton('Quitar', (e) => hacer(e.target, () => quitar([x.id]))))),
-    q.empty ? null : el('p', { style: 'margin-top:12px' }, 'Al quitar a alguien, el código también cambia.'),
-    aviso(), boton('Regresar', panel, 'liga'));
+  const claves = F.collection(db, 'rifaClaves'), nueva = () => F.setDoc(F.doc(claves, codigoNuevo(8)), { creado: Date.now() });
+  if ((await conTiempo(F.getDocs(claves))).empty) await conTiempo(nueva());
+  const cod = el('p', { className: 'cod', 'aria-live': 'polite' }), wa = el('a', { className: 'boton oro', target: '_blank', rel: 'noopener' }, 'Mandar por WhatsApp'), lista = el('div');
+  hoja(el('h2', {}, 'Líderes de la rifa'), el('p', {}, 'Este código sirve para una sola persona. Cuando alguien entra con él, aquí aparece otro nuevo.'), cod, wa,
+    boton('Cambiar el código', (e) => hacer(e.target, async () => { const q = await conTiempo(F.getDocs(claves)), b = F.writeBatch(db); q.docs.forEach((x) => b.delete(x.ref)); b.set(F.doc(claves, codigoNuevo(8)), { creado: Date.now() }); await conTiempo(b.commit()); })),
+    el('h3', { style: 'margin-top:22px' }, 'Ya entraron como líder'), lista, aviso(), boton('Regresar', panel, 'liga'));
+  const off1 = F.onSnapshot(claves, (q) => {
+    if (q.empty) { if (!q.metadata.fromCache && !q.metadata.hasPendingWrites) nueva().catch((e) => di(textoError(e))); return; }
+    const c = q.docs[0].id; cod.textContent = c;
+    wa.href = `https://wa.me/?text=${encodeURIComponent(`Código de líder de la rifa: ${c}\nSirve una sola vez, no lo compartas.\nEntra aquí: ${enlace()}\nToca «Entrar como líder», escribe tu nombre y el código.`)}`;
+  }, (e) => di(textoError(e)));
+  const off2 = F.onSnapshot(F.collection(db, 'rifaAyudantes'), (q) => lista.replaceChildren(...(q.empty ? [el('p', {}, 'Todavía nadie.')] : q.docs.map((x) => el('div', { className: 'fila', style: 'text-align:left' }, el('span', {}, x.data().nombre), boton('Quitar', (e) => hacer(e.target, () => conTiempo(F.deleteDoc(x.ref)))))))), (e) => di(textoError(e)));
+  offLider = () => { off1(); off2(); };
 }
 function panel() {
   offLider?.();
@@ -295,7 +305,7 @@ function panel() {
     el('a', { className: 'boton', href: 'un-telefono.html' }, 'Rifa en un solo teléfono'), principal && boton('Líderes y código de líder', (e) => hacer(e.target, lideres)), aviso(), el('div', { id: 'rifas' }, el('p', {}, 'Cargando…')),
     boton('Ir a la entrada de miembros', salirPanel), principal && boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
   app.firstChild.classList.add('ancha');
-  offLider = F.onSnapshot(F.collection(db, 'rifas'), (q) => {
+  offLider = F.onSnapshot(principal ? F.collection(db, 'rifas') : F.query(F.collection(db, 'rifas'), F.where('dueno', '==', yo())), (q) => {
     const c = document.getElementById('rifas'); if (!c) return;
     const l = q.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => b.creado - a.creado);
     // Cada rifa conserva su tarjeta para no cerrar la lista que el líder tiene abierta.
@@ -304,14 +314,14 @@ function panel() {
   }, (e) => di(textoError(e)));
 }
 const enlace = () => new URL('./', location.href).href;
-const mensaje = (r) => (r.tipo === 'nombres' ? `🎁 Intercambio de regalos\nEntra aquí: ${enlace()}\nToca «Intercambio de regalos» y escribe este código: ${r.id}` : `🎟️ Revuelta de números\nEntra aquí: ${enlace()}\nToca «Revuelta de números», escribe tu nombre y elige un papelito.`);
+const mensaje = (r) => (r.tipo === 'nombres' ? `🎁 Intercambio de regalos\nEntra aquí: ${enlace()}\nToca «Intercambio de regalos» y escribe este código: ${r.id}` : `🎟️ Revuelta de números\nEntra aquí: ${enlace()}${r.id === NUMEROS ? '' : `#${r.id}`}\nToca «Revuelta de números», escribe tu nombre y elige un papelito.`);
 
 function tarjeta(r0) {
   const avance = el('p'), lista = el('div'), pie = el('div'), det = el('details', { ontoggle: () => pintaLista() }, el('summary', {}, 'Quién ya eligió'), lista);
   const e = el('div', { className: 'rifa' }), nom = r0.tipo === 'nombres';
   e.dataset.id = r0.id;
   const copiar = boton('Copiar mensaje', async () => { try { await navigator.clipboard.writeText(mensaje(e.datos)); copiar.textContent = 'Copiado'; setTimeout(() => (copiar.textContent = 'Copiar mensaje'), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } });
-  e.append(el('h3', {}, nom ? 'Intercambio de regalos' : 'Revuelta de números'), nom ? el('p', { className: 'cod' }, r0.id) : '', avance,
+  e.append(el('h3', {}, `${nom ? 'Intercambio de regalos' : 'Revuelta de números'}${principal && r0.lider ? ` de ${r0.lider}` : ''}`), nom ? el('p', { className: 'cod' }, r0.id) : '', avance,
     el('div', { className: 'dos' }, copiar, el('a', { className: 'boton oro', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(mensaje(r0))}` }, 'Mandar por WhatsApp')), det, pie);
   const normal = () => pie.replaceChildren(boton('Borrar esta rifa', () => pie.replaceChildren(el('p', { style: 'margin-top:12px' }, '¿Borrarla? Nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, boton('Sí, borrar', (x) => hacer(x.target, () => borrar(e.datos))), boton('No', normal, 'oro'))), 'liga'));
   normal();
@@ -344,15 +354,15 @@ async function liberar(id, k) {
   }));
 }
 async function borrar(r) {
-  await conTiempo(F.deleteDoc(ref(r.id)));
   for (const c of ['tomas', 'secretos']) {
-    const q = await F.getDocs(F.collection(db, 'rifas', r.id, c)), b = F.writeBatch(db);
-    q.docs.forEach((x) => b.delete(x.ref)); await b.commit();
+    const q = await conTiempo(F.getDocs(F.collection(db, 'rifas', r.id, c))), b = F.writeBatch(db);
+    q.docs.forEach((x) => b.delete(x.ref)); await conTiempo(b.commit());
   }
+  await conTiempo(F.deleteDoc(ref(r.id))); // al final: de esta ficha depende el permiso para borrar lo demás
 }
 async function crear(id, d, secretos) {
   const b = F.writeBatch(db);
-  b.set(ref(id), { ...d, papeles: [], hechos: [], turno: null, creado: Date.now() });
+  b.set(ref(id), { ...d, papeles: [], hechos: [], turno: null, creado: Date.now(), dueno: yo(), lider: miNombre });
   secretos.forEach((v, i) => b.set(ref(id, 'secretos', String(i)), { v }));
   await conTiempo(b.commit());
 }
@@ -378,8 +388,9 @@ async function nuevosNumeros() {
     if (!Number.isInteger(m) || m < 1) return di('Escribe cuántos números se reparten.');
     if (m > p) return di('No puede haber más números que personas.');
     hacer(e.submitter, async () => {
-      if ((await conTiempo(F.getDoc(ref(NUMEROS)))).exists()) return di('Ya hay una revuelta de números abierta. Bórrala en el panel antes de crear otra.');
-      await crear(NUMEROS, { tipo: 'numeros', nombres: [], total: p, frase }, revuelve(rango(p).map((i) => (i < m ? i + 1 : 0)))); panel();
+      const id = principal ? NUMEROS : codigoNuevo(6);
+      if (principal && (await conTiempo(F.getDoc(ref(id)))).exists()) return di('Ya hay una revuelta de números abierta. Bórrala en el panel antes de crear otra.');
+      await crear(id, { tipo: 'numeros', nombres: [], total: p, frase }, revuelve(rango(p).map((i) => (i < m ? i + 1 : 0)))); panel();
     });
   } }, campo('¿Cuántas personas hay?', { id: 'personas', inputMode: 'numeric', maxLength: 3, value: '100' }), campo('¿Cuántos números se reparten?', { id: 'numeros', inputMode: 'numeric', maxLength: 3, value: '40' }),
   campo('Frase para los papelitos sin número', { id: 'texto', maxLength: 60, value: '¡Dios te bendiga!' }), aviso(), el('button', { className: 'oro' }, 'Revolver y abrir')), boton('Regresar', panel, 'liga'));
@@ -393,4 +404,5 @@ try {
   auth = A.getAuth(fb); db = F.getFirestore(fb);
   await conTiempo(auth.authStateReady());
   inicio();
+  addEventListener('hashchange', () => { if (delEnlace()) inicio(); });
 } catch (e) { hoja(el('h2', {}, 'No se pudo abrir la rifa'), el('p', {}, textoError(e)), boton('Intentar otra vez', () => location.reload(), 'oro')); }
