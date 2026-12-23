@@ -42,13 +42,19 @@ textarea{display:block;resize:vertical;line-height:1.4}
 #fiesta i{position:absolute;left:50%;top:45%;width:12px;height:18px;border-radius:2px;opacity:0;animation:vuela var(--d) cubic-bezier(.15,.7,.5,1) var(--e) both}
 @keyframes vuela{0%{opacity:1;transform:translate(0,0) rotate(0)}35%{opacity:1;transform:translate(calc(var(--x)*.8),var(--y)) rotate(calc(var(--g)*.4))}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),75vh) rotate(var(--g))}}
 @media(prefers-reduced-motion:reduce){#fiesta{display:none}.viva{animation:none}}
+#nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px 16px;text-align:left}
+#nums div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;min-height:48px}#nums b{display:grid;place-items:center;height:44px;border-radius:8px;background:#e6ddc9;font-size:20px}#nums .salio b{background:#1c4fa0;color:#fff}#nums span{color:#6b4a50}#nums input{margin:0}
+#listaN .hoja{width:min(100%,900px)}#mesa button small{display:block;font-size:max(11px,.5em);line-height:1.15;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:699px){#verLista i{display:none}#acc{gap:6px}#acc button{padding:8px 11px}}#verLista i{font-style:normal}
 </style></head><body>
-<header><div><h1 id="turno">Elige un papelito</h1><p id="quedan" aria-live="polite"></p></div><div id="acc"><button id="llena" hidden>Pantalla completa</button><button id="opc">Opciones</button></div></header>
+<header><div><h1 id="turno">Elige un papelito</h1><p id="quedan" aria-live="polite"></p></div><div id="acc"><button id="llena" hidden>Pantalla completa</button><button id="verLista" hidden>Lista<i> de números</i></button><button id="opc">Opciones</button></div></header>
 <main id="mesa"></main>
 
 <div class="capa" id="seguro" role="dialog" aria-modal="true" aria-labelledby="st" hidden><div class="hoja"><h2 id="st">¿Seguro que quieres este papelito?</h2><p id="sp"></p><button class="oro" id="acepta">Aceptar</button><button id="cancela">Cancelar</button></div></div>
 
-<div class="capa" id="ver" role="dialog" aria-modal="true" aria-labelledby="toco" hidden><div class="hoja"><p class="viva" id="viva" hidden>¡Felicidades!</p><h2 id="toco">Te tocó el número</h2><p id="num"></p><p id="frase"></p><button class="oro" id="listo">Listo, sigue otra persona</button></div></div>
+<div class="capa" id="ver" role="dialog" aria-modal="true" aria-labelledby="toco" hidden><div class="hoja"><p class="viva" id="viva" hidden>¡Felicidades!</p><h2 id="toco">Te tocó el número</h2><p id="num"></p><p id="frase"></p><label id="campoN" hidden>Agregar nombre (opcional)<input id="duenoN" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="¿De quién es este número?"></label><button class="oro" id="listo">Listo, sigue otra persona</button></div></div>
+
+<div class="capa" id="listaN" role="dialog" aria-modal="true" aria-labelledby="ln" hidden><div class="hoja"><h2 id="ln">Lista de números</h2><p id="lnr"></p><div id="nums"></div><p id="lne" role="status"></p><button id="copiaN">Copiar la lista</button><button class="oro" id="cierraN">Regresar a los papelitos</button></div></div>
 
 <div class="capa" id="quien" role="dialog" aria-modal="true" aria-labelledby="qt" hidden><div class="hoja"><h2 id="qt">¿Quién va a elegir?</h2><p>Toca tu nombre y luego escoge un papelito.</p><div id="lista"></div><button id="opc2">Opciones</button></div></div>
 
@@ -73,7 +79,7 @@ let modo='num',turno=null,s=null,J={num:null,nom:null},pend=null,elegido=0;
 const azar=n=>{const a=new Uint32Array(1),lim=2**32-2**32%n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
 const revuelve=l=>{for(let i=l.length-1;i>0;i--){const j=azar(i+1);[l[i],l[j]]=[l[j],l[i]]}return l};
 const ok=d=>{if(!d||!Array.isArray(d.nums)||!Array.isArray(d.abiertos)||typeof d.frase!=='string')return false;const m=d.nums.length,c=d.nums.filter(n=>n!==0).sort((a,b)=>a-b);
- return m>1&&m<=300&&c.length>0&&c.every((n,i)=>n===i+1)&&new Set(d.abiertos).size===d.abiertos.length&&d.abiertos.every(i=>Number.isInteger(i)&&i>=0&&i<m)};
+ return m>1&&m<=300&&c.length>0&&c.every((n,i)=>n===i+1)&&new Set(d.abiertos).size===d.abiertos.length&&d.abiertos.every(i=>Number.isInteger(i)&&i>=0&&i<m)&&(d.quien===undefined||(!!d.quien&&typeof d.quien==='object'&&Object.values(d.quien).every(v=>typeof v==='string')))};
 const okN=d=>{if(!d||![d.nombres,d.toca,d.abiertos].every(Array.isArray))return false;const m=d.nombres.length,idx=i=>Number.isInteger(i)&&i>=0&&i<m;
  return m>2&&m<=100&&d.nombres.every(n=>typeof n==='string'&&n)&&d.toca.length===m&&new Set(d.toca).size===m&&d.toca.every((x,i)=>idx(x)&&x!==i)
  &&d.abiertos.every(a=>Array.isArray(a)&&idx(a[0])&&idx(a[1]))&&[0,1].every(k=>new Set(d.abiertos.map(a=>a[k])).size===d.abiertos.length)};
@@ -97,13 +103,22 @@ function acomoda(){
   m.style.gridTemplateColumns = `repeat(${k},minmax(0,1fr))`; m.style.setProperty('--c', c); m.style.setProperty('--m', `${min}px`);
   m.style.setProperty('--f', `${Math.max(14, Math.min(46, w * 0.38, Math.max(min, h) * 0.55))}px`);
 }
-function texto(){$('turno').textContent=modo==='nom'&&turno!==null?`${s.nombres[turno]}, elige un papelito`:modo==='nom'&&s.abiertos.length===total()?'¡Ya eligieron todos!':'Elige un papelito';
+// De quién es cada número: s.quien = { número: nombre }. Se guarda mientras se escribe.
+const nombreDe=n=>s.quien?.[n]||'';
+function ponNombre(n,v){v=v.replace(/\s+/g,' ').trim();s.quien={...s.quien};if(v)s.quien[n]=v;else delete s.quien[n];guarda();const i=s.nums.indexOf(n);if(i>=0)marca(i)}
+const salidos=()=>new Set(s.abiertos.map(i=>s.nums[i]).filter(n=>n));
+function listaNumeros(){const sal=salidos(),todos=s.nums.filter(n=>n).sort((a,b)=>a-b);
+ $('lnr').textContent=`Salieron ${sal.size} de ${todos.length} números. Toca un nombre para corregirlo.`;$('lne').textContent='';
+ $('nums').replaceChildren(...todos.map(n=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=n;d.append(b);
+  if(sal.has(n)){d.className='salio';const c=document.createElement('input');c.id='dueno-'+n;c.maxLength=40;c.autocomplete='off';c.placeholder='Agregar nombre';c.setAttribute('aria-label',`Nombre del número ${n}`);c.value=nombreDe(n);c.oninput=()=>ponNombre(n,c.value);d.append(c)}
+  else{const t=document.createElement('span');t.textContent='No ha salido';d.append(t)}return d}));$('listaN').hidden=false;$('listaN').scrollTop=0}
+function texto(){$('verLista').hidden=modo!=='num';$('turno').textContent=modo==='nom'&&turno!==null?`${s.nombres[turno]}, elige un papelito`:modo==='nom'&&s.abiertos.length===total()?'¡Ya eligieron todos!':'Elige un papelito';
  if(modo==='nom'){const q=total()-s.abiertos.length;$('quedan').textContent=q?`Faltan ${q} de ${total()} personas`:`${total()} personas tienen a quién regalarle`;return}
  const q=s.nums.length-s.abiertos.length,c=s.nums.filter((n,i)=>n&&!s.abiertos.includes(i)).length;$('quedan').textContent=q?`Quedan ${q}, ${c} con número`:'Ya salieron todos'}
 function marca(i){const b=papeles()[i];
  if(modo==='nom'){const y=s.abiertos.some(a=>a[0]===i);b.disabled=y;b.textContent=y?'✓':etiqueta(i);b.setAttribute('aria-label',y?'Papelito ya elegido':`Papelito ${etiqueta(i)}`);return}
- const y=s.abiertos.includes(i);b.className=y&&s.nums[i]?'ya':'';b.disabled=y;b.textContent=y?s.nums[i]||'♥':etiqueta(i);b.setAttribute('aria-label',y?(s.nums[i]?`Salió el ${s.nums[i]}`:'Salió sin número'):`Papelito ${etiqueta(i)}`)}
-function pinta(){const l=s?Array.from({length:total()},(_,i)=>i):[];mesa.innerHTML=Array.from({length:Math.ceil(l.length/10)},(_,k)=>`<div class="seccion" style="--p:${COLORES[k%10][0]};--t:${COLORES[k%10][1]}">${l.slice(k*10,k*10+10).map(i=>`<button style="--r:${(i*37%7-3)*.5}deg"></button>`).join('')}</div>`).join('');l.forEach(marca);if(s){texto();acomoda()}else{$('turno').textContent='Elige un papelito';$('quedan').textContent=''}}
+ const y=s.abiertos.includes(i);b.className=y&&s.nums[i]?'ya':'';b.disabled=y;b.textContent=y?s.nums[i]||'♥':etiqueta(i);if(y&&s.nums[i]&&nombreDe(s.nums[i])){const p=document.createElement('small');p.textContent=nombreDe(s.nums[i]);b.append(p)}b.setAttribute('aria-label',y?(s.nums[i]?`Salió el ${s.nums[i]}`:'Salió sin número'):`Papelito ${etiqueta(i)}`)}
+function pinta(){const l=s?Array.from({length:total()},(_,i)=>i):[];mesa.innerHTML=Array.from({length:Math.ceil(l.length/10)},(_,k)=>`<div class="seccion" style="--p:${COLORES[k%10][0]};--t:${COLORES[k%10][1]}">${l.slice(k*10,k*10+10).map(i=>`<button style="--r:${(i*37%7-3)*.5}deg"></button>`).join('')}</div>`).join('');l.forEach(marca);if(s){texto();acomoda()}else{$('verLista').hidden=true;$('turno').textContent='Elige un papelito';$('quedan').textContent=''}}
 function guarda(){J[modo]=s;try{localStorage.setItem(modo==='num'?K:K+'-nombres',JSON.stringify(s));localStorage.setItem(K+'-modo',modo)}catch{}}
 function cambia(m){modo=m;s=J[m];turno=null;try{localStorage.setItem(K+'-modo',m)}catch{}pinta()}
 function sigue(){if(modo!=='nom'||!s||turno!==null||s.abiertos.length===total())return;
@@ -118,7 +133,7 @@ function fiesta() {
   }
   document.body.append(f); setTimeout(() => f.remove(), 4800);
 }
-function muestra(titulo,num,frase){$('viva').hidden=!num;if(num)fiesta();$('toco').textContent=titulo;$('num').textContent=num||'';$('num').hidden=!num;$('frase').textContent=frase;$('frase').hidden=!!num;$('ver').hidden=false;$('listo').focus({preventScroll:true})}
+function muestra(titulo,num,frase){$('viva').hidden=!num;if(num)fiesta();$('toco').textContent=titulo;$('num').textContent=num||'';$('num').hidden=!num;$('frase').textContent=frase;$('frase').hidden=!!num;$('campoN').hidden=!num;$('duenoN').value=num?nombreDe(num):'';$('ver').hidden=false;$(num&&matchMedia('(hover:hover) and (pointer:fine)').matches?'duenoN':'listo').focus({preventScroll:true})}
 function nueva({p,m,f,nombres}){turno=null;s=nombres?{nombres,toca:reparte(nombres.map((_,i)=>i),nombres.map((_,i)=>i)),abiertos:[]}:{nums:revuelve(Array.from({length:p},(_,i)=>i<m?i+1:0)),abiertos:[],frase:f};guarda();pinta();$('menu').hidden=true;sigue()}
 function menu(){turno=null;$('quien').hidden=true;if(s)texto();$('elige').hidden=false;$('conf').hidden=true;$('error').textContent='';
  const N=modo==='nom',a=s?s.abiertos.length:0;$('fnum').hidden=N;$('fnom').hidden=!N;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===modo));
@@ -134,6 +149,9 @@ $('acepta').onclick=()=>{$('seguro').hidden=true;const i=elegido;
  if(modo==='nom'){if(turno===null)return sigue();const q=turno;s.abiertos.push([i,q]);turno=null;guarda();marca(i);texto();return muestra(`${s.nombres[q]}, le vas a dar regalo a`,0,s.nombres[s.toca[q]])}
  s.abiertos.push(i);guarda();marca(i);texto();const n=s.nums[i];muestra(n?'Te tocó el número':'Esta vez no te tocó número',n,s.frase)};
 $('listo').onclick=()=>{document.getElementById('fiesta')?.remove();$('ver').hidden=true;$('frase').textContent='';sigue()};
+$('duenoN').oninput=e=>ponNombre(+$('num').textContent,e.target.value);$('duenoN').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('listo').click()};
+$('verLista').onclick=listaNumeros;$('cierraN').onclick=()=>{$('listaN').hidden=true};
+$('copiaN').onclick=async()=>{const sal=salidos(),t=s.nums.filter(n=>n).sort((a,b)=>a-b).map(n=>`${n}. ${sal.has(n)?nombreDe(n)||'Sin nombre':'No ha salido'}`).join('\n');try{await navigator.clipboard.writeText(t);$('lne').textContent='Lista copiada.'}catch{$('lne').textContent='No se pudo copiar en este navegador.'}};
 $('opc').onclick=$('opc2').onclick=menu;$('cerrar').onclick=$('no').onclick=()=>{$('menu').hidden=true;sigue()};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{cambia(b.dataset.m);menu()});
 $('verO').onclick=()=>{const q=+$('quienO').value;$('menu').hidden=true;muestra(`${s.nombres[q]}, le vas a dar regalo a`,0,s.nombres[s.toca[q]])};
@@ -145,7 +163,7 @@ $('datos').onsubmit=e=>{e.preventDefault();
  const p=Number($('personas').value),m=Number($('numeros').value),f=$('texto').value.trim()||'¡Lo siento!';
  $('error').textContent=!Number.isInteger(p)||p<2||p>300?'Escribe entre 2 y 300 personas.':!Number.isInteger(m)||m<1?'Escribe cuántos números se reparten.':m>p?'No puede haber más números que personas.':'';
  if(!$('error').textContent)pide({p,m,f})};
-$('regresar').onclick=()=>{s.abiertos.pop();
+$('regresar').onclick=()=>{const ult=s.abiertos.pop();if(modo==='num'&&s.quien)delete s.quien[s.nums[ult]];
  if(modo==='nom'){const ya=new Set(s.abiertos.map(a=>a[1])),l=s.nombres.map((_,i)=>i).filter(i=>!ya.has(i)),v=reparte(l,l.map(i=>s.toca[i]));l.forEach((i,k)=>s.toca[i]=v[k])}
  else{const l=s.nums.map((_,i)=>i).filter(i=>!s.abiertos.includes(i)),v=revuelve(l.map(i=>s.nums[i]));l.forEach((i,k)=>s.nums[i]=v[k])}
  guarda();pinta();$('menu').hidden=true;sigue()};

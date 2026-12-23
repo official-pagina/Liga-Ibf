@@ -473,7 +473,7 @@ function tarjeta(r0) {
   if (ver) pintaVer();
   e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av,
     grupo('pino', 'mensaje', 'Invitar', nom ? 'Mandar el código por WhatsApp o copiarlo' : 'Mandar el enlace por WhatsApp o copiarlo', wa, el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos)))),
-    grupo('rojo', 'persona', nom ? 'Participantes' : 'Papelitos abiertos', nom ? 'Quién ya eligió y a quién le tocó' : 'Quién eligió y qué número le salió', ver || '', lista),
+    grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lista),
     grupo('oro', 'lapiz', 'Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)),
     (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie));
   const normal = () => pie.replaceChildren(boton('Borrar esta rifa', () => pie.replaceChildren(el('p', { style: 'margin-top:12px' }, '¿Borrarla? Nadie podrá volver a ver su papelito.'), el('div', { className: 'dos' }, boton('Sí, borrar', (x) => hacer(x.target, () => borrar(e.datos)), 'rojo'), boton('No', normal))), 'liga'));
@@ -485,7 +485,9 @@ function tarjeta(r0) {
       if (turno !== vez) return;
       const T = new Map(t.docs.map((x) => [x.id, x.data()])), N = s && new Map(s.docs.map((x) => [x.id, x.data().v]));
       const filas = nom ? r.nombres.map((n, i) => { const k = String(i), ya = T.has(k); return [k, ya && todos ? `${n} le regala a ${r.nombres[N.get(k)]}` : n, ya]; })
-        : [...T].sort((a, b) => (N.get(a[0]) || 999) - (N.get(b[0]) || 999)).map(([k, x]) => [k, `${x.nombre}: ${N.get(k) || 'sin número'}`, true]);
+        // Todos los números en orden con su dueño, y al final quienes sacaron un papelito vacío.
+        : [...[...N].filter(([, v]) => v).sort((a, b) => a[1] - b[1]).map(([k, v]) => [k, `${v}. ${T.get(k)?.nombre || 'No ha salido'}`, T.has(k), !T.has(k)]),
+          ...[...T].filter(([k]) => !N.get(k)).map(([k, x]) => [k, `Sin número: ${x.nombre}`, true])];
       lista.replaceChildren(...(filas.length ? filas : [[0, 'Todavía nadie.', false, true]]).map(([k, texto, ya, solo]) => el('div', { className: 'fila' }, el('span', {}, texto),
         !solo && !ya && el('b', {}, 'Falta'), nom && ya && !todos && boton('Mostrar', (x) => hacer(x.target, () => mostrar(r, k)), 'morado'), ya && boton('Liberar', (x) => { if (x.target.textContent === 'Liberar') { x.target.textContent = '¿Seguro?'; setTimeout(() => (x.target.textContent = 'Liberar'), 4000); } else hacer(x.target, () => liberar(r.id, k)); }, 'naranja'))));
     } catch (x) { di(textoError(x)); }
