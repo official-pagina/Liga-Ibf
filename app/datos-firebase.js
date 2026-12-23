@@ -24,6 +24,7 @@ export async function crearFirebase() {
         const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((fu.email || '').toLowerCase()));
         lider = lideres.includes([...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join(''));
         off = F.onSnapshot(F.doc(db, 'miembros', fu.uid), async (s) => {
+          if (!s.exists() && s.metadata.fromCache) return; // sin internet no se sabe si existe: no crear un perfil vacío encima del bueno (le pasaba al líder)
           if (!s.exists()) { await F.setDoc(F.doc(db, 'miembros', fu.uid), { nombre: 'Miembro', puntos: 0, frase: '', color: COLORES[0], creado: Date.now() }); return; }
           cb(miembroLimpio({ uid: fu.uid, ...s.data() }));
         });
