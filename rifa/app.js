@@ -216,30 +216,45 @@ function terminoTiempo() {
 }
 
 // ---------- Mesa con los papelitos ----------
+// Secciones de 10 papelitos, cada una con su letra y color: así se puede pedir «B7» desde lejos.
+const COLORES = [['#cf1f2e','#fff'],['#1f5fd0','#fff'],['#f5c400','#3a0a12'],['#1b7f38','#fff'],['#7431b8','#fff'],['#c94f00','#fff'],['#007c86','#fff'],['#cc2a75','#fff'],['#7a4a21','#fff'],['#4a5560','#fff']];
+const letra = (n) => (n < 26 ? '' : String.fromCharCode(64 + Math.floor(n / 26))) + String.fromCharCode(65 + (n % 26));
+const etiqueta = (i) => letra(Math.floor(i / 10)) + ((i % 10) + 1);
 function mesa() {
   sala.fase = 'mesa'; sala.inicio = Date.now(); sala.eligiendo = false;
-  const m = el('div', { id: 'mesa' }, rango(sala.d.total).map((i) => { const b = boton('', () => confirmar(i), 'doblado'); b.style.setProperty('--r', `${((i * 37) % 7 - 3) * 0.9}deg`); b.setAttribute('aria-label', `Papelito doblado ${i + 1}`); return b; }));
+  const papel = (i) => { const b = boton(etiqueta(i), () => confirmar(i)); b.style.setProperty('--r', `${((i * 37) % 7 - 3) * 0.5}deg`); b.setAttribute('aria-label', `Papelito ${etiqueta(i)}`); return b; };
+  const m = el('div', { id: 'mesa' }, rango(Math.ceil(sala.d.total / 10)).map((s) => {
+    const e = el('div', { className: 'seccion' }, rango(Math.min(10, sala.d.total - s * 10)).map((j) => papel(s * 10 + j))), [p, t] = COLORES[s % 10];
+    e.style.setProperty('--p', p); e.style.setProperty('--t', t); return e;
+  }));
   app.className = 'juego';
   app.replaceChildren(el('header', {}, el('h1', {}, `${sala.quiero.nombre}, elige un papelito`), el('p', { id: 'tiempo' }, `Te quedan ${TURNO} segundos`), el('p', { id: 'error', role: 'alert' })), m);
   marcar(); acomoda();
 }
-function marcar() { const m = document.getElementById('mesa'); if (m) sala.d.papeles.forEach((i) => { const b = m.children[i]; b.disabled = true; b.textContent = '✓'; b.setAttribute('aria-label', 'Papelito ya elegido'); }); }
-// Busca cuántas columnas hacen que todos los papelitos quepan en la pantalla.
+const papeles = () => document.querySelectorAll('#mesa button');
+function marcar() { const l = papeles(); if (l.length) sala.d.papeles.forEach((i) => { const b = l[i]; b.disabled = true; b.textContent = '✓'; b.setAttribute('aria-label', 'Papelito ya elegido'); }); }
 function acomoda() {
   const m = document.getElementById('mesa'); if (!m || !sala) return;
-  const n = sala.d.total, W = m.clientWidth - 24, H = m.clientHeight - 18; let c = 2, mejor = 0;
-  for (let k = 2; k <= Math.min(n, Math.floor((W + 6) / 44)); k++) { const w = (W + 6) / k - 6, h = (H + 6) / Math.ceil(n / k) - 6, v = Math.min(w, h * 1.15) * (h < 40 ? 0.5 : 1); if (v > mejor) { mejor = v; c = k; } }
-  m.style.gridTemplateColumns = `repeat(${c},minmax(0,1fr))`;
+  const n = sala.d.total;
+  // Prueba filas de 10 o de 5 y varias secciones por renglón, y se queda con los papelitos más grandes que quepan.
+  const W = m.clientWidth - 24, H = m.clientHeight - 18, secs = Math.ceil(n / 10), min = W > 600 ? 26 : 40; let mejor = -1, c = 5, k = 1, w = 0, h = 0;
+  for (const cc of [10, 5]) for (let kk = 1; kk <= Math.min(secs, 6); kk++) {
+    const ww = (W - (kk - 1) * 10) / (kk * cc) - 4, filas = Math.ceil(secs / kk), hh = (H - (filas - 1) * 10) / (filas * (10 / cc)) - 4;
+    if (ww < 34) continue;
+    const v = Math.min(ww, hh * 1.6) * (hh < min ? 0.3 : 1); if (v > mejor) { mejor = v; c = cc; k = kk; w = ww; h = hh; }
+  }
+  m.style.gridTemplateColumns = `repeat(${k},minmax(0,1fr))`; m.style.setProperty('--c', c); m.style.setProperty('--m', `${min}px`);
+  m.style.setProperty('--f', `${Math.max(14, Math.min(46, w * 0.38, Math.max(min, h) * 0.55))}px`);
 }
 addEventListener('resize', acomoda);
 // Pregunta antes de voltear, para que nadie pueda decir después que lo tocó por error.
 function confirmar(i) {
   if (sala.eligiendo || sala.d.papeles.includes(i) || document.getElementById('seguro')) return;
-  const cerrar = () => { document.getElementById('seguro')?.remove(); app.querySelectorAll('#mesa button')[i]?.focus(); };
+  const cerrar = () => { document.getElementById('seguro')?.remove(); papeles()[i]?.focus(); };
   const no = boton('Cancelar', cerrar), si = boton('Aceptar', () => { document.getElementById('seguro')?.remove(); elegir(i); }, 'oro');
   si.disabled = true; setTimeout(() => (si.disabled = false), 600); // un doble toque no debe aceptar solo
   app.append(el('div', { id: 'seguro', className: 'capa', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'st', onkeydown: (e) => { if (e.key === 'Escape') cerrar(); } },
-    el('div', { className: 'hoja' }, el('h2', { id: 'st' }, '¿Seguro que quieres este papelito?'), el('p', {}, `Vas a elegir como ${sala.quiero.nombre}. Si aceptas, ya no lo puedes cambiar.`),
+    el('div', { className: 'hoja' }, el('h2', { id: 'st' }, `¿Seguro que quieres el papelito ${etiqueta(i)}?`), el('p', {}, `Vas a elegir como ${sala.quiero.nombre}. Si aceptas, ya no lo puedes cambiar.`),
       si, no)));
   no.focus();
 }
@@ -349,7 +364,7 @@ function panel() {
     opcion('rojo', 'regalo', 'Nuevo intercambio de regalos', 'Con nombres y un código para entrar', nuevoIntercambio), opcion('azul', 'numero', 'Nueva revuelta de números', 'Papelitos con número y vacíos', nuevosNumeros),
     el('h2', { className: 'sub' }, 'Más opciones'),
     !principal && opcion('naranja', 'llave', 'Entrar a la rifa de otro líder', 'Con su código y contraseña', otraRifa), principal && opcion('tinta', 'corona', 'Líderes y código de líder', 'Invita o quita a quien te ayuda', (e) => hacer(e.target, lideres)),
-    decora(el('a', { href: 'un-telefono.html' }), 'turquesa', 'telefono', 'Rifa en un solo teléfono', 'Todos escogen en el mismo aparato'),
+    decora(el('a', { href: 'un-telefono.html' }), 'turquesa', 'telefono', 'Rifa en una sola pantalla', 'Para proyectarla o usar un solo celular'),
     opcion('claro', 'puerta', 'Ir a la entrada de miembros', 'Lo que ve la gente al entrar', salirPanel), principal && boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
   app.firstChild.classList.add('ancha');
   offLider = F.onSnapshot(principal ? F.collection(db, 'rifas') : F.query(F.collection(db, 'rifas'), F.where('socios', 'array-contains', yo())), (q) => {

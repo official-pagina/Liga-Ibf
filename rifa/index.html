@@ -11,6 +11,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:#fff;font:600 17px/1.4 Nunito,system-ui,sans-serif}
 #app{min-height:100%;display:grid;place-items:center;padding:20px 16px}
+body:has(.juego){background:#fffdf5;color:var(--tinta)}
 #app.juego{height:100%;display:flex;flex-direction:column;align-items:stretch;padding:0}
 h1,h2{font-family:Chango,Nunito,sans-serif;font-weight:400;line-height:1.1;margin:0 0 14px;text-wrap:balance;overflow-wrap:anywhere}
 h1{font-size:34px}h2{font-size:26px}h3{font-size:19px;margin:0 0 8px;overflow-wrap:anywhere}p{margin:0 0 14px;overflow-wrap:anywhere}
@@ -39,9 +40,10 @@ label{display:block;text-align:left;font-weight:800;margin-top:14px}
 .voltea{animation:voltea .5s ease-out}@keyframes voltea{from{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.voltea{animation:none}}
 header{padding:12px 16px}header h1{font-size:21px;margin:0}header p{margin:2px 0 0;font-size:15px}
-#mesa{flex:1;min-height:0;overflow-y:auto;display:grid;gap:6px;padding:4px 12px 14px;align-content:stretch}
-#mesa button{min-height:40px;margin:0;padding:0;border:0;border-radius:3px;font-size:22px;color:var(--rojo)}
-#mesa button:disabled{background:#f0b9b5;box-shadow:none;opacity:1;rotate:0deg}
+#mesa{flex:1;min-height:0;overflow-y:auto;display:grid;gap:10px;padding:4px 12px 14px;align-content:stretch}
+.seccion{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:4px}
+#mesa button{min-height:var(--m,40px);width:auto;margin:0;padding:0;border:0;border-radius:4px;color:var(--t);font:800 var(--f,20px)/1 Nunito,system-ui,sans-serif;background:linear-gradient(135deg,transparent 50%,#0000001f 50%),linear-gradient(90deg,transparent 49%,#ffffff59 49% 51%,transparent 51%),linear-gradient(transparent 49%,#ffffff59 49% 51%,transparent 51%),var(--p);box-shadow:0 3px 0 #0003;rotate:var(--r)}
+#mesa button:disabled{background:#e6ddc9;color:#3a0a12;box-shadow:none;opacity:1;rotate:0deg}
 .rifa{text-align:left}.sub{font:800 19px/1.2 Nunito,sans-serif;text-align:left;margin:26px 0 4px}
 .entrada{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:left;align-items:center}.entrada strong{font-size:19px;overflow-wrap:anywhere}.entrada span{grid-column:1;font-weight:600;font-size:15px}.entrada em{grid-area:1/2/3/3;font-style:normal;background:var(--gold);color:var(--tinta);border-radius:8px;padding:10px 14px}
 .cod{font:800 30px/1.2 Nunito,sans-serif;letter-spacing:4px;color:var(--rojo);margin:0 0 6px}

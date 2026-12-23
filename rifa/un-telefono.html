@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Rifa de papelitos</title>
-<meta name="claude:search" content="Rifa de papelitos para un intercambio de regalos, con dos modos: números o nombres. La pantalla se llena de papelitos blancos doblados y revueltos sobre fondo rojo; cada persona toca uno y se voltea. En números sale un número o una frase; en nombres sale a quién le va a dar regalo, sin que nadie se saque a sí mismo. Tómbola, sorteo, amigo secreto.">
+<meta name="claude:search" content="Rifa de papelitos para un intercambio de regalos, con dos modos: números o nombres. La pantalla se llena de papelitos doblados y revueltos en secciones de color con etiquetas como B7, buena para proyectar; cada persona toca uno y se voltea. En números sale un número o una frase; en nombres sale a quién le va a dar regalo, sin que nadie se saque a sí mismo. Tómbola, sorteo, amigo secreto.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -9,18 +9,18 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:#fff;font:600 17px/1.4 Nunito,system-ui,sans-serif;display:flex;flex-direction:column}
+body{margin:0;background:#fffdf5;color:#3a0a12;font:600 17px/1.4 Nunito,system-ui,sans-serif;display:flex;flex-direction:column}
 h1{overflow-wrap:anywhere}#opc{flex:none}header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px}
-h1{font:400 19px/1.1 Chango,Nunito,sans-serif;margin:0}header p{margin:2px 0 0;font-size:15px}
+h1{font:400 19px/1.1 Chango,Nunito,sans-serif;margin:0}#acc{display:flex;gap:10px;flex:none}header p{margin:2px 0 0;font-size:15px}
 h2{font:400 28px/1.1 Chango,Nunito,sans-serif;margin:0 0 14px;text-wrap:balance}p{margin:0 0 14px}
 button,input,textarea,select{font:800 17px/1.2 Nunito,system-ui,sans-serif;min-height:48px;border-radius:12px;border:2px solid;padding:8px 16px;color:inherit;background:none}
 button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-#mesa{flex:1;min-height:0;overflow-y:auto;display:grid;gap:6px;padding:4px 12px 14px;align-content:stretch}
-#mesa button{min-height:40px;padding:0;border:0;border-radius:3px;color:var(--rojo);font:400 var(--f,22px)/1 Chango,Nunito,sans-serif;
-background:linear-gradient(90deg,transparent 49%,#d3c4a2 49% 51%,transparent 51%),linear-gradient(transparent 49%,#d3c4a2 49% 51%,transparent 51%),linear-gradient(135deg,#fffdf5 50%,#efe4c9 50%);box-shadow:0 3px 0 #0004;rotate:var(--r)}
-#mesa button.ya{background:var(--gold);color:#3a0a12;box-shadow:none;opacity:1;rotate:0deg}
-#mesa button.nada{background:#f0b9b5;color:#7a1020}
+#mesa{flex:1;min-height:0;overflow-y:auto;display:grid;gap:10px;padding:4px 12px 14px;align-content:stretch}
+.seccion{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:4px}
+#mesa button{min-height:var(--m,40px);width:auto;margin:0;padding:0;border:0;border-radius:4px;color:var(--t);font:800 var(--f,20px)/1 Nunito,system-ui,sans-serif;background:linear-gradient(135deg,transparent 50%,#0000001f 50%),linear-gradient(90deg,transparent 49%,#ffffff59 49% 51%,transparent 51%),linear-gradient(transparent 49%,#ffffff59 49% 51%,transparent 51%),var(--p);box-shadow:0 3px 0 #0003;rotate:var(--r)}
+#mesa button:disabled{background:#e6ddc9;color:#3a0a12;box-shadow:none;opacity:1;rotate:0deg}
+#mesa button.ya{background:#fff;box-shadow:inset 0 0 0 3px #3a0a12}
 .capa{position:fixed;inset:0;z-index:2;display:grid;place-items:center;padding:16px;background:#2a0208d9;overflow-y:auto}
 .hoja{width:min(100%,400px);background:var(--papel);color:#3a0a12;border-radius:10px;padding:24px;text-align:center}
 .hoja button,.hoja input,.hoja textarea,.hoja select{width:100%;margin-top:10px}
@@ -36,7 +36,7 @@ textarea{display:block;resize:vertical;line-height:1.4}
 #ver .hoja{animation:voltea .5s ease-out}@keyframes voltea{from{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){#ver .hoja{animation:none}}
 </style></head><body>
-<header><div><h1 id="turno">Elige un papelito</h1><p id="quedan" aria-live="polite"></p></div><button id="opc">Opciones</button></header>
+<header><div><h1 id="turno">Elige un papelito</h1><p id="quedan" aria-live="polite"></p></div><div id="acc"><button id="llena" hidden>Pantalla completa</button><button id="opc">Opciones</button></div></header>
 <main id="mesa"></main>
 
 <div class="capa" id="seguro" role="dialog" aria-modal="true" aria-labelledby="st" hidden><div class="hoja"><h2 id="st">¿Seguro que quieres este papelito?</h2><p id="sp"></p><button class="oro" id="acepta">Aceptar</button><button id="cancela">Cancelar</button></div></div>
@@ -73,18 +73,30 @@ const okN=d=>{if(!d||![d.nombres,d.toca,d.abiertos].every(Array.isArray))return 
 // Reparte a quién le regala cada quien; se repite el sorteo hasta que nadie se tenga a sí mismo.
 function reparte(dan,reciben){let v;do v=revuelve([...reciben]);while(v.some((x,k)=>x===dan[k]));return v}
 const total=()=>modo==='num'?s.nums.length:s.nombres.length;
+// Secciones de 10 papelitos, cada una con su letra y color: así se puede pedir «B7» desde lejos.
+const COLORES = [['#cf1f2e','#fff'],['#1f5fd0','#fff'],['#f5c400','#3a0a12'],['#1b7f38','#fff'],['#7431b8','#fff'],['#c94f00','#fff'],['#007c86','#fff'],['#cc2a75','#fff'],['#7a4a21','#fff'],['#4a5560','#fff']];
+const letra = (n) => (n < 26 ? '' : String.fromCharCode(64 + Math.floor(n / 26))) + String.fromCharCode(65 + (n % 26));
+const etiqueta = (i) => letra(Math.floor(i / 10)) + ((i % 10) + 1);
+const papeles=()=>mesa.querySelectorAll('button');
 function acomoda(){
- if(!s)return;const m=total(),W=mesa.clientWidth-24,H=mesa.clientHeight-18;let c=2,mejor=0,lado=44;
- for(let k=2;k<=Math.min(m,Math.floor((W+6)/44));k++){const w=(W+6)/k-6,h=(H+6)/Math.ceil(m/k)-6,v=Math.min(w,h*1.15)*(h<40?.5:1);if(v>mejor){mejor=v;c=k;lado=Math.min(w,Math.max(40,h)*1.15)}}
- mesa.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;mesa.style.setProperty('--f',Math.max(16,Math.min(44,lado*.38))+'px');
+  if(!s)return;const m=mesa,n=total();
+  // Prueba filas de 10 o de 5 y varias secciones por renglón, y se queda con los papelitos más grandes que quepan.
+  const W = m.clientWidth - 24, H = m.clientHeight - 18, secs = Math.ceil(n / 10), min = W > 600 ? 26 : 40; let mejor = -1, c = 5, k = 1, w = 0, h = 0;
+  for (const cc of [10, 5]) for (let kk = 1; kk <= Math.min(secs, 6); kk++) {
+    const ww = (W - (kk - 1) * 10) / (kk * cc) - 4, filas = Math.ceil(secs / kk), hh = (H - (filas - 1) * 10) / (filas * (10 / cc)) - 4;
+    if (ww < 34) continue;
+    const v = Math.min(ww, hh * 1.6) * (hh < min ? 0.3 : 1); if (v > mejor) { mejor = v; c = cc; k = kk; w = ww; h = hh; }
+  }
+  m.style.gridTemplateColumns = `repeat(${k},minmax(0,1fr))`; m.style.setProperty('--c', c); m.style.setProperty('--m', `${min}px`);
+  m.style.setProperty('--f', `${Math.max(14, Math.min(46, w * 0.38, Math.max(min, h) * 0.55))}px`);
 }
 function texto(){$('turno').textContent=modo==='nom'&&turno!==null?`${s.nombres[turno]}, elige un papelito`:modo==='nom'&&s.abiertos.length===total()?'¡Ya eligieron todos!':'Elige un papelito';
  if(modo==='nom'){const q=total()-s.abiertos.length;$('quedan').textContent=q?`Faltan ${q} de ${total()} personas`:`${total()} personas tienen a quién regalarle`;return}
  const q=s.nums.length-s.abiertos.length,c=s.nums.filter((n,i)=>n&&!s.abiertos.includes(i)).length;$('quedan').textContent=q?`Quedan ${q}, ${c} con número`:'Ya salieron todos'}
-function marca(i){const b=mesa.children[i];
- if(modo==='nom'){const y=s.abiertos.some(a=>a[0]===i);b.className=y?'ya nada':'';b.disabled=y;b.textContent=y?'✓':'';b.setAttribute('aria-label',y?'Papelito ya elegido':`Papelito doblado ${i+1}`);return}
- const y=s.abiertos.includes(i);b.className=!y?'':s.nums[i]?'ya':'ya nada';b.disabled=y;b.textContent=y?s.nums[i]||'♥':'';b.setAttribute('aria-label',y?(s.nums[i]?`Salió el ${s.nums[i]}`:'Salió sin número'):`Papelito doblado ${i+1}`)}
-function pinta(){const l=s?Array.from({length:total()},(_,i)=>i):[];mesa.innerHTML=l.map(i=>`<button style="--r:${(i*37%7-3)*.9}deg"></button>`).join('');l.forEach(marca);if(s){texto();acomoda()}else{$('turno').textContent='Elige un papelito';$('quedan').textContent=''}}
+function marca(i){const b=papeles()[i];
+ if(modo==='nom'){const y=s.abiertos.some(a=>a[0]===i);b.disabled=y;b.textContent=y?'✓':etiqueta(i);b.setAttribute('aria-label',y?'Papelito ya elegido':`Papelito ${etiqueta(i)}`);return}
+ const y=s.abiertos.includes(i);b.className=y&&s.nums[i]?'ya':'';b.disabled=y;b.textContent=y?s.nums[i]||'♥':etiqueta(i);b.setAttribute('aria-label',y?(s.nums[i]?`Salió el ${s.nums[i]}`:'Salió sin número'):`Papelito ${etiqueta(i)}`)}
+function pinta(){const l=s?Array.from({length:total()},(_,i)=>i):[];mesa.innerHTML=Array.from({length:Math.ceil(l.length/10)},(_,k)=>`<div class="seccion" style="--p:${COLORES[k%10][0]};--t:${COLORES[k%10][1]}">${l.slice(k*10,k*10+10).map(i=>`<button style="--r:${(i*37%7-3)*.5}deg"></button>`).join('')}</div>`).join('');l.forEach(marca);if(s){texto();acomoda()}else{$('turno').textContent='Elige un papelito';$('quedan').textContent=''}}
 function guarda(){J[modo]=s;try{localStorage.setItem(modo==='num'?K:K+'-nombres',JSON.stringify(s));localStorage.setItem(K+'-modo',modo)}catch{}}
 function cambia(m){modo=m;s=J[m];turno=null;try{localStorage.setItem(K+'-modo',m)}catch{}pinta()}
 function sigue(){if(modo!=='nom'||!s||turno!==null||s.abiertos.length===total())return;
@@ -98,8 +110,8 @@ function menu(){turno=null;$('quien').hidden=true;if(s)texto();$('elige').hidden
  $('olvido').hidden=!N||!a;if(N&&a)$('quienO').replaceChildren(...s.abiertos.map(x=>new Option(s.nombres[x[1]],x[1])));
  $('cerrar').hidden=!s;$('regresar').hidden=!a;$('tit').textContent='Preparar la rifa';$('menu').hidden=false}
 function pide(d){if(!s?.abiertos.length)return nueva(d);pend=d;$('elige').hidden=true;$('conf').hidden=false;$('tit').textContent='¿Empezar de nuevo?';$('preg').textContent=`Se borran los ${s.abiertos.length} papelitos que ya se abrieron. `+(d.nombres?`Se revuelven otra vez los ${d.nombres.length} nombres.`:`La nueva rifa tendrá ${d.p} papelitos, ${d.m} con número.`)}
-mesa.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!$('ver').hidden)return;if(modo==='nom'&&turno===null)return sigue();elegido=[...mesa.children].indexOf(b);
- $('sp').textContent=(modo==='nom'?`Vas a elegir como ${s.nombres[turno]}. `:'')+'Si aceptas, ya no lo puedes cambiar.';$('seguro').hidden=false;$('acepta').disabled=true;setTimeout(()=>{$('acepta').disabled=false},600);$('cancela').focus({preventScroll:true})};
+mesa.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!$('ver').hidden)return;if(modo==='nom'&&turno===null)return sigue();elegido=[...papeles()].indexOf(b);
+ $('st').textContent=`¿Seguro que quieres el papelito ${etiqueta(elegido)}?`;$('sp').textContent=(modo==='nom'?`Vas a elegir como ${s.nombres[turno]}. `:'')+'Si aceptas, ya no lo puedes cambiar.';$('seguro').hidden=false;$('acepta').disabled=true;setTimeout(()=>{$('acepta').disabled=false},600);$('cancela').focus({preventScroll:true})};
 $('cancela').onclick=()=>{$('seguro').hidden=true};
 $('acepta').onclick=()=>{$('seguro').hidden=true;const i=elegido;
  if(modo==='nom'){if(turno===null)return sigue();const q=turno;s.abiertos.push([i,q]);turno=null;guarda();marca(i);texto();return muestra(`${s.nombres[q]}, le vas a dar regalo a`,0,s.nombres[s.toca[q]])}
@@ -125,6 +137,7 @@ const lee=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
 function start(d){d=d||{};const a=lee(K),b=lee(K+'-nombres');let m=d.modo;try{m=localStorage.getItem(K+'-modo')||m}catch{}
  const copia=x=>JSON.parse(JSON.stringify(x));J={num:ok(a)?a:ok(d.num)?copia(d.num):null,nom:okN(b)?b:okN(d.nom)?copia(d.nom):null};cambia(m==='nom'?'nom':'num');
  if(!s||d.campos){menu();if(d.campos)campos.forEach(c=>{if(typeof d.campos[c]==='string')$(c).value=d.campos[c]})}else sigue()}
+if(document.fullscreenEnabled&&matchMedia('(min-width:700px)').matches){$('llena').hidden=false;$('llena').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});document.addEventListener('fullscreenchange',()=>{$('llena').textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'})}
 const ro=new ResizeObserver(acomoda);ro.observe(mesa);
 const h=window.claude?.hot;h?.snapshot?.(()=>({modo,...J,campos:$('menu').hidden?null:Object.fromEntries(campos.map(c=>[c,$(c).value]))}));h?.ready?h.ready(start):start();
 }</script></body></html>
