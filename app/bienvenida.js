@@ -3,6 +3,7 @@ import { img, esc, $, toast } from './utiles.js';
 import { S, D } from './estado.js';
 import { marcarRojo, advertenciaRoja } from './perfil.js';
 import { MSG } from './login.js';
+import { vRecuperar } from './recuperar.js';
 import { prohibido, validarUsuario, validarNombre, limpiarUsuario } from '../filtro.js';
 // ---------- Bienvenida: elegir @usuario y nombre visible (Obed 2026-12-16) ----------
 export let colorReg = COLORES[0];
@@ -13,6 +14,7 @@ export function vBienvenida() {
   const u = S.yo, quitado = u.nombreQuitado;
   return `${D.demo ? '<div class="demo">Vista previa: así lo ve alguien nuevo <button id="probfin">Volver a mi cuenta</button></div>' : ''}<div class="login bienv">${img(LIGAS[0])}<h1>${quitado ? 'Elige otro nombre' : '¡Bienvenido a Liga IBF!'}</h1>
   ${quitado ? '<p class="bv-quitado">Un líder quitó tu nombre anterior. Elige otro, por favor.</p>' : '<p>Paso 2 de 2: arma tu perfil.</p>'}
+  ${quitado ? '' : vRecuperar()}
   <form id="fbienv">
     <div class="bv-paso"><span class="bv-n">1</span><div><b>Tu nombre único</b><small>Es solo tuyo: nadie más puede tenerlo. Con él tus amigos te encuentran a ti y a nadie más. Sin emojis, acentos ni espacios.</small></div></div>
     <div class="bv-arroba"><span>@</span><input id="lu" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ej. dani.perez"></div><small class="verr" id="luerr"></small>
