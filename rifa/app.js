@@ -174,7 +174,7 @@ async function puerta() {
   if (sala.d.borrador) return previa();
   const esta = sala, q = await conTiempo(F.getDocs(F.query(F.collection(db, 'rifas', esta.id, 'tomas'), F.where('uid', '==', yo()))));
   if (sala !== esta) return;
-  sala.fase = 'puerta';
+  sala.fase = 'puerta'; sala.lleno = lleno();
   const mias = q.docs.map((x) => ({ k: x.id, ...x.data() })), puede = !lleno() && (esNombres() || !mias.length);
   hoja(el('h1', {}, titulo(sala.d)),
     mias.map((m) => opcion('morado', 'ojo', `Ver el papelito de ${m.nombre}`, esNombres() ? 'A quién le va a dar regalo' : 'Qué le salió', (e) => hacer(e.target, () => abrir(m.k, m.nombre)))),
@@ -236,6 +236,8 @@ function pintaEspera() {
 }
 function alCambiar() {
   if (sala.fase === 'previa') return sala.d.borrador ? previa() : puerta().catch((e) => di(textoError(e)));
+  // Se abrió o se acabó el lugar (alguien nuevo, «Liberar»): cambian los botones de esta pantalla.
+  if (sala.fase === 'puerta' && 'lleno' in sala && sala.lleno !== lleno()) { sala.lleno = lleno(); puerta().catch((e) => di(textoError(e))); }
   if (sala.fase === 'nombre' && esNombres()) listaNombres();
   if (sala.fase === 'espera') pintaEspera();
   if (sala.fase === 'mesa') marcar();
@@ -498,6 +500,38 @@ const comenzar = (id) => conTiempo(F.runTransaction(db, async (t) => {
   reparte(rango(n), rango(n)).forEach((v, i) => t.set(ref(id, 'secretos', String(i)), { v }));
   return '';
 }));
+// Agrega personas a un intercambio que ya empezó. Lo elegido no cambia: solo se vuelven a revolver los papelitos
+// que siguen doblados junto con los nuevos. Si ya eligieron todos no se puede, porque nadie le regalaría al nuevo.
+const agregaTarde = (id, texto) => conTiempo(F.runTransaction(db, async (t) => {
+  const d = (await t.get(ref(id))).data(); if (!d) return 'Esta rifa ya no existe.';
+  const { l, mal } = sacaNombres(texto, d.nombres); if (mal || !l.length) return mal || 'Escribe el nombre.';
+  const faltan = rango(d.total).filter((i) => !d.hechos.includes(i));
+  if (!faltan.length) return 'Ya eligieron todos. Primero toca «Liberar» junto a una persona.';
+  const v = (await Promise.all(faltan.map((i) => t.get(ref(id, 'secretos', String(i)))))).map((x) => x.data()?.v);
+  if (v.includes(undefined)) return 'A esta rifa le faltan papelitos. Bórrala y crea otra.';
+  const nuevos = l.map((_, i) => d.total + i), dan = [...faltan, ...nuevos], toca = reparte(dan, [...v, ...nuevos]);
+  t.update(ref(id), { nombres: [...d.nombres, ...l], total: d.total + l.length });
+  dan.forEach((i, j) => t.set(ref(id, 'secretos', String(i)), { v: toca[j] }));
+  return '';
+}));
+function emergencia(id) {
+  const e = el('div'); let abierto = false, todos = false;
+  const pinta = () => {
+    if (!abierto || todos) {
+      const b = opcion('oro', 'persona', 'Agregar a alguien más', todos ? 'Ya eligieron todos. Primero toca «Liberar» junto a una persona' : 'Entra en los papelitos que faltan', () => { abierto = true; pinta(); e.querySelector('input').focus(); });
+      b.disabled = todos; return e.replaceChildren(b);
+    }
+    e.replaceChildren(el('form', { className: 'pregunta', onsubmit: (x) => { x.preventDefault(); hacer(x.submitter, async () => {
+      const mal = await agregaTarde(id, valor('tarde')); if (mal) return di(mal);
+      abierto = false; pinta();
+    }); } }, el('p', {}, 'Lo que ya se eligió no cambia. Se revuelven otra vez solo los papelitos que faltan.'),
+    campo('Nombre nuevo', { id: 'tarde', autocomplete: 'off', autocapitalize: 'words' }),
+    el('div', { className: 'dos' }, el('button', { className: 'verde' }, 'Agregar'), boton('Cancelar', () => { abierto = false; pinta(); }))));
+  };
+  pinta();
+  // Solo se redibuja cuando cambia si queda alguien por elegir, para no borrar el nombre a medio escribir.
+  return { e, pinta(r) { const t = r.hechos.length >= r.total; if (t !== todos) { todos = t; pinta(); } } };
+}
 // Las dos partes propias de un intercambio en preparación: el botón «Comenzar» y la lista que se puede editar.
 function preparacion(id) {
   const inicia = el('div'), lista = el('div'), caja = el('textarea', { id: 'masnombres', rows: 4, autocapitalize: 'words' });
@@ -507,7 +541,7 @@ function preparacion(id) {
     b.disabled = nombres.length < 3;
     if (!pregunta || b.disabled) return inicia.replaceChildren(b);
     const si = boton('Sí, comenzar', () => hacer(si, async () => di(await comenzar(id))), 'verde');
-    inicia.replaceChildren(el('div', { className: 'pregunta', role: 'alert' }, el('p', {}, el('strong', {}, `¿Comenzar con ${cuantos(nombres.length)}? `), 'Después ya no se pueden agregar, cambiar ni quitar.'), el('div', { className: 'dos' }, si, boton('Todavía no', () => { pregunta = false; pintaInicia(); }))));
+    inicia.replaceChildren(el('div', { className: 'pregunta', role: 'alert' }, el('p', {}, el('strong', {}, `¿Comenzar con ${cuantos(nombres.length)}? `), 'Después ya no se pueden cambiar ni quitar. Solo podrás agregar a alguien mientras falten papelitos por elegir.'), el('div', { className: 'dos' }, si, boton('Todavía no', () => { pregunta = false; pintaInicia(); }))));
   };
   const fila = (n) => {
     const f = el('div', { className: 'fila' });
@@ -537,7 +571,7 @@ function preparacion(id) {
   } };
 }
 function tarjeta(r0) {
-  const nom = r0.tipo === 'nombres', prep = r0.borrador && preparacion(r0.id), h = el('h2'), av = el('p'), lista = el('div'), pie = el('div'), e = el('div', { className: 'rifa' });
+  const nom = r0.tipo === 'nombres', prep = r0.borrador && preparacion(r0.id), mas = nom && !prep && emergencia(r0.id), h = el('h2'), av = el('p'), lista = el('div'), pie = el('div'), e = el('div', { className: 'rifa' });
   let todos = false, vez = 0;
   e.dataset.id = r0.id; e.datos = r0;
   const copiador = (texto, dato) => { const b = boton(texto, async () => { try { await navigator.clipboard.writeText(dato()); b.textContent = 'Copiado'; setTimeout(() => (b.textContent = texto), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } }, 'claro'); return b; };
@@ -547,7 +581,7 @@ function tarjeta(r0) {
   if (ver) pintaVer();
   e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av, prep ? prep.inicia : '',
     grupo('pino', 'mensaje', 'Invitar', nom ? 'Mandar el código por WhatsApp o copiarlo' : 'Mandar el enlace por WhatsApp o copiarlo', wa, el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos)))),
-    prep ? grupo('rojo', 'persona', 'Nombres', 'Agregar, cambiar o quitar', ...prep.dentro) : grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lista),
+    prep ? grupo('rojo', 'persona', 'Nombres', 'Agregar, cambiar o quitar', ...prep.dentro) : grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lista, mas ? mas.e : ''),
     grupo('oro', 'lapiz', 'Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)),
     (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie));
   const normal = () => pie.replaceChildren(opcion('alerta', 'alerta', 'Borrar esta rifa', 'La elimina para siempre', () => {
@@ -569,7 +603,7 @@ function tarjeta(r0) {
         !solo && !ya && el('b', {}, 'Falta'), nom && ya && !todos && boton('Mostrar', (x) => hacer(x.target, () => mostrar(r, k)), 'morado'), ya && boton('Liberar', (x) => { if (x.target.textContent === 'Liberar') { x.target.textContent = '¿Seguro?'; setTimeout(() => (x.target.textContent = 'Liberar'), 4000); } else hacer(x.target, () => liberar(r.id, k)); }, 'naranja'))));
     } catch (x) { di(textoError(x)); }
   }
-  e.pinta = () => { const r = e.datos, a = avance(r); h.textContent = titulo(r); av.textContent = a[0].toUpperCase() + a.slice(1); wa.href = `https://wa.me/?text=${encodeURIComponent(mensaje(r))}`; prep ? prep.pinta(r.nombres) : pintaLista(); };
+  e.pinta = () => { const r = e.datos, a = avance(r); h.textContent = titulo(r); av.textContent = a[0].toUpperCase() + a.slice(1); wa.href = `https://wa.me/?text=${encodeURIComponent(mensaje(r))}`; mas && mas.pinta(r); prep ? prep.pinta(r.nombres) : pintaLista(); };
   e.pinta();
   return e;
 }
@@ -615,7 +649,7 @@ function nuevoIntercambio() {
     });
   } }, campoTitulo(), campo('Nombres, uno en cada renglón', { id: 'nombres', rows: 9, autocapitalize: 'words' }), campoClave(), aviso(),
   el('button', { className: 'oro', value: 'guardar' }, 'Guardar la lista y empezar después'), el('p', { className: 'nota' }, 'Podrás agregar más nombres hasta el día del intercambio.'),
-  el('button', { className: 'verde', value: 'ya' }, 'Revolver y empezar ya'), el('p', { className: 'nota' }, 'La lista queda fija y todos pueden elegir desde ahora.')), boton('Regresar', panel, 'liga'));
+  el('button', { className: 'verde', value: 'ya' }, 'Revolver y empezar ya'), el('p', { className: 'nota' }, 'Todos pueden elegir su papelito desde ahora.')), boton('Regresar', panel, 'liga'));
 }
 async function nuevosNumeros() {
   offLider?.();

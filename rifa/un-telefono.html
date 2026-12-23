@@ -30,6 +30,8 @@ label{display:block;text-align:left;font-weight:800;margin-top:14px}.hoja label 
 textarea{display:block;resize:vertical;line-height:1.4}
 #modos{display:grid;grid-template-columns:1fr 1fr;gap:10px}#modos button{color:var(--rojo)}#modos [aria-pressed=true]{background:var(--rojo);border-color:var(--rojo);color:#fff}
 #lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}#lista button{margin:0;color:var(--rojo);overflow-wrap:anywhere}
+.verde{background:#12763f;border-color:#12763f;color:#fff}.tarde{margin:16px 0 0;padding:14px;border:3px solid #12763f;border-radius:12px;background:#e3f4e6}.tarde label{margin-top:0}.tarde p{margin:8px 0 0;font-size:15px}
+#bien{margin:12px 0 0;color:#12763f;font-weight:800}#bien:empty{display:none}
 #error{margin:12px 0 0;color:var(--rojo);font-weight:800}
 #frase{font:400 clamp(34px,10vw,46px)/1.15 Chango,Nunito,sans-serif;color:var(--rojo);margin:26px 0;overflow-wrap:anywhere}
 #num{font:400 clamp(120px,42vw,190px)/1.15 Chango,Nunito,sans-serif;color:var(--rojo);margin:0}
@@ -61,6 +63,8 @@ textarea{display:block;resize:vertical;line-height:1.4}
 <div class="capa" id="menu" role="dialog" aria-modal="true" aria-labelledby="tit" hidden><div class="hoja">
 <h2 id="tit">Preparar la rifa</h2>
 <div id="elige"><div id="modos" role="group" aria-label="Tipo de rifa"><button data-m="num">Números</button><button data-m="nom">Nombres</button></div>
+<form id="tarde" class="tarde" novalidate hidden><label>Agregar a alguien más<input id="nuevoN" maxlength="200" autocomplete="off" autocapitalize="words" placeholder="Escribe el nombre"></label><p>Lo que ya se eligió no cambia. Solo se revuelven los papelitos que faltan.</p><button class="verde">Agregar sin empezar de nuevo</button></form>
+<p id="lleno" class="tarde" hidden>Ya eligieron todos. Para agregar a alguien, primero toca «Volver a doblar el último».</p>
 <form id="datos" novalidate>
 <div id="fnum">
 <label>¿Cuántas personas hay?<input id="personas" inputmode="numeric" maxlength="3" value="100"></label>
@@ -68,7 +72,7 @@ textarea{display:block;resize:vertical;line-height:1.4}
 <div class="tres"><button type="button" data-n="40">40</button><button type="button" data-n="50">50</button><button type="button" data-n="60">60</button></div>
 <label>Frase para los papelitos sin número<input id="texto" maxlength="60" value="¡Lo siento!"></label></div>
 <div id="fnom" hidden><label>Nombres, uno en cada renglón<textarea id="nombres" rows="7" autocapitalize="words" placeholder="Escribe aquí los nombres"></textarea></label></div>
-<p id="error" role="alert"></p><button class="oro">Revolver papelitos</button></form>
+<p id="error" role="alert"></p><p id="bien" role="status"></p><button class="oro">Revolver papelitos</button><button type="button" id="despues">Guardar la lista y empezar después</button></form>
 <button id="regresar">Volver a doblar el último</button><div id="olvido" hidden><label>¿Alguien olvidó a quién le tocó?<select id="quienO"></select></label><button id="verO">Mostrar su papelito</button></div>
 <button id="cerrar">Seguir con la rifa</button></div>
 <div id="conf" hidden><p id="preg"></p><button class="oro" id="no">No, seguir con esta rifa</button><button id="si">Sí, revolver y empezar</button></div>
@@ -134,13 +138,27 @@ function fiesta() {
   document.body.append(f); setTimeout(() => f.remove(), 4800);
 }
 function muestra(titulo,num,frase){$('viva').hidden=!num;if(num)fiesta();$('toco').textContent=titulo;$('num').textContent=num||'';$('num').hidden=!num;$('frase').textContent=frase;$('frase').hidden=!!num;$('campoN').hidden=!num;$('duenoN').value=num?nombreDe(num):'';$('ver').hidden=false;$(num&&matchMedia('(hover:hover) and (pointer:fine)').matches?'duenoN':'listo').focus({preventScroll:true})}
-function nueva({p,m,f,nombres}){turno=null;s=nombres?{nombres,toca:reparte(nombres.map((_,i)=>i),nombres.map((_,i)=>i)),abiertos:[]}:{nums:revuelve(Array.from({length:p},(_,i)=>i<m?i+1:0)),abiertos:[],frase:f};guarda();pinta();$('menu').hidden=true;sigue()}
-function menu(){turno=null;$('quien').hidden=true;if(s)texto();$('elige').hidden=false;$('conf').hidden=true;$('error').textContent='';
+function nueva({p,m,f,nombres}){if(nombres)try{localStorage.removeItem(L)}catch{}turno=null;s=nombres?{nombres,toca:reparte(nombres.map((_,i)=>i),nombres.map((_,i)=>i)),abiertos:[]}:{nums:revuelve(Array.from({length:p},(_,i)=>i<m?i+1:0)),abiertos:[],frase:f};guarda();pinta();$('menu').hidden=true;sigue()}
+function menu(){turno=null;$('quien').hidden=true;if(s)texto();$('elige').hidden=false;$('conf').hidden=true;$('error').textContent=$('bien').textContent='';
  const N=modo==='nom',a=s?s.abiertos.length:0;$('fnum').hidden=N;$('fnom').hidden=!N;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===modo));
  if(s&&!N){$('personas').value=s.nums.length;$('numeros').value=s.nums.filter(n=>n).length;$('texto').value=s.frase}
- if(s&&N)$('nombres').value=s.nombres.join('\n');
+ if(N)$('nombres').value=lee(L)??(s?s.nombres.join('\n'):$('nombres').value);
+ $('despues').hidden=!N;$('tarde').hidden=!N||!s||a===total();$('lleno').hidden=!N||!s||a<total();$('nuevoN').value='';
  $('olvido').hidden=!N||!a;if(N&&a)$('quienO').replaceChildren(...s.abiertos.map(x=>new Option(s.nombres[x[1]],x[1])));
  $('cerrar').hidden=!s;$('regresar').hidden=!a;$('tit').textContent='Preparar la rifa';$('menu').hidden=false}
+// Separa los nombres escritos y avisa si alguno está mal. "ya" son los que estaban en la lista.
+function saca(texto,ya=[]){const k=x=>x.toLocaleLowerCase('es'),l=texto.split(/[\n,;]+/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean),v=new Set(ya.map(k)),rep=l.find(x=>v.has(k(x))||!v.add(k(x)));
+ return{l,mal:ya.length+l.length>100?'Caben hasta 100 nombres.':rep?`«${rep}» está repetido. Agrégale un apellido para distinguirlos.`:''}}
+// La lista que se está preparando se guarda sola en este teléfono hasta que se revuelve.
+const L=K+'-lista',guardaLista=()=>{try{localStorage.setItem(L,JSON.stringify($('nombres').value));return true}catch{return false}};
+$('nombres').oninput=()=>{$('bien').textContent='';guardaLista()};
+$('despues').onclick=()=>{const{l,mal}=saca($('nombres').value);$('bien').textContent='';$('error').textContent=mal||(l.length?'':'Escribe al menos un nombre.');if($('error').textContent)return;
+ if(!guardaLista())return void($('error').textContent='Este teléfono no deja guardar la lista.');
+ $('bien').textContent=`Lista guardada en este teléfono: ${l.length} ${l.length===1?'nombre':'nombres'}. Cuando vuelvas, agrega los que falten y toca «Revolver papelitos».`};
+// Agrega personas a una rifa de nombres ya comenzada: solo se revuelven los papelitos que siguen doblados.
+$('tarde').onsubmit=e=>{e.preventDefault();const{l,mal}=saca($('nuevoN').value,s.nombres);$('bien').textContent='';$('error').textContent=mal||(l.length?'':'Escribe el nombre.');if($('error').textContent)return $('error').scrollIntoView({block:'center'});
+ const n=s.nombres.length,ya=new Set(s.abiertos.map(a=>a[1])),faltan=s.nombres.map((_,i)=>i).filter(i=>!ya.has(i)),nuevos=l.map((_,i)=>n+i),dan=[...faltan,...nuevos],v=reparte(dan,[...faltan.map(i=>s.toca[i]),...nuevos]);
+ s.nombres.push(...l);dan.forEach((i,k)=>s.toca[i]=v[k]);guarda();pinta();$('menu').hidden=true;sigue()};
 function pide(d){if(!s?.abiertos.length)return nueva(d);pend=d;$('elige').hidden=true;$('conf').hidden=false;$('tit').textContent='¿Empezar de nuevo?';$('preg').textContent=`Se borran los ${s.abiertos.length} papelitos que ya se abrieron. `+(d.nombres?`Se revuelven otra vez los ${d.nombres.length} nombres.`:`La nueva rifa tendrá ${d.p} papelitos, ${d.m} con número.`)}
 mesa.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!$('ver').hidden)return;if(modo==='nom'&&turno===null)return sigue();elegido=[...papeles()].indexOf(b);
  $('st').textContent=`¿Seguro que quieres el papelito ${etiqueta(elegido)}?`;$('sp').textContent=(modo==='nom'?`Vas a elegir como ${s.nombres[turno]}. `:'')+'Si aceptas, ya no lo puedes cambiar.';$('seguro').hidden=false;$('acepta').disabled=true;setTimeout(()=>{$('acepta').disabled=false},600);$('cancela').focus({preventScroll:true})};
@@ -157,8 +175,8 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{cambia(b.dataset
 $('verO').onclick=()=>{const q=+$('quienO').value;$('menu').hidden=true;muestra(`${s.nombres[q]}, le vas a dar regalo a`,0,s.nombres[s.toca[q]])};
 document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{$('numeros').value=b.dataset.n});
 $('datos').onsubmit=e=>{e.preventDefault();
- if(modo==='nom'){const l=$('nombres').value.split(/[\n,;]+/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean),v=new Set(),rep=l.find(x=>{const k=x.toLocaleLowerCase('es');return v.has(k)||!v.add(k)});
-  $('error').textContent=l.length<3?'Escribe al menos 3 nombres.':l.length>100?'Caben hasta 100 nombres.':rep?`«${rep}» está repetido. Agrégale un apellido para distinguirlos.`:'';
+ $('bien').textContent='';
+ if(modo==='nom'){const{l,mal}=saca($('nombres').value);$('error').textContent=mal||(l.length<3?'Escribe al menos 3 nombres.':'');
   if(!$('error').textContent)pide({nombres:l});return}
  const p=Number($('personas').value),m=Number($('numeros').value),f=$('texto').value.trim()||'¡Lo siento!';
  $('error').textContent=!Number.isInteger(p)||p<2||p>300?'Escribe entre 2 y 300 personas.':!Number.isInteger(m)||m<1?'Escribe cuántos números se reparten.':m>p?'No puede haber más números que personas.':'';
