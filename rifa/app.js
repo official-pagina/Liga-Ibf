@@ -511,7 +511,7 @@ async function nuevosNumeros() {
   offLider?.();
   hoja(el('h2', {}, 'Nueva revuelta'), el('form', { onsubmit: (e) => {
     e.preventDefault();
-    const p = Number(valor('personas')), m = Number(valor('numeros')), frase = valor('texto') || '¡Dios te bendiga!';
+    const p = Number(valor('personas')), m = Number(valor('numeros')), frase = valor('texto') || '¡Lo siento!';
     if (!Number.isInteger(p) || p < 2 || p > 300) return di('Escribe entre 2 y 300 personas.');
     if (!Number.isInteger(m) || m < 1) return di('Escribe cuántos números se reparten.');
     if (m > p) return di('No puede haber más números que personas.');
@@ -522,7 +522,7 @@ async function nuevosNumeros() {
       await crear(id, { titulo: valor('titulo'), tipo: 'numeros', nombres: [], total: p, frase }, revuelve(rango(p).map((i) => (i < m ? i + 1 : 0)))); verRifa(await leeRifa(id));
     });
   } }, campoTitulo(), campo('¿Cuántas personas hay?', { id: 'personas', inputMode: 'numeric', maxLength: 3, value: '100' }), campo('¿Cuántos números se reparten?', { id: 'numeros', inputMode: 'numeric', maxLength: 3, value: '40' }),
-  campo('Frase para los papelitos sin número', { id: 'texto', maxLength: 60, value: '¡Dios te bendiga!' }), campoClave(), aviso(), el('button', { className: 'oro' }, 'Revolver y abrir')), boton('Regresar', panel, 'liga'));
+  campo('Frase para los papelitos sin número', { id: 'texto', maxLength: 60, value: '¡Lo siento!' }), campoClave(), aviso(), el('button', { className: 'oro' }, 'Revolver y abrir')), boton('Regresar', panel, 'liga'));
 }
 
 // ---------- Arranque ----------

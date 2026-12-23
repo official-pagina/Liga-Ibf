@@ -60,7 +60,7 @@ textarea{display:block;resize:vertical;line-height:1.4}
 <label>¿Cuántas personas hay?<input id="personas" inputmode="numeric" maxlength="3" value="100"></label>
 <label>¿Cuántos números se reparten?<input id="numeros" inputmode="numeric" maxlength="3" value="40"></label>
 <div class="tres"><button type="button" data-n="40">40</button><button type="button" data-n="50">50</button><button type="button" data-n="60">60</button></div>
-<label>Frase para los papelitos sin número<input id="texto" maxlength="60" value="¡Dios te bendiga!"></label></div>
+<label>Frase para los papelitos sin número<input id="texto" maxlength="60" value="¡Lo siento!"></label></div>
 <div id="fnom" hidden><label>Nombres, uno en cada renglón<textarea id="nombres" rows="7" autocapitalize="words" placeholder="Escribe aquí los nombres"></textarea></label></div>
 <p id="error" role="alert"></p><button class="oro">Revolver papelitos</button></form>
 <button id="regresar">Volver a doblar el último</button><div id="olvido" hidden><label>¿Alguien olvidó a quién le tocó?<select id="quienO"></select></label><button id="verO">Mostrar su papelito</button></div>
@@ -142,7 +142,7 @@ $('datos').onsubmit=e=>{e.preventDefault();
  if(modo==='nom'){const l=$('nombres').value.split(/[\n,;]+/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean),v=new Set(),rep=l.find(x=>{const k=x.toLocaleLowerCase('es');return v.has(k)||!v.add(k)});
   $('error').textContent=l.length<3?'Escribe al menos 3 nombres.':l.length>100?'Caben hasta 100 nombres.':rep?`«${rep}» está repetido. Agrégale un apellido para distinguirlos.`:'';
   if(!$('error').textContent)pide({nombres:l});return}
- const p=Number($('personas').value),m=Number($('numeros').value),f=$('texto').value.trim()||'¡Dios te bendiga!';
+ const p=Number($('personas').value),m=Number($('numeros').value),f=$('texto').value.trim()||'¡Lo siento!';
  $('error').textContent=!Number.isInteger(p)||p<2||p>300?'Escribe entre 2 y 300 personas.':!Number.isInteger(m)||m<1?'Escribe cuántos números se reparten.':m>p?'No puede haber más números que personas.':'';
  if(!$('error').textContent)pide({p,m,f})};
 $('regresar').onclick=()=>{s.abiertos.pop();
@@ -152,7 +152,8 @@ $('regresar').onclick=()=>{s.abiertos.pop();
 $('si').onclick=()=>nueva(pend);
 const lee=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},campos=['personas','numeros','texto','nombres'];
 function start(d){d=d||{};const a=lee(K),b=lee(K+'-nombres');let m=d.modo;try{m=localStorage.getItem(K+'-modo')||m}catch{}
- const copia=x=>JSON.parse(JSON.stringify(x));J={num:ok(a)?a:ok(d.num)?copia(d.num):null,nom:okN(b)?b:okN(d.nom)?copia(d.nom):null};cambia(m==='nom'?'nom':'num');
+ const copia=x=>JSON.parse(JSON.stringify(x));J={num:ok(a)?a:ok(d.num)?copia(d.num):null,nom:okN(b)?b:okN(d.nom)?copia(d.nom):null};if(J.num?.frase==='¡Dios te bendiga!')J.num.frase='¡Lo siento!'; // frase inicial de antes
+ cambia(m==='nom'?'nom':'num');
  if(!s||d.campos){menu();if(d.campos)campos.forEach(c=>{if(typeof d.campos[c]==='string')$(c).value=d.campos[c]})}else sigue()}
 if(document.fullscreenEnabled&&matchMedia('(min-width:700px)').matches){$('llena').hidden=false;$('llena').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});document.addEventListener('fullscreenchange',()=>{$('llena').textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'})}
 const ro=new ResizeObserver(acomoda);ro.observe(mesa);
