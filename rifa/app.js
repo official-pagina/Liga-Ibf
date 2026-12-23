@@ -1,4 +1,4 @@
-import { firebaseConfig, LIDERES } from '../config.js';
+import { firebaseConfig, LIDERES } from './config.js';
 
 // Rifa de papelitos en línea. Los datos viven en Firestore, colección "rifas":
 //   rifas/{código}            datos públicos: nombres, papelitos ya abiertos y de quién es el turno
