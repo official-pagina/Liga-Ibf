@@ -30,7 +30,7 @@ label{display:block;text-align:left;font-weight:800;margin-top:14px}.hoja label 
 textarea{display:block;resize:vertical;line-height:1.4}
 #modos{display:grid;grid-template-columns:1fr 1fr;gap:10px}#modos button{color:var(--rojo)}#modos [aria-pressed=true]{background:var(--rojo);border-color:var(--rojo);color:#fff}
 #lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}#lista button{margin:0;color:var(--rojo);overflow-wrap:anywhere}
-.verde{background:#12763f;border-color:#12763f;color:#fff}.tarde{margin:16px 0 0;padding:14px;border:3px solid #12763f;border-radius:12px;background:#e3f4e6}.tarde label{margin-top:0}.tarde p{margin:8px 0 0;font-size:15px}
+.verde{background:#12763f;border-color:#12763f;color:#fff}.tarde{margin:16px 0 0;padding:14px;border:3px solid #12763f;border-radius:12px;background:#e3f4e6}.tarde label{margin-top:0}.tarde summary{cursor:pointer;font-weight:800;min-height:32px;display:list-item}.tarde form label{margin-top:12px}.tarde p{margin:8px 0 0;font-size:15px}
 #bien{margin:12px 0 0;color:#12763f;font-weight:800}#bien:empty{display:none}
 #error{margin:12px 0 0;color:var(--rojo);font-weight:800}
 #frase{font:400 clamp(34px,10vw,46px)/1.15 Chango,Nunito,sans-serif;color:var(--rojo);margin:26px 0;overflow-wrap:anywhere}
@@ -65,6 +65,7 @@ textarea{display:block;resize:vertical;line-height:1.4}
 <div id="elige"><div id="modos" role="group" aria-label="Tipo de rifa"><button data-m="num">Números</button><button data-m="nom">Nombres</button></div>
 <form id="tarde" class="tarde" novalidate hidden><label>Agregar a alguien más<input id="nuevoN" maxlength="200" autocomplete="off" autocapitalize="words" placeholder="Escribe el nombre"></label><p>Lo que ya se eligió no cambia. Solo se revuelven los papelitos que faltan.</p><button class="verde">Agregar sin empezar de nuevo</button></form>
 <p id="lleno" class="tarde" hidden>Ya eligieron todos. Para agregar a alguien, primero toca «Volver a doblar el último».</p>
+<details id="corrige" class="tarde" hidden><summary>Corregir un nombre</summary><form id="fcorrige" novalidate><label>¿Cuál está mal?<select id="cual"></select></label><label>Escríbelo bien<input id="bienN" maxlength="40" autocomplete="off" autocapitalize="words"></label><button class="verde">Guardar el cambio</button></form></details>
 <form id="datos" novalidate>
 <div id="fnum">
 <label>¿Cuántas personas hay?<input id="personas" inputmode="numeric" maxlength="3" value="100"></label>
@@ -144,6 +145,7 @@ function menu(){turno=null;$('quien').hidden=true;if(s)texto();$('elige').hidden
  if(s&&!N){$('personas').value=s.nums.length;$('numeros').value=s.nums.filter(n=>n).length;$('texto').value=s.frase}
  if(N)$('nombres').value=lee(L)??(s?s.nombres.join('\n'):$('nombres').value);
  $('despues').hidden=!N;$('tarde').hidden=!N||!s||a===total();$('lleno').hidden=!N||!s||a<total();$('nuevoN').value='';
+ $('corrige').hidden=!N||!s;$('corrige').open=false;if(s&&N){$('cual').replaceChildren(...s.nombres.map((n,i)=>new Option(n,i)));$('bienN').value=s.nombres[0]}
  $('olvido').hidden=!N||!a;if(N&&a)$('quienO').replaceChildren(...s.abiertos.map(x=>new Option(s.nombres[x[1]],x[1])));
  $('cerrar').hidden=!s;$('regresar').hidden=!a;$('tit').textContent='Preparar la rifa';$('menu').hidden=false}
 // Separa los nombres escritos y avisa si alguno está mal. "ya" son los que estaban en la lista.
@@ -159,6 +161,11 @@ $('despues').onclick=()=>{const{l,mal}=saca($('nombres').value);$('bien').textCo
 $('tarde').onsubmit=e=>{e.preventDefault();const{l,mal}=saca($('nuevoN').value,s.nombres);$('bien').textContent='';$('error').textContent=mal||(l.length?'':'Escribe el nombre.');if($('error').textContent)return $('error').scrollIntoView({block:'center'});
  const n=s.nombres.length,ya=new Set(s.abiertos.map(a=>a[1])),faltan=s.nombres.map((_,i)=>i).filter(i=>!ya.has(i)),nuevos=l.map((_,i)=>n+i),dan=[...faltan,...nuevos],v=reparte(dan,[...faltan.map(i=>s.toca[i]),...nuevos]);
  s.nombres.push(...l);dan.forEach((i,k)=>s.toca[i]=v[k]);guarda();pinta();$('menu').hidden=true;sigue()};
+// Corrige cómo está escrito un nombre. Los papelitos guardan el lugar en la lista, así que nada se mueve.
+$('cual').onchange=()=>{$('bienN').value=s.nombres[+$('cual').value]};
+$('fcorrige').onsubmit=e=>{e.preventDefault();const i=+$('cual').value,antes=s.nombres[i],{l,mal}=saca($('bienN').value,s.nombres.filter((_,j)=>j!==i)),error=mal||(l.length===1?'':'Escribe un solo nombre.');
+ $('bien').textContent='';$('error').textContent=error;if(error)return $('error').scrollIntoView({block:'center'});
+ s.nombres[i]=l[0];guarda();menu();$('bien').textContent=`Listo: «${antes}» ahora es «${l[0]}».`;$('bien').scrollIntoView({block:'center'})};
 function pide(d){if(!s?.abiertos.length)return nueva(d);pend=d;$('elige').hidden=true;$('conf').hidden=false;$('tit').textContent='¿Empezar de nuevo?';$('preg').textContent=`Se borran los ${s.abiertos.length} papelitos que ya se abrieron. `+(d.nombres?`Se revuelven otra vez los ${d.nombres.length} nombres.`:`La nueva rifa tendrá ${d.p} papelitos, ${d.m} con número.`)}
 mesa.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!$('ver').hidden)return;if(modo==='nom'&&turno===null)return sigue();elegido=[...papeles()].indexOf(b);
  $('st').textContent=`¿Seguro que quieres el papelito ${etiqueta(elegido)}?`;$('sp').textContent=(modo==='nom'?`Vas a elegir como ${s.nombres[turno]}. `:'')+'Si aceptas, ya no lo puedes cambiar.';$('seguro').hidden=false;$('acepta').disabled=true;setTimeout(()=>{$('acepta').disabled=false},600);$('cancela').focus({preventScroll:true})};

@@ -165,19 +165,21 @@ const ocupado = () => !!sala.d.turno && sala.d.turno.uid !== yo() && segundos() 
 
 // Entró antes de que el líder toque «Comenzar»: esta pantalla cambia sola cuando empieza.
 function previa() {
-  sala.fase = 'previa';
+  sala.fase = 'previa'; sala.quiero = null; sala.eligiendo = false;
   const n = sala.d.nombres;
   hoja(el('h1', {}, titulo(sala.d)), el('p', {}, el('strong', {}, 'Todavía no empieza.')), el('p', {}, 'El líder está juntando los nombres. Cuando empiece, entra con este mismo código para elegir tu papelito.'),
     n.length > 0 && el('p', {}, `Anotados hasta ahora: ${n.join(', ')}.`), aviso(), boton('Ir al inicio', inicio, 'oro'));
 }
+// En nombres vale el de la lista, porque el líder pudo corregirlo después de que eligió.
+const suNombre = (m) => (esNombres() ? sala.d.nombres[+m.k] : m.nombre);
 async function puerta() {
   if (sala.d.borrador) return previa();
   const esta = sala, q = await conTiempo(F.getDocs(F.query(F.collection(db, 'rifas', esta.id, 'tomas'), F.where('uid', '==', yo()))));
   if (sala !== esta) return;
-  sala.fase = 'puerta'; sala.lleno = lleno();
+  sala.fase = 'puerta'; sala.lleno = lleno(); sala.lista = sala.d.nombres.join('\n');
   const mias = q.docs.map((x) => ({ k: x.id, ...x.data() })), puede = !lleno() && (esNombres() || !mias.length);
   hoja(el('h1', {}, titulo(sala.d)),
-    mias.map((m) => opcion('morado', 'ojo', `Ver el papelito de ${m.nombre}`, esNombres() ? 'A quién le va a dar regalo' : 'Qué le salió', (e) => hacer(e.target, () => abrir(m.k, m.nombre)))),
+    mias.map((m) => opcion('morado', 'ojo', `Ver el papelito de ${suNombre(m)}`, esNombres() ? 'A quién le va a dar regalo' : 'Qué le salió', (e) => hacer(e.target, () => abrir(m.k, suNombre(m))))),
     puede && el('p', { style: 'margin-top:16px' }, mias.length ? '¿Alguien más va a usar este celular?' : esNombres() ? 'Elige tu nombre y luego un papelito. Ahí sale a quién le vas a dar regalo.' : 'Escribe tu nombre y elige un papelito.'),
     puede && (mias.length ? opcion('naranja', 'persona', 'Elegir para otra persona', 'Escoge otro nombre y otro papelito', nombre) : boton('Comenzar', nombre, 'oro')),
     !puede && !mias.length && el('p', {}, 'Ya se eligieron todos los papelitos.'),
@@ -212,6 +214,7 @@ async function pedirTurno(quiero) {
       if (d.papeles.length >= d.total) return 'lleno';
       const vencido = d.turno && d.turno.id === esta.visto?.id && segundos() >= VENCE;
       if (d.turno && !vencido) return 'ocupado';
+      if (d.tipo === 'nombres') quiero.nombre = d.nombres[quiero.q]; // pudo corregirse mientras esperaba
       t.update(ref(esta.id), { turno: { id: crypto.randomUUID(), uid: yo(), nombre: quiero.nombre, q: quiero.q, desde: F.serverTimestamp() } });
       return 'mio';
     }));
@@ -235,9 +238,10 @@ function pintaEspera() {
   b.hidden = o;
 }
 function alCambiar() {
-  if (sala.fase === 'previa') return sala.d.borrador ? previa() : puerta().catch((e) => di(textoError(e)));
-  // Se abrió o se acabó el lugar (alguien nuevo, «Liberar»): cambian los botones de esta pantalla.
-  if (sala.fase === 'puerta' && 'lleno' in sala && sala.lleno !== lleno()) { sala.lleno = lleno(); puerta().catch((e) => di(textoError(e))); }
+  if (sala.d.borrador) return sala.fase === 'abriendo' ? undefined : previa(); // el líder puede regresarla a preparación
+  if (sala.fase === 'previa') return puerta().catch((e) => di(textoError(e)));
+  // Se abrió o se acabó el lugar (alguien nuevo, «Liberar») o se corrigió un nombre: cambian los botones de esta pantalla.
+  if (sala.fase === 'puerta' && 'lleno' in sala && (sala.lleno !== lleno() || sala.lista !== sala.d.nombres.join('\n'))) { sala.lleno = lleno(); sala.lista = sala.d.nombres.join('\n'); puerta().catch((e) => di(textoError(e))); }
   if (sala.fase === 'nombre' && esNombres()) listaNombres();
   if (sala.fase === 'espera') pintaEspera();
   if (sala.fase === 'mesa') marcar();
@@ -500,6 +504,24 @@ const comenzar = (id) => conTiempo(F.runTransaction(db, async (t) => {
   reparte(rango(n), rango(n)).forEach((v, i) => t.set(ref(id, 'secretos', String(i)), { v }));
   return '';
 }));
+// Lo contrario de comenzar: borra el reparto y lo que se haya elegido, y deja la lista para seguir editándola.
+const aPreparar = (id) => conTiempo(F.runTransaction(db, async (t) => {
+  const d = (await t.get(ref(id))).data(); if (!d || d.borrador) return;
+  t.update(ref(id), { borrador: true, total: 0, papeles: [], hechos: [], turno: null });
+  d.hechos.forEach((q) => t.delete(ref(id, 'tomas', String(q))));
+  rango(d.total).forEach((i) => t.delete(ref(id, 'secretos', String(i))));
+}));
+// Tarjeta con pregunta para regresar a preparación; avisa si alguien ya había elegido.
+function regreso(e) {
+  const c = el('div');
+  const normal = () => c.replaceChildren(opcion('naranja', 'papel', 'Regresar a preparación', 'Nadie puede elegir hasta que toques «Comenzar» otra vez', () => {
+    const n = e.datos.hechos.length, si = boton('Sí, regresar', () => hacer(si, () => aPreparar(e.datos.id)), 'naranja');
+    c.replaceChildren(el('div', { className: n ? 'peligro' : 'pregunta', role: 'alert' }, el('p', {}, el('strong', {}, '¿Regresarla a preparación? '),
+      n ? `Ya ${n === 1 ? 'eligió 1 persona' : `eligieron ${n} personas`}. Eso se borra y tendrán que elegir otra vez cuando comiences.` : 'Nadie ha elegido todavía, así que no se pierde nada.', ' Los nombres y el código se quedan.'),
+    el('div', { className: 'dos' }, si, boton('No', normal))));
+  }));
+  normal(); return c;
+}
 // Agrega personas a un intercambio que ya empezó. Lo elegido no cambia: solo se vuelven a revolver los papelitos
 // que siguen doblados junto con los nuevos. Si ya eligieron todos no se puede, porque nadie le regalaría al nuevo.
 const agregaTarde = (id, texto) => conTiempo(F.runTransaction(db, async (t) => {
@@ -532,6 +554,29 @@ function emergencia(id) {
   // Solo se redibuja cuando cambia si queda alguien por elegir, para no borrar el nombre a medio escribir.
   return { e, pinta(r) { const t = r.hechos.length >= r.total; if (t !== todos) { todos = t; pinta(); } } };
 }
+// Corrige cómo está escrito un nombre, antes o después de comenzar. Los papelitos guardan el lugar en la lista y
+// no el nombre, así que nada de lo elegido se mueve.
+const corrige = (id, n, nuevo) => conTiempo(F.runTransaction(db, async (t) => {
+  const l = (await t.get(ref(id))).data()?.nombres || [];
+  if (!l.includes(n)) return 'Ese nombre ya cambió. Revisa la lista.';
+  if (l.some((y) => y !== n && igual(y) === igual(nuevo))) return `«${nuevo}» ya está en la lista.`;
+  t.update(ref(id), { nombres: l.map((y) => (y === n ? nuevo : y)) }); return '';
+}));
+// Renglón con el nombre y «Cambiar», que lo vuelve un campo para escribir. "otro" crea un botón más.
+function filaNombre(id, n, otro) {
+  const f = el('div', { className: 'fila' });
+  const normal = () => f.replaceChildren(el('span', {}, n), boton('Cambiar', editar, 'turquesa'), otro ? otro() : '');
+  const editar = () => {
+    const c = el('input', { value: n, maxLength: 40, autocapitalize: 'words', 'aria-label': `Nuevo nombre para ${n}` });
+    f.replaceChildren(el('form', { onsubmit: (e) => { e.preventDefault(); hacer(e.submitter, async () => {
+      const { l: [nuevo, mas], mal } = sacaNombres(c.value); if (mal || !nuevo || mas) return di(mal || 'Escribe un solo nombre.');
+      if (nuevo === n) return normal();
+      di(await corrige(id, n, nuevo));
+    }); } }, c, el('button', { className: 'turquesa' }, 'Guardar'), el('button', { type: 'button', onclick: normal }, 'Cancelar')));
+    c.focus();
+  };
+  normal(); return f;
+}
 // Las dos partes propias de un intercambio en preparación: el botón «Comenzar» y la lista que se puede editar.
 function preparacion(id) {
   const inicia = el('div'), lista = el('div'), caja = el('textarea', { id: 'masnombres', rows: 4, autocapitalize: 'words' });
@@ -541,23 +586,9 @@ function preparacion(id) {
     b.disabled = nombres.length < 3;
     if (!pregunta || b.disabled) return inicia.replaceChildren(b);
     const si = boton('Sí, comenzar', () => hacer(si, async () => di(await comenzar(id))), 'verde');
-    inicia.replaceChildren(el('div', { className: 'pregunta', role: 'alert' }, el('p', {}, el('strong', {}, `¿Comenzar con ${cuantos(nombres.length)}? `), 'Después ya no se pueden cambiar ni quitar. Solo podrás agregar a alguien mientras falten papelitos por elegir.'), el('div', { className: 'dos' }, si, boton('Todavía no', () => { pregunta = false; pintaInicia(); }))));
+    inicia.replaceChildren(el('div', { className: 'pregunta', role: 'alert' }, el('p', {}, el('strong', {}, `¿Comenzar con ${cuantos(nombres.length)}? `), 'Después ya no se pueden quitar. Podrás corregirlos, y agregar a alguien mientras falten papelitos por elegir.'), el('div', { className: 'dos' }, si, boton('Todavía no', () => { pregunta = false; pintaInicia(); }))));
   };
-  const fila = (n) => {
-    const f = el('div', { className: 'fila' });
-    const normal = () => f.replaceChildren(el('span', {}, n), boton('Cambiar', editar, 'turquesa'),
-      boton('Quitar', (x) => { const b = x.target; if (b.textContent === 'Quitar') { b.textContent = '¿Seguro?'; setTimeout(() => (b.textContent = 'Quitar'), 4000); } else hacer(b, async () => di(await cambiaNombres(id, (l) => l.filter((y) => y !== n)))); }, 'naranja'));
-    const editar = () => {
-      const c = el('input', { value: n, maxLength: 40, autocapitalize: 'words', 'aria-label': `Nuevo nombre para ${n}` });
-      f.replaceChildren(el('form', { onsubmit: (e) => { e.preventDefault(); hacer(e.submitter, async () => {
-        const { l: [nuevo, otro], mal } = sacaNombres(c.value); if (mal || !nuevo || otro) return di(mal || 'Escribe un solo nombre.');
-        if (nuevo === n) return normal();
-        di(await cambiaNombres(id, (l) => (l.some((y) => y !== n && igual(y) === igual(nuevo)) ? `«${nuevo}» ya está en la lista.` : l.map((y) => (y === n ? nuevo : y)))));
-      }); } }, c, el('button', { className: 'turquesa' }, 'Guardar'), el('button', { type: 'button', onclick: normal }, 'Cancelar')));
-      c.focus();
-    };
-    normal(); return f;
-  };
+  const quitar = (n) => boton('Quitar', (x) => { const b = x.target; if (b.textContent === 'Quitar') { b.textContent = '¿Seguro?'; setTimeout(() => (b.textContent = 'Quitar'), 4000); } else hacer(b, async () => di(await cambiaNombres(id, (l) => l.filter((y) => y !== n)))); }, 'naranja');
   const agrega = el('form', { onsubmit: (e) => { e.preventDefault(); hacer(e.submitter, async () => {
     if (!caja.value.trim()) return di('Escribe los nombres que quieres agregar.');
     const mal = await cambiaNombres(id, (ya) => { const { l, mal: m } = sacaNombres(caja.value, ya); return m || [...ya, ...l]; });
@@ -567,22 +598,25 @@ function preparacion(id) {
     // Solo se vuelve a dibujar si cambió la lista, para no borrar lo que se esté editando.
     if (l.length && l.join('\n') === nombres.join('\n')) return;
     nombres = l; pintaInicia();
-    lista.replaceChildren(el('h3', { style: 'margin-top:20px' }, l.length ? cuantos(l.length) : 'Todavía no hay nombres'), ...l.map(fila));
+    lista.replaceChildren(el('h3', { style: 'margin-top:20px' }, l.length ? cuantos(l.length) : 'Todavía no hay nombres'), ...l.map((n) => filaNombre(id, n, () => quitar(n))));
   } };
 }
 function tarjeta(r0) {
   const nom = r0.tipo === 'nombres', prep = r0.borrador && preparacion(r0.id), mas = nom && !prep && emergencia(r0.id), h = el('h2'), av = el('p'), lista = el('div'), pie = el('div'), e = el('div', { className: 'rifa' });
-  let todos = false, vez = 0;
+  let todos = false, vez = 0, corrigiendo = false, escritos = '';
   e.dataset.id = r0.id; e.datos = r0;
   const copiador = (texto, dato) => { const b = boton(texto, async () => { try { await navigator.clipboard.writeText(dato()); b.textContent = 'Copiado'; setTimeout(() => (b.textContent = texto), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } }, 'claro'); return b; };
   const wa = el('a', { className: 'boton verde', target: '_blank', rel: 'noopener' }, 'Mandar por WhatsApp');
   const pintaVer = () => (todos ? decora(ver, 'morado', 'ojo', 'Ocultar a quién le tocó') : decora(ver, 'morado', 'ojo', 'Ver a quién le tocó cada quien', 'Muestra la lista completa'));
   const ver = nom && boton('', () => { todos = !todos; pintaVer(); pintaLista(); });
   if (ver) pintaVer();
+  const lapiz = nom && !prep && boton('', () => { corrigiendo = !corrigiendo; escritos = ''; pintaLapiz(); pintaLista(); });
+  const pintaLapiz = () => { decora(lapiz, 'turquesa', 'lapiz', corrigiendo ? 'Terminar de corregir' : 'Corregir nombres', corrigiendo ? '' : 'Por si hay un error o un apodo'); ver.hidden = corrigiendo; };
+  if (lapiz) pintaLapiz();
   e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av, prep ? prep.inicia : '',
     grupo('pino', 'mensaje', 'Invitar', nom ? 'Mandar el código por WhatsApp o copiarlo' : 'Mandar el enlace por WhatsApp o copiarlo', wa, el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos)))),
-    prep ? grupo('rojo', 'persona', 'Nombres', 'Agregar, cambiar o quitar', ...prep.dentro) : grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lista, mas ? mas.e : ''),
-    grupo('oro', 'lapiz', 'Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)),
+    prep ? grupo('rojo', 'persona', 'Nombres', 'Agregar, cambiar o quitar', ...prep.dentro) : grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lapiz || '', lista, mas ? mas.e : ''),
+    grupo('oro', 'lapiz', 'Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)), nom && !prep ? regreso(e) : '',
     (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie));
   const normal = () => pie.replaceChildren(opcion('alerta', 'alerta', 'Borrar esta rifa', 'La elimina para siempre', () => {
     const si = boton('Sí, borrar', () => hacer(si, async () => { si.textContent = 'Borrando…'; try { await borrar(e.datos); } finally { si.textContent = 'Sí, borrar'; } }), 'alerta');
@@ -591,6 +625,10 @@ function tarjeta(r0) {
   normal();
   async function pintaLista() {
     const r = e.datos, turno = ++vez;
+    if (corrigiendo) { // sin redibujar cuando alguien elige, para no borrar lo que se está escribiendo
+      if (escritos !== r.nombres.join('\n')) { escritos = r.nombres.join('\n'); lista.replaceChildren(...r.nombres.map((n) => filaNombre(r.id, n))); }
+      return;
+    }
     try {
       const [t, s] = await Promise.all([F.getDocs(F.collection(db, 'rifas', r.id, 'tomas')), nom && !todos ? null : F.getDocs(F.collection(db, 'rifas', r.id, 'secretos'))]);
       if (turno !== vez) return;
