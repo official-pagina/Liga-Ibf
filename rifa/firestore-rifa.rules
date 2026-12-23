@@ -1,7 +1,23 @@
     // ---------- Rifa de papelitos ----------
-    function rifaLider() {
+    // Líder principal (Obed) y ayudantes que entraron con el código de líder. Solo vale para la rifa.
+    function rifaPrincipal() {
       return request.auth != null && 'email' in request.auth.token
         && hashing.sha256(request.auth.token.email.lower()).toHexString().lower() == '52649752edd1350b42cb834ccc0c925c1c6be23e75f476f949df43ea144a494a';
+    }
+    function rifaLider() {
+      return request.auth != null && (rifaPrincipal() || exists(/databases/$(database)/documents/rifaAyudantes/$(request.auth.uid)));
+    }
+    match /rifaClave/actual {
+      allow read, write: if rifaPrincipal();
+    }
+    match /rifaAyudantes/{uid} {
+      allow get: if rifaPrincipal() || (request.auth != null && request.auth.uid == uid);
+      allow list, delete: if rifaPrincipal();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nombre', 'codigo', 'fecha'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() > 1 && request.resource.data.nombre.size() <= 40
+        && request.resource.data.fecha == request.time
+        && request.resource.data.codigo == get(/databases/$(database)/documents/rifaClave/actual).data.codigo;
     }
     match /rifas/{rifa} {
       function soy(t) { return t != null && t.uid == request.auth.uid; }

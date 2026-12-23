@@ -4,6 +4,7 @@ import { firebaseConfig, LIDERES } from './config.js';
 //   rifas/{código}            datos públicos: nombres, papelitos ya abiertos y de quién es el turno
 //   rifas/{código}/secretos   lo que dice cada papelito (las reglas solo dejan leer el propio)
 //   rifas/{código}/tomas      quién eligió cada papelito
+// Líderes: rifaClave/actual guarda el código que reparte el líder principal; rifaAyudantes/{uid}, quién entró con él.
 // La revuelta de números usa siempre el documento NUMEROS, sin código.
 const V = '13.5.0', base = `https://www.gstatic.com/firebasejs/${V}/`;
 const NUMEROS = 'NUMEROS', TURNO = 60, VENCE = 73, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -53,7 +54,7 @@ function inicio() {
     el('p', {}, '¿A cuál quieres entrar?'),
     boton('Intercambio de regalos', pedirCodigo, 'oro'),
     boton('Revuelta de números', (e) => hacer(e.target, () => entrar(NUMEROS)), 'oro'),
-    aviso(), boton('Soy el líder', lider, 'liga'));
+    aviso(), boton('Entrar como líder', (e) => hacer(e.target, lider), 'liga'));
 }
 function pedirCodigo() {
   const f = el('form', { onsubmit: (e) => {
@@ -230,31 +231,69 @@ function resultado(d, v, n, seguir) {
 }
 
 // ---------- Líder ----------
-let esLider = false, offLider = null;
+// Líder principal: la cuenta de config.js. Ayudantes: quien entró con el código de líder; solo mandan en la rifa.
+let principal = false, offLider = null;
+const codigoNuevo = (n) => rango(n).map(() => LETRAS[azar(LETRAS.length)]).join('');
 async function revisaLider() {
-  const c = auth.currentUser?.email; if (!c) return (esLider = false);
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.toLowerCase()));
-  return (esLider = LIDERES.includes([...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')));
+  principal = false;
+  const u = auth.currentUser; if (!u) return false;
+  if (u.email) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email.toLowerCase()));
+    principal = LIDERES.includes([...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''));
+  }
+  return principal || (await conTiempo(F.getDoc(F.doc(db, 'rifaAyudantes', u.uid)))).exists();
 }
 function salirPanel() { offLider?.(); offLider = null; inicio(); }
 async function lider() {
-  cerrarSala();
   if (await revisaLider()) return panel();
-  hoja(el('h2', {}, 'Entrar como líder'), el('p', {}, 'Usa el mismo correo y contraseña de la Liga IBF.'), el('form', { onsubmit: (e) => {
+  hoja(el('h2', {}, 'Entrar como líder'), el('form', { onsubmit: (e) => {
+    e.preventDefault();
+    const n = valor('minombre').replace(/\s+/g, ' '), codigo = valor('clavelider').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (n.length < 2) return di('Escribe tu nombre.');
+    if (codigo.length !== 8) return di('El código de líder tiene 8 letras y números.');
+    hacer(e.submitter, async () => {
+      if (!yo()) await conTiempo(A.signInAnonymously(auth));
+      try { await conTiempo(F.setDoc(F.doc(db, 'rifaAyudantes', yo()), { nombre: n, codigo, fecha: F.serverTimestamp() })); }
+      catch (x) { if (x.code === 'permission-denied') return di('Ese código de líder no es válido.'); throw x; }
+      if (await revisaLider()) panel();
+    });
+  } }, campo('Tu nombre', { id: 'minombre', maxLength: 40, autocomplete: 'name' }), campo('Código de líder', { id: 'clavelider', maxLength: 10, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false }), aviso(), el('button', { className: 'oro' }, 'Entrar')),
+  boton('Soy el líder principal', liderPrincipal), boton('Regresar', inicio, 'liga'));
+}
+function liderPrincipal() {
+  hoja(el('h2', {}, 'Líder principal'), el('p', {}, 'Usa tu correo y contraseña de la Liga IBF.'), el('form', { onsubmit: (e) => {
     e.preventDefault();
     hacer(e.submitter, async () => {
       await conTiempo(A.signInWithEmailAndPassword(auth, valor('correo'), document.getElementById('clave').value));
       if (await revisaLider()) return panel();
-      await A.signOut(auth); di('Esa cuenta no es la del líder.');
+      await A.signOut(auth); di('Esa cuenta no es la del líder principal.');
     });
   } }, campo('Correo', { id: 'correo', type: 'email', autocomplete: 'username' }), campo('Contraseña', { id: 'clave', type: 'password', autocomplete: 'current-password' }), aviso(), el('button', { className: 'oro' }, 'Entrar')), boton('Regresar', inicio, 'liga'));
+}
+// Código de líder y lista de quienes entraron con él. Solo lo ve el líder principal.
+async function lideres() {
+  offLider?.();
+  const clave = F.doc(db, 'rifaClave', 'actual'), s = await conTiempo(F.getDoc(clave));
+  let codigo = s.data()?.codigo;
+  if (!codigo) { codigo = codigoNuevo(8); await conTiempo(F.setDoc(clave, { codigo })); }
+  const q = await conTiempo(F.getDocs(F.collection(db, 'rifaAyudantes')));
+  const texto = `Código de líder de la rifa: ${codigo}\nEntra aquí: ${enlace()}\nToca «Entrar como líder», escribe tu nombre y el código.`;
+  // Quitar a alguien también cambia el código, para que no pueda volver a entrar con el que ya conoce.
+  const quitar = async (ids) => { const b = F.writeBatch(db); ids.forEach((id) => b.delete(F.doc(db, 'rifaAyudantes', id))); b.set(clave, { codigo: codigoNuevo(8) }); await conTiempo(b.commit()); await lideres(); };
+  hoja(el('h2', {}, 'Líderes de la rifa'), el('p', {}, 'Quien tenga este código puede crear y borrar rifas, y ver a quién le tocó cada quien.'), el('p', { className: 'cod' }, codigo),
+    el('a', { className: 'boton oro', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(texto)}` }, 'Mandar por WhatsApp'),
+    boton('Cambiar el código', (e) => hacer(e.target, () => quitar([]))),
+    el('h3', { style: 'margin-top:22px' }, 'Ya entraron como líder'),
+    q.empty ? el('p', {}, 'Todavía nadie.') : q.docs.map((x) => el('div', { className: 'fila', style: 'text-align:left' }, el('span', {}, x.data().nombre), boton('Quitar', (e) => hacer(e.target, () => quitar([x.id]))))),
+    q.empty ? null : el('p', { style: 'margin-top:12px' }, 'Al quitar a alguien, el código también cambia.'),
+    aviso(), boton('Regresar', panel, 'liga'));
 }
 function panel() {
   offLider?.();
   hoja(el('h1', {}, 'Panel del líder'),
     boton('Nuevo intercambio de regalos', nuevoIntercambio, 'oro'), boton('Nueva revuelta de números', nuevosNumeros, 'oro'),
-    el('a', { className: 'boton', href: 'un-telefono.html' }, 'Rifa en un solo teléfono'), aviso(), el('div', { id: 'rifas' }, el('p', {}, 'Cargando…')),
-    boton('Ir a la entrada de miembros', salirPanel), boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
+    el('a', { className: 'boton', href: 'un-telefono.html' }, 'Rifa en un solo teléfono'), principal && boton('Líderes y código de líder', (e) => hacer(e.target, lideres)), aviso(), el('div', { id: 'rifas' }, el('p', {}, 'Cargando…')),
+    boton('Ir a la entrada de miembros', salirPanel), principal && boton('Cerrar sesión', async () => { offLider?.(); await A.signOut(auth); inicio(); }, 'liga'));
   app.firstChild.classList.add('ancha');
   offLider = F.onSnapshot(F.collection(db, 'rifas'), (q) => {
     const c = document.getElementById('rifas'); if (!c) return;
@@ -327,7 +366,7 @@ function nuevoIntercambio() {
     if (l.length > 100) return di('Caben hasta 100 nombres.');
     if (l.some((x) => x.length > 40)) return di('Cada nombre puede tener hasta 40 letras.');
     if (rep) return di(`«${rep}» está repetido. Agrégale un apellido para distinguirlos.`);
-    hacer(e.submitter, async () => { await crear(rango(6).map(() => LETRAS[azar(LETRAS.length)]).join(''), { tipo: 'nombres', nombres: l, total: l.length, frase: '' }, reparte(rango(l.length), rango(l.length))); panel(); });
+    hacer(e.submitter, async () => { await crear(codigoNuevo(6), { tipo: 'nombres', nombres: l, total: l.length, frase: '' }, reparte(rango(l.length), rango(l.length))); panel(); });
   } }, campo('Nombres, uno en cada renglón', { id: 'nombres', rows: 9, autocapitalize: 'words' }), aviso(), el('button', { className: 'oro' }, 'Revolver y crear código')), boton('Regresar', panel, 'liga'));
 }
 async function nuevosNumeros() {
