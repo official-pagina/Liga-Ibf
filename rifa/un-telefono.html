@@ -33,7 +33,7 @@ label{display:block;text-align:left;font-weight:800;margin-top:14px}.hoja label 
 textarea{display:block;resize:vertical;line-height:1.4}
 #modos{display:grid;grid-template-columns:1fr 1fr;gap:10px}#modos button{color:var(--rojo)}#modos [aria-pressed=true]{background:var(--rojo);border-color:var(--rojo);color:#fff}
 #lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}#lista button{margin:0;color:var(--rojo);overflow-wrap:anywhere}
-.verde{background:#12763f;border-color:#12763f;color:#fff}.tarde{margin:16px 0 0;padding:14px;border:3px solid #12763f;border-radius:12px;background:#e3f4e6}.tarde label{margin-top:0}.tarde summary{cursor:pointer;font-weight:800;min-height:32px;display:list-item}.tarde form label{margin-top:12px}.tarde p{margin:8px 0 0;font-size:15px}
+.verde{background:#12763f;border-color:#12763f;color:#fff}.alerta{background:#d4121f;border-color:#d4121f;color:#fff}.tarde{margin:16px 0 0;padding:14px;border:3px solid #12763f;border-radius:12px;background:#e3f4e6}.tarde label{margin-top:0}.tarde summary{cursor:pointer;font-weight:800;min-height:32px;display:list-item}.tarde form label{margin-top:12px}.tarde p{margin:8px 0 0;font-size:15px}
 #entrada{display:block;margin-top:10px;padding:12px;color:inherit}
 #bien{margin:12px 0 0;color:#12763f;font-weight:800}#bien:empty{display:none}
 #error{margin:12px 0 0;color:var(--rojo);font-weight:800}
@@ -78,7 +78,7 @@ textarea{display:block;resize:vertical;line-height:1.4}
 <div id="elige"><div id="modos" role="group" aria-label="Tipo de rifa"><button data-m="num">Números</button><button data-m="nom">Nombres</button></div>
 <form id="tarde" class="tarde" novalidate hidden><label>Agregar a alguien más<input id="nuevoN" maxlength="200" autocomplete="off" autocapitalize="words" placeholder="Escribe el nombre"></label><p>Lo que ya se eligió no cambia. Solo se revuelven los papelitos que faltan.</p><button class="verde">Agregar sin empezar de nuevo</button></form>
 <p id="lleno" class="tarde" hidden>Ya eligieron todos. Para agregar a alguien, primero toca «Volver a doblar el último».</p>
-<details id="corrige" class="tarde" hidden><summary>Corregir un nombre</summary><form id="fcorrige" novalidate><label>¿Cuál está mal?<select id="cual"></select></label><label>Escríbelo bien<input id="bienN" maxlength="40" autocomplete="off" autocapitalize="words"></label><button class="verde">Guardar el cambio</button></form></details>
+<details id="corrige" class="tarde" hidden><summary>Corregir o quitar un nombre</summary><form id="fcorrige" novalidate><label>¿Cuál nombre?<select id="cual"></select></label><label>Escríbelo bien<input id="bienN" maxlength="40" autocomplete="off" autocapitalize="words"></label><button class="verde">Guardar el cambio</button><button type="button" id="quita" class="alerta">Quitar a esta persona</button></form><div id="pquita" hidden><p id="tquita" role="alert"></p><button class="alerta" id="siQ">Sí, quitar</button><button id="noQ">No</button></div></details>
 <form id="datos" novalidate>
 <div id="fnum">
 <label>¿Cuántas personas hay?<input id="personas" inputmode="numeric" maxlength="3" value="100"></label>
@@ -157,7 +157,7 @@ function menu(){turno=null;$('quien').hidden=true;if(s)texto();$('elige').hidden
  if(s&&!N){$('personas').value=s.nums.length;$('numeros').value=s.nums.filter(n=>n).length;$('texto').value=s.frase}
  if(N)$('nombres').value=lee(L)??(s?s.nombres.join('\n'):$('nombres').value);
  $('despues').hidden=!N;$('tarde').hidden=!N||!s||a===total();$('lleno').hidden=!N||!s||a<total();$('nuevoN').value='';
- $('corrige').hidden=!N||!s;$('corrige').open=false;if(s&&N){$('cual').replaceChildren(...s.nombres.map((n,i)=>new Option(n,i)));$('bienN').value=s.nombres[0]}
+ $('corrige').hidden=!N||!s;$('corrige').open=false;$('fcorrige').hidden=false;$('pquita').hidden=true;if(s&&N){$('cual').replaceChildren(...s.nombres.map((n,i)=>new Option(n,i)));$('bienN').value=s.nombres[0]}
  $('olvido').hidden=!N||!a;if(N&&a)$('quienO').replaceChildren(...s.abiertos.map(x=>new Option(s.nombres[x[1]],x[1])));
  $('cerrar').hidden=!s;$('regresar').hidden=!a;$('tit').textContent='Preparar la rifa';$('menu').hidden=false}
 // Separa los nombres escritos y avisa si alguno está mal. "ya" son los que estaban en la lista.
@@ -178,6 +178,28 @@ $('cual').onchange=()=>{$('bienN').value=s.nombres[+$('cual').value]};
 $('fcorrige').onsubmit=e=>{e.preventDefault();const i=+$('cual').value,antes=s.nombres[i],{l,mal}=saca($('bienN').value,s.nombres.filter((_,j)=>j!==i)),error=mal||(l.length===1?'':'Escribe un solo nombre.');
  $('bien').textContent='';$('error').textContent=error;if(error)return $('error').scrollIntoView({block:'center'});
  s.nombres[i]=l[0];guarda();menu();$('bien').textContent=`Listo: «${antes}» ahora es «${l[0]}».`;$('bien').scrollIntoView({block:'center'})};
+// Qué cambia al quitar a la persona "q". "quedan" son los demás, "eligio" quienes ya abrieron su papelito y "toca"
+// a quién le regala cada quien. Se reparten otra vez los que faltan y quien le regalaba a "q"; los demás siguen igual.
+function planQuita(q, quedan, eligio, toca) {
+  const dan = quedan.filter((i) => !eligio.has(i) || toca[i] === q);
+  const libres = () => quedan.filter((x) => !quedan.some((i) => !dan.includes(i) && toca[i] === x));
+  // Si solo queda uno y le tocaría a sí mismo, cambia con otra persona al azar.
+  if (dan.length === 1 && libres()[0] === dan[0]) { const o = quedan.filter((i) => i !== dan[0]); dan.push(o[azar(o.length)]); }
+  return { dan, reciben: reparte(dan, libres()), avisar: dan.filter((i) => eligio.has(i)) };
+}
+// Quita a alguien de una rifa de nombres ya comenzada, junto con un papelito.
+const datosQuita=q=>{const ya=new Set(s.abiertos.map(a=>a[1])),quedan=s.nombres.map((_,i)=>i).filter(i=>i!==q);return planQuita(q,quedan,ya,s.toca)},
+ enLista=l=>l.length>1?`${l.slice(0,-1).join(', ')} y ${l.at(-1)}`:l[0];
+let plan=null;
+$('quita').onclick=()=>{const q=+$('cual').value;$('bien').textContent='';$('error').textContent=s.nombres.length<4?'Deben quedar al menos 3 personas.':'';if($('error').textContent)return $('error').scrollIntoView({block:'center'});
+ plan={q,...datosQuita(q)};const l=plan.avisar.map(i=>s.nombres[i]);
+ $('tquita').textContent=`¿Quitar a ${s.nombres[q]}? `+(l.length?`${enLista(l)} ya eligió, y su papelito va a cambiar: le tocará regalarle a otra persona.`:'A nadie que ya eligió le cambia su papelito.');$('fcorrige').hidden=true;$('pquita').hidden=false};
+$('noQ').onclick=()=>{$('fcorrige').hidden=false;$('pquita').hidden=true};
+$('siQ').onclick=()=>{const{q,dan,reciben,avisar}=plan,n=s.nombres[q],l=avisar.map(i=>s.nombres[i]),suyo=s.abiertos.find(a=>a[1]===q),
+  usados=new Set(s.abiertos.map(a=>a[0])),doblados=s.nombres.map((_,i)=>i).filter(i=>!usados.has(i)),papel=suyo?suyo[0]:doblados[azar(doblados.length)],baja=(i,x)=>i>x?i-1:i;
+ dan.forEach((i,k)=>s.toca[i]=reciben[k]);
+ s.nombres.splice(q,1);s.toca.splice(q,1);s.toca=s.toca.map(i=>baja(i,q));s.abiertos=s.abiertos.filter(a=>a[1]!==q).map(a=>[baja(a[0],papel),baja(a[1],q)]);
+ guarda();pinta();menu();$('bien').textContent=`Quitaste a ${n}. `+(l.length?`Avísale a ${enLista(l)}: ahora le regala a otra persona. Puede verlo en «Mostrar su papelito».`:'Nadie más tiene que hacer nada.');$('bien').scrollIntoView({block:'center'})};
 function pide(d){if(!s?.abiertos.length)return nueva(d);pend=d;$('elige').hidden=true;$('conf').hidden=false;$('tit').textContent='¿Empezar de nuevo?';$('preg').textContent=`Se borran los ${s.abiertos.length} papelitos que ya se abrieron. `+(d.nombres?`Se revuelven otra vez los ${d.nombres.length} nombres.`:`La nueva rifa tendrá ${d.p} papelitos, ${d.m} con número.`)}
 mesa.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!$('ver').hidden)return;if(modo==='nom'&&turno===null)return sigue();elegido=[...papeles()].indexOf(b);
  $('st').textContent=`¿Seguro que quieres el papelito ${etiqueta(elegido)}?`;$('sp').textContent=(modo==='nom'?`Vas a elegir como ${s.nombres[turno]}. `:'')+'Si aceptas, ya no lo puedes cambiar.';$('seguro').hidden=false;$('acepta').disabled=true;setTimeout(()=>{$('acepta').disabled=false},600);$('cancela').focus({preventScroll:true})};

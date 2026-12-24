@@ -6,13 +6,18 @@ import { firebaseConfig, LIDERES } from './config.js';
 //   rifas/{código}/tomas      quién eligió cada papelito
 // Intercambio en preparación: borrador = true y total = 0 (así nadie puede tomar turno) y sin "secretos".
 // Al tocar «Comenzar» se reparten los nombres que haya en ese momento.
+// pases: en un intercambio, cada celular elige con un solo nombre. Para otro nombre hace falta un pase del líder,
+// que vale solo para esa persona. Aquí se guarda { lugar en la lista: huella del código }, nunca el código. Deja de
+// servir cuando esa persona elige. Lo revisa la página, no las reglas de Firestore.
+// A quien se quita ya comenzado se le deja el lugar con nombre '' (los demás guardan su número de lugar) y cuenta
+// como si ya hubiera elegido, para que nadie pueda tomarlo.
 // Líderes: rifaClaves/{código} es un código de líder sin usar; al usarse se borra y queda rifaAyudantes/{uid}.
 // Cada ayudante maneja solo las rifas donde está en "socios": las que creó y las que abrió con su contraseña
 // (privado/clave). El líder principal maneja todas. Solo el dueño o el principal cambian la contraseña.
 // La revuelta de números del líder principal usa el documento NUMEROS, sin código. Las de los ayudantes llevan
 // código dentro del enlace (…/rifa/#CÓDIGO).
 const V = '13.5.0', base = `https://www.gstatic.com/firebasejs/${V}/`;
-const NUMEROS = 'NUMEROS', TURNO = 60, VENCE = 73, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const NUMEROS = 'NUMEROS', TURNO = 60, VENCE = 73, PASE = 5, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const app = document.getElementById('app');
 const delEnlace = () => { const c = location.hash.slice(1).toUpperCase(); return /^[A-Z0-9]{6}$/.test(c) ? c : ''; };
 let A, F, auth, db;
@@ -90,6 +95,11 @@ const revuelve = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = aza
 const rango = (n) => Array.from({ length: n }, (_, i) => i);
 // Reparte a quién le regala cada quien; se repite hasta que nadie se tenga a sí mismo.
 function reparte(dan, reciben) { let v; do v = revuelve([...reciben]); while (v.some((x, k) => x === dan[k])); return v; }
+// Huella lenta a propósito, para que no se pueda adivinar el pase probando muchos.
+async function huella(id, codigo) {
+  const t = new TextEncoder(), k = await crypto.subtle.importKey('raw', t.encode(codigo), 'PBKDF2', false, ['deriveBits']);
+  return [...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: t.encode(`rifa ${id}`), iterations: 100000 }, k, 128))].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
 const conTiempo = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('sin-internet')), 15000))]);
 const ref = (id, ...resto) => F.doc(db, 'rifas', id, ...resto);
 
@@ -188,8 +198,8 @@ async function puerta() {
   const mias = q.docs.map((x) => ({ k: x.id, ...x.data() })), puede = !lleno() && (esNombres() || !mias.length);
   hoja(el('h1', {}, titulo(sala.d)),
     mias.map((m) => opcion('morado', 'ojo', `Ver el papelito de ${suNombre(m)}`, esNombres() ? 'A quién le va a dar regalo' : 'Qué le salió', (e) => hacer(e.target, () => abrir(m.k, suNombre(m))))),
-    puede && el('p', { style: 'margin-top:16px' }, mias.length ? '¿Alguien más va a usar este celular?' : esNombres() ? 'Elige tu nombre y luego un papelito. Ahí sale a quién le vas a dar regalo.' : 'Escribe tu nombre y elige un papelito.'),
-    puede && (mias.length ? opcion('naranja', 'persona', 'Elegir para otra persona', 'Escoge otro nombre y otro papelito', nombre) : boton('Comenzar', nombre, 'oro')),
+    puede && el('p', { style: 'margin-top:16px' }, mias.length ? '¿Alguien sin teléfono va a elegir en este celular?' : esNombres() ? 'Elige tu nombre y luego un papelito. Ahí sale a quién le vas a dar regalo.' : 'Escribe tu nombre y elige un papelito.'),
+    puede && (mias.length ? opcion('naranja', 'persona', 'Elegir para otra persona', 'Con el código que te dé el líder', pedirPase) : boton('Comenzar', nombre, 'oro')),
     !puede && !mias.length && el('p', {}, 'Ya se eligieron todos los papelitos.'),
     aviso(), boton('Ir al inicio', inicio, 'liga'));
 }
@@ -205,8 +215,23 @@ function nombre() {
     hacer(e.submitter, () => pedirTurno({ nombre: n, q: -1 }));
   } }, campo('Tu nombre', { id: 'minombre', maxLength: 40, autocomplete: 'name' }), aviso(), el('button', { className: 'oro' }, 'Seguir')), boton('Regresar', (e) => hacer(e.target, puerta), 'liga'));
 }
+// Segundo nombre en el mismo celular: el pase dice de quién es, así que entra directo con ese nombre.
+function pedirPase() {
+  sala.fase = 'pase'; sala.quiero = null;
+  hoja(el('h2', {}, 'Elegir para otra persona'), el('p', {}, 'En cada celular se elige con un solo nombre. Si alguien no tiene teléfono, pídele al líder un código para esa persona.'), el('form', { onsubmit: (e) => {
+    e.preventDefault();
+    const c = valor('pase').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (c.length !== PASE) return di(`Ese código tiene ${PASE} letras y números.`);
+    hacer(e.submitter, async () => {
+      const esta = sala, h = await huella(esta.id, c); if (sala !== esta || esta.d.borrador) return;
+      const q = rango(esta.d.nombres.length).find((i) => esta.d.pases?.[i] === h && esta.d.nombres[i] && !esta.d.hechos.includes(i));
+      if (q === undefined) return di('Ese código no es válido o ya se usó. Pide otro al líder.');
+      await pedirTurno({ nombre: esta.d.nombres[q], q });
+    });
+  } }, campoCodigo('Código para esa persona', 'pase', PASE), aviso(), el('button', { className: 'oro' }, 'Seguir')), boton('Regresar', (e) => hacer(e.target, puerta), 'liga'));
+}
 function listaNombres() {
-  document.getElementById('lista').replaceChildren(...sala.d.nombres.map((n, q) => { const b = boton(n, () => hacer(b, () => pedirTurno({ nombre: n, q }))); b.disabled = sala.d.hechos.includes(q); return b; }));
+  document.getElementById('lista').replaceChildren(...sala.d.nombres.map((n, q) => { const b = boton(n, () => hacer(b, () => pedirTurno({ nombre: n, q }))); b.disabled = sala.d.hechos.includes(q); b.hidden = !n; return b; }));
 }
 
 // ---------- Turnos: solo una persona a la vez ----------
@@ -451,8 +476,9 @@ function panel() {
     }) : [el('p', {}, 'Todavía no hay rifas. Hazla en «Crear una nueva».')]));
   }, (e) => di(textoError(e)));
 }
+const quitados = (r) => r.nombres.filter((n) => !n).length;
 const cuantos = (n) => `${n} ${n === 1 ? 'nombre' : 'nombres'}`;
-const avance = (r) => (r.borrador ? `en preparación, ${cuantos(r.nombres.length)}` : r.tipo === 'nombres' ? `ya eligieron ${r.papeles.length} de ${r.total} personas` : `van ${r.papeles.length} de ${r.total} papelitos abiertos`);
+const avance = (r) => (r.borrador ? `en preparación, ${cuantos(r.nombres.length)}` : r.tipo === 'nombres' ? `ya eligieron ${r.papeles.length - quitados(r)} de ${r.total - quitados(r)} personas` : `van ${r.papeles.length} de ${r.total} papelitos abiertos`);
 // Toda la información de una rifa, en vivo.
 function verRifa(r) {
   offLider?.();
@@ -526,7 +552,7 @@ const comenzar = (id) => conTiempo(F.runTransaction(db, async (t) => {
 // Lo contrario de comenzar: borra el reparto y lo que se haya elegido, y deja la lista para seguir editándola.
 const aPreparar = (id) => conTiempo(F.runTransaction(db, async (t) => {
   const d = (await t.get(ref(id))).data(); if (!d || d.borrador) return;
-  t.update(ref(id), { borrador: true, total: 0, papeles: [], hechos: [], turno: null });
+  t.update(ref(id), { borrador: true, pases: {}, nombres: d.nombres.filter(Boolean), total: 0, papeles: [], hechos: [], turno: null });
   d.hechos.forEach((q) => t.delete(ref(id, 'tomas', String(q))));
   rango(d.total).forEach((i) => t.delete(ref(id, 'secretos', String(i))));
 }));
@@ -534,7 +560,7 @@ const aPreparar = (id) => conTiempo(F.runTransaction(db, async (t) => {
 function regreso(e) {
   const c = el('div');
   const normal = () => c.replaceChildren(opcion('naranja', 'papel', 'Regresar a preparación', 'Nadie puede elegir hasta que toques «Comenzar» otra vez', () => {
-    const n = e.datos.hechos.length, si = boton('Sí, regresar', () => hacer(si, () => aPreparar(e.datos.id)), 'naranja');
+    const n = e.datos.hechos.length - quitados(e.datos), si = boton('Sí, regresar', () => hacer(si, () => aPreparar(e.datos.id)), 'naranja');
     c.replaceChildren(el('div', { className: n ? 'peligro' : 'pregunta', role: 'alert' }, el('p', {}, el('strong', {}, '¿Regresarla a preparación? '),
       n ? `Ya ${n === 1 ? 'eligió 1 persona' : `eligieron ${n} personas`}. Eso se borra y tendrán que elegir otra vez cuando comiences.` : 'Nadie ha elegido todavía, así que no se pierde nada.', ' Los nombres y el código se quedan.'),
     el('div', { className: 'dos' }, si, boton('No', normal))));
@@ -581,6 +607,74 @@ const corrige = (id, n, nuevo) => conTiempo(F.runTransaction(db, async (t) => {
   if (l.some((y) => y !== n && igual(y) === igual(nuevo))) return `«${nuevo}» ya está en la lista.`;
   t.update(ref(id), { nombres: l.map((y) => (y === n ? nuevo : y)) }); return '';
 }));
+// Qué cambia al quitar a la persona "q". "quedan" son los demás, "eligio" quienes ya abrieron su papelito y "toca"
+// a quién le regala cada quien. Se reparten otra vez los que faltan y quien le regalaba a "q"; los demás siguen igual.
+function planQuita(q, quedan, eligio, toca) {
+  const dan = quedan.filter((i) => !eligio.has(i) || toca[i] === q);
+  const libres = () => quedan.filter((x) => !quedan.some((i) => !dan.includes(i) && toca[i] === x));
+  // Si solo queda uno y le tocaría a sí mismo, cambia con otra persona al azar.
+  if (dan.length === 1 && libres()[0] === dan[0]) { const o = quedan.filter((i) => i !== dan[0]); dan.push(o[azar(o.length)]); }
+  return { dan, reciben: reparte(dan, libres()), avisar: dan.filter((i) => eligio.has(i)) };
+}
+// Quita a alguien de un intercambio ya comenzado. Regresa { mal } o { avisar }: los nombres de quienes ya habían
+// elegido y ahora le regalan a otra persona. Con "ver" solo lo calcula, sin cambiar nada.
+const quitaTarde = (id, n, ver) => conTiempo(F.runTransaction(db, async (t) => {
+  const d = (await t.get(ref(id))).data(), q = d ? d.nombres.indexOf(n) : -1;
+  if (q < 0) return { mal: 'Ese nombre ya cambió. Revisa la lista.' };
+  const quedan = rango(d.total).filter((i) => i !== q && d.nombres[i]), eligio = new Set(d.hechos);
+  if (quedan.length < 3) return { mal: 'Deben quedar al menos 3 personas.' };
+  const toca = {}; (await Promise.all(quedan.map((i) => t.get(ref(id, 'secretos', String(i)))))).forEach((x, j) => { toca[quedan[j]] = x.data()?.v; });
+  if (quedan.some((i) => toca[i] === undefined)) return { mal: 'A esta rifa le faltan papelitos. Bórrala y crea otra.' };
+  const { dan, reciben, avisar } = planQuita(q, quedan, eligio, toca), nombres = avisar.map((i) => d.nombres[i]);
+  if (ver) return { avisar: nombres };
+  const doblados = rango(d.total).filter((i) => !d.papeles.includes(i)), nuevo = { nombres: d.nombres.map((x, i) => (i === q ? '' : x)), [`pases.${q}`]: F.deleteField() };
+  if (eligio.has(q)) t.delete(ref(id, 'tomas', String(q)));
+  else { nuevo.hechos = [...d.hechos, q]; nuevo.papeles = [...d.papeles, doblados[azar(doblados.length)]]; }
+  if (d.turno?.q === q) nuevo.turno = null;
+  t.update(ref(id), nuevo); t.delete(ref(id, 'secretos', String(q)));
+  dan.forEach((i, j) => t.set(ref(id, 'secretos', String(i)), { v: reciben[j] }));
+  return { avisar: nombres };
+}));
+// Genera el pase de una persona para que elija en el celular de alguien más. Si ya tenía uno, el anterior deja de servir.
+function prestado(e) {
+  const caja = el('div'), quien = el('select', { id: 'quienpase' }), dado = el('div'); let abierto = false, faltan = '';
+  const boton1 = opcion('naranja', 'telefono', 'Código para otro teléfono', 'Para alguien que no tiene celular', () => { abierto = true; pinta(); });
+  const forma = el('form', { className: 'pregunta', onsubmit: (x) => { x.preventDefault(); hacer(x.submitter, async () => {
+    const q = Number(quien.value), id = e.datos.id, n = e.datos.nombres[q], c = codigoNuevo(PASE), h = await huella(id, c);
+    const mal = await conTiempo(F.runTransaction(db, async (t) => {
+      const d = (await t.get(ref(id))).data();
+      if (!d || d.borrador || d.nombres[q] !== n || d.hechos.includes(q)) return `${n} ya eligió o cambió en la lista.`;
+      t.update(ref(id), { [`pases.${q}`]: h }); return '';
+    }));
+    if (mal) return di(mal);
+    const texto = `Código para ${n}: ${c}\nSirve una sola vez, para que ${n} elija su papelito en tu teléfono.\nEntra a ${enlace()} con el intercambio ${id}. Elige primero tu papelito, luego toca «Elegir para otra persona» y escribe el código.`;
+    dado.replaceChildren(el('p', { style: 'margin-top:14px' }, `Código para ${n}:`), el('p', { className: 'cod' }, c), el('p', { className: 'nota' }, 'Cópialo o mándalo ahora, porque después ya no se puede volver a ver. Si se pierde, genera otro.'),
+      el('a', { className: 'boton verde', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(texto)}` }, 'Mandar por WhatsApp'));
+    dado.scrollIntoView({ block: 'nearest' });
+  }); } }, el('p', {}, 'Cada celular elige con un solo nombre. Con este código, otra persona puede prestarle el suyo.'), el('label', {}, '¿Quién no tiene teléfono?', quien), el('button', { className: 'naranja' }, 'Generar código'), dado, boton('Cerrar', () => { abierto = false; dado.replaceChildren(); pinta(); }));
+  quien.onchange = () => dado.replaceChildren();
+  const pinta = () => caja.replaceChildren(abierto ? forma : boton1);
+  pinta();
+  // La lista solo se rehace si cambió quién falta, y conserva a la persona elegida.
+  return { caja, pinta(r) {
+    const l = r.nombres.map((n, q) => [n, q]).filter(([n, q]) => n && !r.hechos.includes(q)), j = JSON.stringify(l); if (j === faltan) return;
+    faltan = j; const antes = quien.value; quien.replaceChildren(...l.map(([n, q]) => el('option', { value: q }, n)));
+    if (l.some(([, q]) => String(q) === antes)) quien.value = antes;
+    boton1.disabled = !l.length; if (!l.length) { abierto = false; pinta(); }
+  } };
+}
+const enLista = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0]);
+// Botón «Quitar» de una rifa comenzada: primero pregunta y dice a quién le cambiaría su papelito.
+function quitador(id, n, listo) {
+  const b = boton('Quitar', () => hacer(b, async () => {
+    const { mal, avisar } = await quitaTarde(id, n, true); if (mal) return di(mal);
+    const f = b.closest('.fila'), antes = [...f.childNodes], si = boton('Sí, quitar', () => hacer(si, async () => { const x = await quitaTarde(id, n); if (x.mal) return di(x.mal); listo(n, x.avisar); }), 'alerta');
+    f.replaceChildren(el('div', { className: 'peligro', role: 'alert' }, el('p', {}, el('strong', {}, `¿Quitar a ${n}? `),
+      avisar.length ? `${enLista(avisar)} ya eligió, y su papelito va a cambiar: le tocará regalarle a otra persona.` : 'A nadie que ya eligió le cambia su papelito.'),
+    el('div', { className: 'dos' }, si, boton('No', () => f.replaceChildren(...antes)))));
+  }), 'naranja');
+  return b;
+}
 // Renglón con el nombre y «Cambiar», que lo vuelve un campo para escribir. "otro" crea un botón más.
 function filaNombre(id, n, otro) {
   const f = el('div', { className: 'fila' });
@@ -605,7 +699,7 @@ function preparacion(id) {
     b.disabled = nombres.length < 3;
     if (!pregunta || b.disabled) return inicia.replaceChildren(b);
     const si = boton('Sí, comenzar', () => hacer(si, async () => di(await comenzar(id))), 'verde');
-    inicia.replaceChildren(el('div', { className: 'pregunta', role: 'alert' }, el('p', {}, el('strong', {}, `¿Comenzar con ${cuantos(nombres.length)}? `), 'Después ya no se pueden quitar. Podrás corregirlos, y agregar a alguien mientras falten papelitos por elegir.'), el('div', { className: 'dos' }, si, boton('Todavía no', () => { pregunta = false; pintaInicia(); }))));
+    inicia.replaceChildren(el('div', { className: 'pregunta', role: 'alert' }, el('p', {}, el('strong', {}, `¿Comenzar con ${cuantos(nombres.length)}? `), 'Después podrás corregir o quitar nombres, y agregar a alguien mientras falten papelitos por elegir.'), el('div', { className: 'dos' }, si, boton('Todavía no', () => { pregunta = false; pintaInicia(); }))));
   };
   const quitar = (n) => boton('Quitar', (x) => { const b = x.target; if (b.textContent === 'Quitar') { b.textContent = '¿Seguro?'; setTimeout(() => (b.textContent = 'Quitar'), 4000); } else hacer(b, async () => di(await cambiaNombres(id, (l) => l.filter((y) => y !== n)))); }, 'naranja');
   const agrega = el('form', { onsubmit: (e) => { e.preventDefault(); hacer(e.submitter, async () => {
@@ -621,7 +715,7 @@ function preparacion(id) {
   } };
 }
 function tarjeta(r0) {
-  const nom = r0.tipo === 'nombres', prep = r0.borrador && preparacion(r0.id), mas = nom && !prep && emergencia(r0.id), h = el('h2'), av = el('p'), lista = el('div'), pie = el('div'), e = el('div', { className: 'rifa' });
+  const nom = r0.tipo === 'nombres', prep = r0.borrador && preparacion(r0.id), mas = nom && !prep && emergencia(r0.id), pase = nom && !prep && prestado({ get datos() { return e.datos; } }), h = el('h2'), av = el('p'), lista = el('div'), pie = el('div'), e = el('div', { className: 'rifa' });
   let todos = false, vez = 0, corrigiendo = false, escritos = '';
   e.dataset.id = r0.id; e.datos = r0;
   const copiador = (texto, dato) => { const b = boton(texto, async () => { try { await navigator.clipboard.writeText(dato()); b.textContent = 'Copiado'; setTimeout(() => (b.textContent = texto), 2000); } catch { di('No se pudo copiar. Usa el botón de WhatsApp.'); } }, 'claro'); return b; };
@@ -629,12 +723,14 @@ function tarjeta(r0) {
   const pintaVer = () => (todos ? decora(ver, 'morado', 'ojo', 'Ocultar a quién le tocó') : decora(ver, 'morado', 'ojo', 'Ver a quién le tocó cada quien', 'Muestra la lista completa'));
   const ver = nom && boton('', () => { todos = !todos; pintaVer(); pintaLista(); });
   if (ver) pintaVer();
-  const lapiz = nom && !prep && boton('', () => { corrigiendo = !corrigiendo; escritos = ''; pintaLapiz(); pintaLista(); });
-  const pintaLapiz = () => { decora(lapiz, 'turquesa', 'lapiz', corrigiendo ? 'Terminar de corregir' : 'Corregir nombres', corrigiendo ? '' : 'Por si hay un error o un apodo'); ver.hidden = corrigiendo; };
+  const lapiz = nom && !prep && boton('', () => { corrigiendo = !corrigiendo; escritos = ''; noticia.hidden = true; pintaLapiz(); pintaLista(); });
+  const noticia = el('p', { className: 'pregunta', role: 'status', hidden: true });
+  const quitado = (n, l) => { noticia.textContent = `Quitaste a ${n}. ${l.length ? `Avísale a ${enLista(l)} que vuelva a abrir su papelito, porque ahora le regala a otra persona.` : 'Nadie más tiene que hacer nada.'}`; noticia.hidden = false; noticia.scrollIntoView({ block: 'nearest' }); };
+  const pintaLapiz = () => { decora(lapiz, 'turquesa', 'lapiz', corrigiendo ? 'Terminar de editar' : 'Corregir o quitar nombres', corrigiendo ? '' : 'Por si hay un error o alguien ya no va'); ver.hidden = corrigiendo; };
   if (lapiz) pintaLapiz();
   e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av, prep ? prep.inicia : '',
-    grupo('pino', 'mensaje', 'Invitar', nom ? 'Mandar el código por WhatsApp o copiarlo' : 'Mandar el enlace por WhatsApp o copiarlo', wa, el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos)))),
-    prep ? grupo('rojo', 'persona', 'Nombres', 'Agregar, cambiar o quitar', ...prep.dentro) : grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lapiz || '', lista, mas ? mas.e : ''),
+    grupo('pino', 'mensaje', 'Invitar', nom ? (prep ? 'Mandar el código por WhatsApp o copiarlo' : 'Mandar el código, o dar uno a quien no tiene teléfono') : 'Mandar el enlace por WhatsApp o copiarlo', wa, el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos))), pase ? pase.caja : ''),
+    prep ? grupo('rojo', 'persona', 'Nombres', 'Agregar, cambiar o quitar', ...prep.dentro) : grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lapiz || '', nom && !prep ? noticia : '', lista, mas ? mas.e : ''),
     grupo('oro', 'lapiz', 'Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)), nom && !prep ? regreso(e) : '',
     (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie));
   const normal = () => pie.replaceChildren(opcion('alerta', 'alerta', 'Borrar esta rifa', 'La elimina para siempre', () => {
@@ -645,14 +741,14 @@ function tarjeta(r0) {
   async function pintaLista() {
     const r = e.datos, turno = ++vez;
     if (corrigiendo) { // sin redibujar cuando alguien elige, para no borrar lo que se está escribiendo
-      if (escritos !== r.nombres.join('\n')) { escritos = r.nombres.join('\n'); lista.replaceChildren(...r.nombres.map((n) => filaNombre(r.id, n))); }
+      if (escritos !== r.nombres.join('\n')) { escritos = r.nombres.join('\n'); lista.replaceChildren(...r.nombres.filter(Boolean).map((n) => filaNombre(r.id, n, () => quitador(r.id, n, quitado)))); }
       return;
     }
     try {
       const [t, s] = await Promise.all([F.getDocs(F.collection(db, 'rifas', r.id, 'tomas')), nom && !todos ? null : F.getDocs(F.collection(db, 'rifas', r.id, 'secretos'))]);
       if (turno !== vez) return;
       const T = new Map(t.docs.map((x) => [x.id, x.data()])), N = s && new Map(s.docs.map((x) => [x.id, x.data().v]));
-      const filas = nom ? r.nombres.map((n, i) => { const k = String(i), ya = T.has(k); return [k, ya && todos ? `${n} le regala a ${r.nombres[N.get(k)]}` : n, ya]; })
+      const filas = nom ? r.nombres.map((n, i) => { const k = String(i), ya = T.has(k); return [k, ya && todos ? `${n} le regala a ${r.nombres[N.get(k)]}` : n, ya, !n]; }).filter((x) => !x[3])
         // Todos los números en orden con su dueño, y al final quienes sacaron un papelito vacío.
         : [...[...N].filter(([, v]) => v).sort((a, b) => a[1] - b[1]).map(([k, v]) => [k, `${v}. ${T.get(k)?.nombre || 'No ha salido'}`, T.has(k), !T.has(k)]),
           ...[...T].filter(([k]) => !N.get(k)).map(([k, x]) => [k, `Sin número: ${x.nombre}`, true])];
@@ -660,7 +756,7 @@ function tarjeta(r0) {
         !solo && !ya && el('b', {}, 'Falta'), nom && ya && !todos && boton('Mostrar', (x) => hacer(x.target, () => mostrar(r, k)), 'morado'), ya && boton('Liberar', (x) => { if (x.target.textContent === 'Liberar') { x.target.textContent = '¿Seguro?'; setTimeout(() => (x.target.textContent = 'Liberar'), 4000); } else hacer(x.target, () => liberar(r.id, k)); }, 'naranja'))));
     } catch (x) { di(textoError(x)); }
   }
-  e.pinta = () => { const r = e.datos, a = avance(r); h.textContent = titulo(r); av.textContent = a[0].toUpperCase() + a.slice(1); wa.href = `https://wa.me/?text=${encodeURIComponent(mensaje(r))}`; mas && mas.pinta(r); prep ? prep.pinta(r.nombres) : pintaLista(); };
+  e.pinta = () => { const r = e.datos, a = avance(r); h.textContent = titulo(r); av.textContent = a[0].toUpperCase() + a.slice(1); wa.href = `https://wa.me/?text=${encodeURIComponent(mensaje(r))}`; mas && mas.pinta(r); pase && pase.pinta(r); prep ? prep.pinta(r.nombres) : pintaLista(); };
   e.pinta();
   return e;
 }
@@ -672,7 +768,7 @@ async function liberar(id, k) {
     const nom = d.tipo === 'nombres', hechos = d.hechos.filter((x) => String(x) !== k), papeles = d.papeles.filter((x) => x !== toma.papel);
     const libres = rango(d.total).filter((i) => !(nom ? hechos : papeles).includes(i));
     const v = (await Promise.all(libres.map((i) => t.get(ref(id, 'secretos', String(i)))))).map((x) => x.data().v), nuevo = nom ? reparte(libres, v) : revuelve(v);
-    t.update(ref(id), { hechos, papeles, turno: null }); t.delete(ref(id, 'tomas', k));
+    t.update(ref(id), { hechos, papeles, turno: null, ...(nom && { [`pases.${k}`]: F.deleteField() }) }); t.delete(ref(id, 'tomas', k)); // el pase que usó ya no sirve
     libres.forEach((i, j) => t.set(ref(id, 'secretos', String(i)), { v: nuevo[j] }));
   }));
 }
