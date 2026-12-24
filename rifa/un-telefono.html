@@ -50,8 +50,9 @@ textarea{display:block;resize:vertical;line-height:1.4}
 #fiesta i{position:absolute;left:50%;top:45%;width:12px;height:18px;border-radius:2px;opacity:0;animation:vuela var(--d) cubic-bezier(.15,.7,.5,1) var(--e) both}
 @keyframes vuela{0%{opacity:1;transform:translate(0,0) rotate(0)}35%{opacity:1;transform:translate(calc(var(--x)*.8),var(--y)) rotate(calc(var(--g)*.4))}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),75vh) rotate(var(--g))}}
 @media(prefers-reduced-motion:reduce){#fiesta{display:none}.viva{animation:none}}
+.hoja .cerrar{float:right;position:sticky;top:8px;z-index:3;display:grid;place-items:center;width:48px;height:48px;min-height:0;margin:-16px -16px 0 8px;padding:0;border:2px solid var(--rojo);border-radius:50%;background:#fff;color:var(--rojo);font-size:22px;line-height:1}
 #nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px 16px;text-align:left}
-#nums div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;min-height:48px}#nums b{display:grid;place-items:center;height:44px;border-radius:8px;background:#e6ddc9;font-size:20px}#nums .salio b{background:#1c4fa0;color:#fff}#nums span{color:#6b4a50}#nums input{margin:0}#nums .salio{grid-template-columns:52px minmax(0,1fr) auto}#nums .salio button{width:auto;min-width:44px;min-height:44px;margin:0;padding:0 10px;font-size:15px;color:var(--rojo);border-color:#e6b9bd}
+#nums div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;min-height:48px}#nums b{display:grid;place-items:center;height:44px;border-radius:8px;background:#e6ddc9;font-size:20px}#nums .salio b{background:#1c4fa0;color:#fff}#nums span{color:#6b4a50}#nums input{margin:0}
 #listaN .hoja{width:min(100%,900px)}#mesa button small{display:block;font-size:max(11px,.5em);line-height:1.15;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:699px){#verLista i{display:none}#acc{gap:6px}#acc button{padding:8px 11px}}#verLista i{font-style:normal}
 #num{white-space:nowrap}#num.tres{font-size:min(28vw,230px)}@media(min-width:440px){#num.tres{font-size:min(28vw,125px)}}@media(min-width:800px) and (min-height:600px){#num.tres{font-size:225px}}
@@ -71,7 +72,7 @@ textarea{display:block;resize:vertical;line-height:1.4}
 
 <div class="capa" id="ver" role="dialog" aria-modal="true" aria-labelledby="toco" hidden><div class="hoja"><p class="viva" id="viva" hidden>¡Felicidades!</p><h2 id="toco">Te tocó el número</h2><p id="num"></p><p id="frase"></p><label id="campoN" hidden>Agregar nombre (opcional)<input id="duenoN" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="¿De quién es este número?"></label><button class="oro" id="listo">Listo, sigue otra persona</button></div></div>
 
-<div class="capa" id="listaN" role="dialog" aria-modal="true" aria-labelledby="ln" hidden><div class="hoja"><h2 id="ln">Lista de números</h2><p id="lnr"></p><div id="nums"></div><p id="lne" role="status"></p><button id="copiaN">Copiar la lista</button><button class="oro" id="cierraN">Regresar a los papelitos</button></div></div>
+<div class="capa" id="listaN" role="dialog" aria-modal="true" aria-labelledby="ln" hidden><div class="hoja"><button class="cerrar" id="xLista" aria-label="Cerrar la lista">✕</button><h2 id="ln">Lista de números</h2><p id="lnr"></p><div id="nums"></div><p id="lne" role="status"></p><button id="copiaN">Copiar la lista</button><button class="oro" id="cierraN">Regresar a los papelitos</button></div></div>
 
 <div class="capa" id="quien" role="dialog" aria-modal="true" aria-labelledby="qt" hidden><div class="hoja"><h2 id="qt">¿Quién va a elegir?</h2><p>Toca tu nombre y luego escoge un papelito.</p><div id="lista"></div><button id="opc2">Opciones</button></div></div>
 
@@ -127,14 +128,9 @@ const nombreDe=n=>s.quien?.[n]||'';
 function ponNombre(n,v){v=v.replace(/\s+/g,' ').trim();s.quien={...s.quien};if(v)s.quien[n]=v;else delete s.quien[n];guarda();const i=s.nums.indexOf(n);if(i>=0)marca(i)}
 const salidos=()=>new Set(s.abiertos.map(i=>s.nums[i]).filter(n=>n));
 function listaNumeros(){const sal=salidos(),todos=s.nums.filter(n=>n).sort((a,b)=>a-b);
- $('lnr').textContent=`Salieron ${sal.size} de ${todos.length} números. Toca un nombre para corregirlo, o la ✕ para borrarlo.`;$('lne').textContent='';
+ $('lnr').textContent=`Salieron ${sal.size} de ${todos.length} números. Toca un nombre para corregirlo.`;$('lne').textContent='';
  $('nums').replaceChildren(...todos.map(n=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=n;d.append(b);
-  if(sal.has(n)){d.className='salio';const c=document.createElement('input');c.id='dueno-'+n;c.maxLength=40;c.autocomplete='off';c.placeholder='Agregar nombre';c.setAttribute('aria-label',`Nombre del número ${n}`);c.value=nombreDe(n);
-   // La tachita borra el nombre y se vuelve «Deshacer», por si se tocó por error.
-   const x=document.createElement('button');let antes='';const pon=v=>{c.value=v;ponNombre(n,v);pinta()};
-   const pinta=()=>{x.hidden=!c.value&&!antes;x.textContent=c.value?'✕':'Deshacer';x.setAttribute('aria-label',c.value?`Borrar el nombre del número ${n}`:`Regresar el nombre del número ${n}`)};
-   x.type='button';x.onclick=()=>{if(c.value){antes=c.value;pon('')}else{const v=antes;antes='';pon(v)}};
-   c.oninput=()=>{antes='';ponNombre(n,c.value);pinta()};pinta();d.append(c,x)}
+  if(sal.has(n)){d.className='salio';const c=document.createElement('input');c.id='dueno-'+n;c.maxLength=40;c.autocomplete='off';c.placeholder='Agregar nombre';c.setAttribute('aria-label',`Nombre del número ${n}`);c.value=nombreDe(n);c.oninput=()=>ponNombre(n,c.value);d.append(c)}
   else{const t=document.createElement('span');t.textContent='No ha salido';d.append(t)}return d}));$('listaN').hidden=false;$('listaN').scrollTop=0}
 function texto(){$('verLista').hidden=modo!=='num';$('turno').textContent=modo==='nom'&&turno!==null?`${s.nombres[turno]}, elige un papelito`:modo==='nom'&&s.abiertos.length===total()?'¡Ya eligieron todos!':'Elige un papelito';
  if(modo==='nom'){const q=total()-s.abiertos.length;$('quedan').textContent=q?`Faltan ${q} de ${total()} personas`:`${total()} personas tienen a quién regalarle`;return}
@@ -216,7 +212,7 @@ $('acepta').onclick=()=>{$('seguro').hidden=true;const i=elegido,abre=window.rom
  s.abiertos.push(i);guarda();texto();const n=s.nums[i];abre(()=>{marca(i);muestra(n?'Te tocó el número':'Esta vez no te tocó número',n,s.frase)})};
 $('listo').onclick=()=>{document.getElementById('fiesta')?.remove();$('ver').hidden=true;$('frase').textContent='';sigue()};
 $('duenoN').oninput=e=>ponNombre(+$('num').textContent,e.target.value);$('duenoN').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('listo').click()};
-$('verLista').onclick=listaNumeros;$('cierraN').onclick=()=>{$('listaN').hidden=true};
+$('verLista').onclick=listaNumeros;$('cierraN').onclick=$('xLista').onclick=()=>{$('listaN').hidden=true};
 $('copiaN').onclick=async()=>{const sal=salidos(),t=s.nums.filter(n=>n).sort((a,b)=>a-b).map(n=>`${n}. ${sal.has(n)?nombreDe(n)||'Sin nombre':'No ha salido'}`).join('\n');try{await navigator.clipboard.writeText(t);$('lne').textContent='Lista copiada.'}catch{$('lne').textContent='No se pudo copiar en este navegador.'}};
 $('opc').onclick=$('opc2').onclick=menu;$('cerrar').onclick=$('no').onclick=()=>{$('menu').hidden=true;sigue()};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{cambia(b.dataset.m);menu()});

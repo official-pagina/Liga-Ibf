@@ -61,6 +61,7 @@ summary{list-style:none;touch-action:manipulation}summary::-webkit-details-marke
 .grupo>summary::after{content:"";width:11px;height:11px;margin:0 4px 6px 0;border:solid;border-width:0 3px 3px 0;rotate:45deg}.grupo[open]>summary::after{rotate:225deg;margin-bottom:-6px}
 .dentro{padding:14px 12px 14px}.dentro>:first-child{margin-top:0}.dentro>div:first-child>.opcion{margin-top:0}
 .donde{margin:0 0 18px 14px;padding-left:12px;border-left:3px solid #e9c98a}
+.hoja .cerrar{float:right;position:sticky;top:8px;z-index:3;display:grid;place-items:center;width:48px;height:48px;min-height:0;margin:-16px -16px 0 8px;padding:0;border:2px solid var(--rojo);border-radius:50%;background:#fff;color:var(--rojo);font-size:22px;line-height:1}
 summary{cursor:pointer}
 .viva{font:400 clamp(28px,9.5vw,40px)/1.1 Chango,Nunito,sans-serif;color:#12763f;margin:0 0 10px;animation:salta .7s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes salta{from{transform:scale(.2) rotate(-8deg)}}
@@ -78,5 +79,5 @@ main#app:has(>.brota){padding:8px;place-items:center}.brota{width:min(100%,740px
 </style>
 <script src="efectos.js?v=3"></script></head><body><main id="app"><p>Cargando la rifa…</p></main>
 <noscript>Activa JavaScript para usar la rifa.</noscript>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}); // guarda la rifa de un solo teléfono para usarla sin internet</script></body></html>

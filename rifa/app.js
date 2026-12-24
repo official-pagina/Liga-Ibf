@@ -493,7 +493,8 @@ const avance = (r) => (r.borrador ? `en preparación, ${cuantos(r.nombres.length
 function verRifa(r) {
   offLider?.();
   const t = tarjeta(r);
-  hoja(t, aviso(), boton('Regresar al panel', panel, 'tinta'));
+  const x = boton('✕', panel, 'cerrar'); x.setAttribute('aria-label', 'Regresar al panel');
+  hoja(x, t, aviso(), boton('Regresar al panel', panel, 'tinta'));
   app.firstChild.classList.add('ancha');
   offLider = F.onSnapshot(ref(r.id), (s) => { if (!s.exists() || (!principal && !s.data().socios.includes(yo()))) return panel(); if (!!s.data().borrador !== !!r.borrador) return verRifa({ id: s.id, ...s.data() }); t.datos = { id: s.id, ...s.data() }; t.pinta(); }, (e) => di(textoError(e)));
 }
