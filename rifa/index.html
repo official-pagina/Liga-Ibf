@@ -68,7 +68,14 @@ summary{cursor:pointer}
 #fiesta i{position:absolute;left:50%;top:45%;width:12px;height:18px;border-radius:2px;opacity:0;animation:vuela var(--d) cubic-bezier(.15,.7,.5,1) var(--e) both}
 @keyframes vuela{0%{opacity:1;transform:translate(0,0) rotate(0)}35%{opacity:1;transform:translate(calc(var(--x)*.8),var(--y)) rotate(calc(var(--g)*.4))}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),75vh) rotate(var(--g))}}
 @media(prefers-reduced-motion:reduce){#fiesta{display:none}.viva{animation:none}}
+.grande{white-space:nowrap}.grande.tres{font-size:min(28vw,125px)}
+/* Teléfono acostado: el resultado cabe completo, con el número a la izquierda y lo demás a la derecha. */
+@media(max-height:500px) and (orientation:landscape){
+.capa{padding:8px}#seguro .hoja{width:min(100%,560px);padding:14px 20px}
+main#app:has(>.brota){padding:8px;place-items:center}.brota{width:min(100%,740px);padding:14px 20px}.brota h2{font-size:23px;margin-bottom:8px}.brota .viva{font-size:32px;margin-bottom:4px}.brota .frase{font-size:clamp(30px,15vh,56px);margin:10px 0}
+.brota:has(.grande){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:20px;align-items:center;align-content:center}
+.brota:has(.grande)>:not(.grande){grid-column:2}.brota>.grande{grid-area:1/1/4/2;font-size:min(56vh,25vw,190px);line-height:1}.brota>.grande.tres{font-size:min(42vh,16vw,130px)}}
 </style>
 <script src="efectos.js?v=3"></script></head><body><main id="app"><p>Cargando la rifa…</p></main>
 <noscript>Activa JavaScript para usar la rifa.</noscript>
-<script type="module" src="app.js?v=3"></script></body></html>
+<script type="module" src="app.js?v=4"></script></body></html>

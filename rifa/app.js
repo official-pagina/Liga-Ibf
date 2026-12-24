@@ -344,7 +344,7 @@ function fiesta() {
 function resultado(d, v, n, seguir, nuevo = false) {
   const nom = d.tipo === 'nombres';
   hoja(v && !nom ? el('p', { className: 'viva' }, '¡Felicidades!') : null, el('h2', {}, nom ? `${n}, le vas a dar regalo a` : v ? `${n}, te tocó el número` : `${n}, esta vez no te tocó número`),
-    v && !nom ? el('p', { className: 'grande' }, String(v)) : el('p', { className: 'frase' }, nom ? d.nombres[v] : d.frase),
+    v && !nom ? el('p', { className: v > 99 ? 'grande tres' : 'grande' }, String(v)) : el('p', { className: 'frase' }, nom ? d.nombres[v] : d.frase),
     nom && el('p', {}, 'Es secreto, no se lo digas a nadie.'), boton('Listo', seguir, 'oro'));
   app.firstChild.classList.add('brota');
   if (nuevo && v && !nom) fiesta();

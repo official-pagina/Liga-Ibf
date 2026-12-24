@@ -52,6 +52,14 @@ textarea{display:block;resize:vertical;line-height:1.4}
 #nums div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;min-height:48px}#nums b{display:grid;place-items:center;height:44px;border-radius:8px;background:#e6ddc9;font-size:20px}#nums .salio b{background:#1c4fa0;color:#fff}#nums span{color:#6b4a50}#nums input{margin:0}
 #listaN .hoja{width:min(100%,900px)}#mesa button small{display:block;font-size:max(11px,.5em);line-height:1.15;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:699px){#verLista i{display:none}#acc{gap:6px}#acc button{padding:8px 11px}}#verLista i{font-style:normal}
+#num{white-space:nowrap}#num.tres{font-size:min(28vw,230px)}@media(min-width:440px){#num.tres{font-size:min(28vw,125px)}}@media(min-width:800px) and (min-height:600px){#num.tres{font-size:225px}}
+/* Teléfono acostado (así se proyecta): el resultado cabe completo, con el número a la izquierda y lo demás a la derecha. */
+@media(max-height:500px) and (orientation:landscape){
+.capa{padding:8px}.hoja{padding:14px 20px}h2{font-size:23px;margin-bottom:8px}#seguro .hoja{width:min(100%,560px)}
+#ver .hoja{width:min(100%,740px)}#ver h2{font-size:23px}#ver .viva{font-size:32px;margin-bottom:4px}#frase{font-size:clamp(30px,15vh,56px);margin:10px 0}
+#ver .hoja:has(#num:not([hidden])){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:20px;align-items:center;align-content:center}
+#ver .hoja:has(#num:not([hidden]))>:not(#num){grid-column:2}#ver .hoja>#num{grid-area:1/1/5/2;font-size:min(56vh,25vw,190px);line-height:1}#ver #num.tres{font-size:min(42vh,16vw,130px)}
+#ver label{margin-top:4px}#ver button{margin-top:8px}}
 </style>
 <script src="efectos.js?v=3"></script></head><body>
 <header><div><h1 id="turno">Elige un papelito</h1><p id="quedan" aria-live="polite"></p></div><div id="acc"><button id="llena" hidden>Pantalla completa</button><button id="verLista" hidden>Lista<i> de números</i></button><button id="opc">Opciones</button></div></header>
@@ -142,7 +150,7 @@ function fiesta() {
   }
   document.body.append(f); setTimeout(() => f.remove(), 4800);
 }
-function muestra(titulo,num,frase){$('viva').hidden=!num;if(num)fiesta();$('toco').textContent=titulo;$('num').textContent=num||'';$('num').hidden=!num;$('frase').textContent=frase;$('frase').hidden=!!num;$('campoN').hidden=!num;$('duenoN').value=num?nombreDe(num):'';$('ver').hidden=false;$(num&&matchMedia('(hover:hover) and (pointer:fine)').matches?'duenoN':'listo').focus({preventScroll:true})}
+function muestra(titulo,num,frase){$('viva').hidden=!num;if(num)fiesta();$('toco').textContent=titulo;$('num').textContent=num||'';$('num').className=num>99?'tres':'';$('num').hidden=!num;$('frase').textContent=frase;$('frase').hidden=!!num;$('campoN').hidden=!num;$('duenoN').value=num?nombreDe(num):'';$('ver').hidden=false;$(num&&matchMedia('(hover:hover) and (pointer:fine)').matches?'duenoN':'listo').focus({preventScroll:true})}
 function nueva({p,m,f,nombres}){if(nombres)try{localStorage.removeItem(L)}catch{}turno=null;s=nombres?{nombres,toca:reparte(nombres.map((_,i)=>i),nombres.map((_,i)=>i)),abiertos:[]}:{nums:revuelve(Array.from({length:p},(_,i)=>i<m?i+1:0)),abiertos:[],frase:f};guarda();pinta();$('menu').hidden=true;sigue()}
 function menu(){turno=null;$('quien').hidden=true;if(s)texto();$('elige').hidden=false;$('conf').hidden=true;$('error').textContent=$('bien').textContent='';
  const N=modo==='nom',a=s?s.abiertos.length:0;$('fnum').hidden=N;$('fnom').hidden=!N;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===modo));
