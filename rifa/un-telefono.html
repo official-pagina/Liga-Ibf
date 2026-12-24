@@ -35,7 +35,7 @@ textarea{display:block;resize:vertical;line-height:1.4}
 #error{margin:12px 0 0;color:var(--rojo);font-weight:800}
 #frase{font:400 clamp(34px,10vw,46px)/1.15 Chango,Nunito,sans-serif;color:var(--rojo);margin:26px 0;overflow-wrap:anywhere}
 #num{font:400 clamp(120px,42vw,190px)/1.15 Chango,Nunito,sans-serif;color:var(--rojo);margin:0}
-#ver .hoja{animation:voltea .5s ease-out}@keyframes voltea{from{transform:scaleX(0)}}
+#ver .hoja{animation:brota .45s cubic-bezier(.2,1.4,.4,1)}@keyframes brota{from{transform:scale(.5);opacity:0}}
 @media(prefers-reduced-motion:reduce){#ver .hoja{animation:none}}
 .viva{font:400 clamp(28px,9.5vw,40px)/1.1 Chango,Nunito,sans-serif;color:#12763f;margin:0 0 10px;animation:salta .7s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes salta{from{transform:scale(.2) rotate(-8deg)}}
@@ -48,7 +48,8 @@ textarea{display:block;resize:vertical;line-height:1.4}
 #nums div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;min-height:48px}#nums b{display:grid;place-items:center;height:44px;border-radius:8px;background:#e6ddc9;font-size:20px}#nums .salio b{background:#1c4fa0;color:#fff}#nums span{color:#6b4a50}#nums input{margin:0}
 #listaN .hoja{width:min(100%,900px)}#mesa button small{display:block;font-size:max(11px,.5em);line-height:1.15;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:699px){#verLista i{display:none}#acc{gap:6px}#acc button{padding:8px 11px}}#verLista i{font-style:normal}
-</style></head><body>
+</style>
+<script src="efectos.js"></script></head><body>
 <header><div><h1 id="turno">Elige un papelito</h1><p id="quedan" aria-live="polite"></p></div><div id="acc"><button id="llena" hidden>Pantalla completa</button><button id="verLista" hidden>Lista<i> de números</i></button><button id="opc">Opciones</button></div></header>
 <main id="mesa"></main>
 
@@ -169,9 +170,9 @@ function pide(d){if(!s?.abiertos.length)return nueva(d);pend=d;$('elige').hidden
 mesa.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!$('ver').hidden)return;if(modo==='nom'&&turno===null)return sigue();elegido=[...papeles()].indexOf(b);
  $('st').textContent=`¿Seguro que quieres el papelito ${etiqueta(elegido)}?`;$('sp').textContent=(modo==='nom'?`Vas a elegir como ${s.nombres[turno]}. `:'')+'Si aceptas, ya no lo puedes cambiar.';$('seguro').hidden=false;$('acepta').disabled=true;setTimeout(()=>{$('acepta').disabled=false},600);$('cancela').focus({preventScroll:true})};
 $('cancela').onclick=()=>{$('seguro').hidden=true};
-$('acepta').onclick=()=>{$('seguro').hidden=true;const i=elegido;
- if(modo==='nom'){if(turno===null)return sigue();const q=turno;s.abiertos.push([i,q]);turno=null;guarda();marca(i);texto();return muestra(`${s.nombres[q]}, le vas a dar regalo a`,0,s.nombres[s.toca[q]])}
- s.abiertos.push(i);guarda();marca(i);texto();const n=s.nums[i];muestra(n?'Te tocó el número':'Esta vez no te tocó número',n,s.frase)};
+$('acepta').onclick=()=>{$('seguro').hidden=true;const i=elegido,abre=window.romper?.(papeles()[i])||(f=>f());
+ if(modo==='nom'){if(turno===null)return sigue();const q=turno;s.abiertos.push([i,q]);turno=null;guarda();texto();return abre(()=>{marca(i);muestra(`${s.nombres[q]}, le vas a dar regalo a`,0,s.nombres[s.toca[q]])})}
+ s.abiertos.push(i);guarda();texto();const n=s.nums[i];abre(()=>{marca(i);muestra(n?'Te tocó el número':'Esta vez no te tocó número',n,s.frase)})};
 $('listo').onclick=()=>{document.getElementById('fiesta')?.remove();$('ver').hidden=true;$('frase').textContent='';sigue()};
 $('duenoN').oninput=e=>ponNombre(+$('num').textContent,e.target.value);$('duenoN').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('listo').click()};
 $('verLista').onclick=listaNumeros;$('cierraN').onclick=()=>{$('listaN').hidden=true};

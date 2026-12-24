@@ -306,6 +306,7 @@ async function elegir(i) {
   const esta = sala; if (esta.eligiendo || esta.d.papeles.includes(i)) return;
   esta.eligiendo = true; di('');
   const { nombre: n, q } = esta.quiero, k = String(esNombres() ? q : i);
+  const rompe = window.romper?.(papeles()[i]); // el papelito crece mientras se guarda, y se rompe cuando llega el resultado
   try {
     const b = F.writeBatch(db);
     b.set(ref(esta.id, 'tomas', k), { uid: yo(), nombre: n, papel: i, fecha: F.serverTimestamp() });
@@ -313,19 +314,22 @@ async function elegir(i) {
     esta.fase = 'abriendo';
     await conTiempo(b.commit());
   } catch (e) {
+    rompe?.quita();
     if (sala !== esta) return;
     esta.eligiendo = false;
     try { await puerta(); di(textoError(e)); } catch { terminoTiempo(); di(textoError(e)); }
     return;
   }
-  if (sala !== esta) return;
-  try { await abrir(k, n, true); } catch (e) { hoja(el('h2', {}, 'Ya elegiste tu papelito'), aviso(), boton('Ver mi papelito', (x) => hacer(x.target, () => abrir(k, n)), 'oro')); di(textoError(e)); }
+  if (sala !== esta) return rompe?.quita();
+  try { await abrir(k, n, rompe || ((f) => f())); } catch (e) { rompe?.quita(); hoja(el('h2', {}, 'Ya elegiste tu papelito'), aviso(), boton('Ver mi papelito', (x) => hacer(x.target, () => abrir(k, n)), 'oro')); di(textoError(e)); }
 }
-async function abrir(k, n, nuevo = false) {
+// rompe: solo la primera vez, para mostrar el resultado cuando se rompe el papelito.
+async function abrir(k, n, rompe) {
   const esta = sala, s = await conTiempo(F.getDoc(ref(esta.id, 'secretos', k)));
-  if (sala !== esta) return;
+  if (sala !== esta) return rompe?.quita?.();
   sala.fase = 'abierto';
-  resultado(sala.d, s.data().v, n, () => puerta().catch(() => inicio()), nuevo);
+  const ver = () => { if (sala === esta) resultado(sala.d, s.data().v, n, () => puerta().catch(() => inicio()), !!rompe); };
+  if (rompe) await rompe(ver); else ver();
 }
 // Confeti que sale del centro y se quita solo.
 function fiesta() {
@@ -342,7 +346,7 @@ function resultado(d, v, n, seguir, nuevo = false) {
   hoja(v && !nom ? el('p', { className: 'viva' }, '¡Felicidades!') : null, el('h2', {}, nom ? `${n}, le vas a dar regalo a` : v ? `${n}, te tocó el número` : `${n}, esta vez no te tocó número`),
     v && !nom ? el('p', { className: 'grande' }, String(v)) : el('p', { className: 'frase' }, nom ? d.nombres[v] : d.frase),
     nom && el('p', {}, 'Es secreto, no se lo digas a nadie.'), boton('Listo', seguir, 'oro'));
-  app.firstChild.classList.add('voltea');
+  app.firstChild.classList.add('brota');
   if (nuevo && v && !nom) fiesta();
 }
 
