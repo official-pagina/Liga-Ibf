@@ -831,4 +831,5 @@ try {
   await conTiempo(auth.authStateReady());
   inicio();
   addEventListener('hashchange', () => { if (delEnlace()) inicio(); });
-} catch (e) { hoja(el('h2', {}, 'No se pudo abrir la rifa'), el('p', {}, textoError(e)), boton('Intentar otra vez', () => location.reload(), 'oro')); }
+} catch (e) { hoja(el('h2', {}, 'No se pudo abrir la rifa'), el('p', {}, textoError(e)), boton('Intentar otra vez', () => location.reload(), 'oro'),
+  decora(el('a', { href: 'un-telefono.html' }), 'turquesa', 'telefono', 'En un solo teléfono', 'Esta rifa sirve sin internet')); }
