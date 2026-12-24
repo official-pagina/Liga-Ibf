@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Rifa de papelitos</title>
-<meta name="claude:search" content="Rifa de papelitos para un intercambio de regalos, con dos modos: números o nombres. La pantalla se llena de papelitos doblados y revueltos en secciones de color con etiquetas como B7, buena para proyectar; cada persona toca uno y se voltea. En números sale un número o una frase; en nombres sale a quién le va a dar regalo, sin que nadie se saque a sí mismo. Tómbola, sorteo, amigo secreto.">
+<meta name="claude:search" content="Rifa de papelitos para un intercambio de regalos, con dos modos: números o nombres. La pantalla se llena de papelitos doblados y revueltos numerados en orden y en secciones de color, buena para proyectar; cada persona toca uno y se voltea. En números sale un número o una frase; en nombres sale a quién le va a dar regalo, sin que nadie se saque a sí mismo. Tómbola, sorteo, amigo secreto.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -91,10 +91,9 @@ const okN=d=>{if(!d||![d.nombres,d.toca,d.abiertos].every(Array.isArray))return 
 // Reparte a quién le regala cada quien; se repite el sorteo hasta que nadie se tenga a sí mismo.
 function reparte(dan,reciben){let v;do v=revuelve([...reciben]);while(v.some((x,k)=>x===dan[k]));return v}
 const total=()=>modo==='num'?s.nums.length:s.nombres.length;
-// Secciones de 10 papelitos, cada una con su letra y color: así se puede pedir «B7» desde lejos.
+// Papelitos numerados del 1 al total, con un color distinto cada 10: así se puede pedir «el 27» desde lejos.
 const COLORES = [['#cf1f2e','#fff'],['#1f5fd0','#fff'],['#f5c400','#3a0a12'],['#1b7f38','#fff'],['#7431b8','#fff'],['#c94f00','#fff'],['#007c86','#fff'],['#cc2a75','#fff'],['#7a4a21','#fff'],['#4a5560','#fff']];
-const letra = (n) => (n < 26 ? '' : String.fromCharCode(64 + Math.floor(n / 26))) + String.fromCharCode(65 + (n % 26));
-const etiqueta = (i) => letra(Math.floor(i / 10)) + ((i % 10) + 1);
+const etiqueta = (i) => i + 1;
 const papeles=()=>mesa.querySelectorAll('button');
 function acomoda(){
   if(!s)return;const m=mesa,n=total();

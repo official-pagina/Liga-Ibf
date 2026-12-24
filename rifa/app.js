@@ -261,10 +261,9 @@ function terminoTiempo() {
 }
 
 // ---------- Mesa con los papelitos ----------
-// Secciones de 10 papelitos, cada una con su letra y color: así se puede pedir «B7» desde lejos.
+// Papelitos numerados del 1 al total, con un color distinto cada 10: así se puede pedir «el 27» desde lejos.
 const COLORES = [['#cf1f2e','#fff'],['#1f5fd0','#fff'],['#f5c400','#3a0a12'],['#1b7f38','#fff'],['#7431b8','#fff'],['#c94f00','#fff'],['#007c86','#fff'],['#cc2a75','#fff'],['#7a4a21','#fff'],['#4a5560','#fff']];
-const letra = (n) => (n < 26 ? '' : String.fromCharCode(64 + Math.floor(n / 26))) + String.fromCharCode(65 + (n % 26));
-const etiqueta = (i) => letra(Math.floor(i / 10)) + ((i % 10) + 1);
+const etiqueta = (i) => i + 1;
 function mesa() {
   sala.fase = 'mesa'; sala.inicio = Date.now(); sala.eligiendo = false;
   const papel = (i) => { const b = boton(etiqueta(i), () => confirmar(i)); b.style.setProperty('--r', `${((i * 37) % 7 - 3) * 0.5}deg`); b.setAttribute('aria-label', `Papelito ${etiqueta(i)}`); return b; };
