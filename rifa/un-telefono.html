@@ -51,7 +51,7 @@ textarea{display:block;resize:vertical;line-height:1.4}
 @keyframes vuela{0%{opacity:1;transform:translate(0,0) rotate(0)}35%{opacity:1;transform:translate(calc(var(--x)*.8),var(--y)) rotate(calc(var(--g)*.4))}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),75vh) rotate(var(--g))}}
 @media(prefers-reduced-motion:reduce){#fiesta{display:none}.viva{animation:none}}
 #nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px 16px;text-align:left}
-#nums div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;min-height:48px}#nums b{display:grid;place-items:center;height:44px;border-radius:8px;background:#e6ddc9;font-size:20px}#nums .salio b{background:#1c4fa0;color:#fff}#nums span{color:#6b4a50}#nums input{margin:0}
+#nums div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;min-height:48px}#nums b{display:grid;place-items:center;height:44px;border-radius:8px;background:#e6ddc9;font-size:20px}#nums .salio b{background:#1c4fa0;color:#fff}#nums span{color:#6b4a50}#nums input{margin:0}#nums .salio{grid-template-columns:52px minmax(0,1fr) auto}#nums .salio button{width:auto;min-width:44px;min-height:44px;margin:0;padding:0 10px;font-size:15px;color:var(--rojo);border-color:#e6b9bd}
 #listaN .hoja{width:min(100%,900px)}#mesa button small{display:block;font-size:max(11px,.5em);line-height:1.15;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:699px){#verLista i{display:none}#acc{gap:6px}#acc button{padding:8px 11px}}#verLista i{font-style:normal}
 #num{white-space:nowrap}#num.tres{font-size:min(28vw,230px)}@media(min-width:440px){#num.tres{font-size:min(28vw,125px)}}@media(min-width:800px) and (min-height:600px){#num.tres{font-size:225px}}
@@ -77,14 +77,14 @@ textarea{display:block;resize:vertical;line-height:1.4}
 
 <div class="capa" id="menu" role="dialog" aria-modal="true" aria-labelledby="tit" hidden><div class="hoja">
 <h2 id="tit">Preparar la rifa</h2>
-<div id="elige"><div id="modos" role="group" aria-label="Tipo de rifa"><button data-m="num">Números</button><button data-m="nom">Nombres</button></div>
+<div id="elige"><div id="modos" role="group" aria-label="Tipo de rifa"><button data-m="num">Regalo robado</button><button data-m="nom">Nombres</button></div>
 <form id="tarde" class="tarde" novalidate hidden><label>Agregar a alguien más<input id="nuevoN" maxlength="200" autocomplete="off" autocapitalize="words" placeholder="Escribe el nombre"></label><p>Lo que ya se eligió no cambia. Solo se revuelven los papelitos que faltan.</p><button class="verde">Agregar sin empezar de nuevo</button></form>
 <p id="lleno" class="tarde" hidden>Ya eligieron todos. Para agregar a alguien, primero toca «Volver a doblar el último».</p>
 <details id="corrige" class="tarde" hidden><summary>Corregir o quitar un nombre</summary><form id="fcorrige" novalidate><label>¿Cuál nombre?<select id="cual"></select></label><label>Escríbelo bien<input id="bienN" maxlength="40" autocomplete="off" autocapitalize="words"></label><button class="verde">Guardar el cambio</button><button type="button" id="quita" class="alerta">Quitar a esta persona</button></form><div id="pquita" hidden><p id="tquita" role="alert"></p><button class="alerta" id="siQ">Sí, quitar</button><button id="noQ">No</button></div></details>
 <form id="datos" novalidate>
 <div id="fnum">
 <label>¿Cuántas personas hay?<input id="personas" inputmode="numeric" maxlength="3" value="100"></label>
-<label>¿Cuántos números se reparten?<input id="numeros" inputmode="numeric" maxlength="3" value="40"></label>
+<label>¿Cuántos números con regalo hay?<input id="numeros" inputmode="numeric" maxlength="3" value="40"></label>
 <div class="tres"><button type="button" data-n="40">40</button><button type="button" data-n="50">50</button><button type="button" data-n="60">60</button></div>
 <label>Frase para los papelitos sin número<input id="texto" maxlength="60" value="¡Lo siento!"></label></div>
 <div id="fnom" hidden><label>Nombres, uno en cada renglón<textarea id="nombres" rows="7" autocapitalize="words" placeholder="Escribe aquí los nombres"></textarea></label></div>
@@ -127,9 +127,14 @@ const nombreDe=n=>s.quien?.[n]||'';
 function ponNombre(n,v){v=v.replace(/\s+/g,' ').trim();s.quien={...s.quien};if(v)s.quien[n]=v;else delete s.quien[n];guarda();const i=s.nums.indexOf(n);if(i>=0)marca(i)}
 const salidos=()=>new Set(s.abiertos.map(i=>s.nums[i]).filter(n=>n));
 function listaNumeros(){const sal=salidos(),todos=s.nums.filter(n=>n).sort((a,b)=>a-b);
- $('lnr').textContent=`Salieron ${sal.size} de ${todos.length} números. Toca un nombre para corregirlo.`;$('lne').textContent='';
+ $('lnr').textContent=`Salieron ${sal.size} de ${todos.length} números. Toca un nombre para corregirlo, o la ✕ para borrarlo.`;$('lne').textContent='';
  $('nums').replaceChildren(...todos.map(n=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=n;d.append(b);
-  if(sal.has(n)){d.className='salio';const c=document.createElement('input');c.id='dueno-'+n;c.maxLength=40;c.autocomplete='off';c.placeholder='Agregar nombre';c.setAttribute('aria-label',`Nombre del número ${n}`);c.value=nombreDe(n);c.oninput=()=>ponNombre(n,c.value);d.append(c)}
+  if(sal.has(n)){d.className='salio';const c=document.createElement('input');c.id='dueno-'+n;c.maxLength=40;c.autocomplete='off';c.placeholder='Agregar nombre';c.setAttribute('aria-label',`Nombre del número ${n}`);c.value=nombreDe(n);
+   // La tachita borra el nombre y se vuelve «Deshacer», por si se tocó por error.
+   const x=document.createElement('button');let antes='';const pon=v=>{c.value=v;ponNombre(n,v);pinta()};
+   const pinta=()=>{x.hidden=!c.value&&!antes;x.textContent=c.value?'✕':'Deshacer';x.setAttribute('aria-label',c.value?`Borrar el nombre del número ${n}`:`Regresar el nombre del número ${n}`)};
+   x.type='button';x.onclick=()=>{if(c.value){antes=c.value;pon('')}else{const v=antes;antes='';pon(v)}};
+   c.oninput=()=>{antes='';ponNombre(n,c.value);pinta()};pinta();d.append(c,x)}
   else{const t=document.createElement('span');t.textContent='No ha salido';d.append(t)}return d}));$('listaN').hidden=false;$('listaN').scrollTop=0}
 function texto(){$('verLista').hidden=modo!=='num';$('turno').textContent=modo==='nom'&&turno!==null?`${s.nombres[turno]}, elige un papelito`:modo==='nom'&&s.abiertos.length===total()?'¡Ya eligieron todos!':'Elige un papelito';
  if(modo==='nom'){const q=total()-s.abiertos.length;$('quedan').textContent=q?`Faltan ${q} de ${total()} personas`:`${total()} personas tienen a quién regalarle`;return}
@@ -222,7 +227,7 @@ $('datos').onsubmit=e=>{e.preventDefault();
  if(modo==='nom'){const{l,mal}=saca($('nombres').value);$('error').textContent=mal||(l.length<3?'Escribe al menos 3 nombres.':'');
   if(!$('error').textContent)pide({nombres:l});return}
  const p=Number($('personas').value),m=Number($('numeros').value),f=$('texto').value.trim()||'¡Lo siento!';
- $('error').textContent=!Number.isInteger(p)||p<2||p>300?'Escribe entre 2 y 300 personas.':!Number.isInteger(m)||m<1?'Escribe cuántos números se reparten.':m>p?'No puede haber más números que personas.':'';
+ $('error').textContent=!Number.isInteger(p)||p<2||p>300?'Escribe entre 2 y 300 personas.':!Number.isInteger(m)||m<1?'Escribe cuántos números con regalo hay.':m>p?'No puede haber más números que personas.':'';
  if(!$('error').textContent)pide({p,m,f})};
 $('regresar').onclick=()=>{const ult=s.abiertos.pop();if(modo==='num'&&s.quien)delete s.quien[s.nums[ult]];
  if(modo==='nom'){const ya=new Set(s.abiertos.map(a=>a[1])),l=s.nombres.map((_,i)=>i).filter(i=>!ya.has(i)),v=reparte(l,l.map(i=>s.toca[i]));l.forEach((i,k)=>s.toca[i]=v[k])}
