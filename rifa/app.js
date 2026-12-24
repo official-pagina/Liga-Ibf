@@ -107,7 +107,15 @@ function textoError(e) {
   return 'Algo falló. Intenta otra vez.';
 }
 // Evita dobles toques y muestra el error en la misma pantalla.
-async function hacer(b, f) { if (b) b.disabled = true; di(''); try { await f(); } catch (e) { di(textoError(e)); } finally { if (b) b.disabled = false; } }
+// Si el internet está lento, avisa que sigue trabajando para que no parezca atorada.
+async function hacer(tocado, f) {
+  const b = tocado?.closest('button') || tocado, lento = 'Conectando… El internet está lento.'; // el toque puede caer en el texto o el dibujo del botón
+  const quita = () => { const e = document.getElementById('error'); if (e?.textContent === lento) e.textContent = ''; };
+  if (b) b.disabled = true;
+  di('');
+  const reloj = setTimeout(() => di(lento), 1500);
+  try { await f(); quita(); } catch (e) { di(textoError(e)); } finally { clearTimeout(reloj); if (b) b.disabled = false; }
+}
 
 // ---------- Entrada ----------
 function inicio() {
@@ -368,8 +376,16 @@ async function revisaLider() {
   return s.exists();
 }
 function salirPanel() { offLider?.(); offLider = null; inicio(); }
-async function lider() {
-  if (await revisaLider()) return panel();
+function lider() {
+  // El líder principal ya tiene su cuenta en el celular: entra directo. A los demás se les muestra la pantalla
+  // de una vez, y si ese celular ya había entrado con código, pasa solo al panel cuando responda el internet.
+  if (auth.currentUser?.email) return revisaLider().then((si) => (si ? panel() : pideLider()));
+  pideLider();
+  if (!yo()) return;
+  const esta = app.firstChild;
+  revisaLider().then((si) => { if (si && esta.isConnected) panel(); }).catch((e) => { if (esta.isConnected) di(textoError(e)); });
+}
+function pideLider() {
   hoja(el('h2', {}, 'Entrar como líder'), el('form', { onsubmit: (e) => {
     e.preventDefault();
     const n = valor('minombre').replace(/\s+/g, ' '), codigo = valor('clavelider').toUpperCase().replace(/[^A-Z0-9]/g, '');
