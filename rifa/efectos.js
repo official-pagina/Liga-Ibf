@@ -28,10 +28,10 @@ html body,html body:has(.juego){background:#02040c;color:#fff}
 @keyframes fc{0%,100%{transform:scale(1,.7) translateY(4px);opacity:.75}35%{transform:scale(.9,1.25) translateY(-6px);opacity:1}70%{transform:scale(1.1,.85) translateY(0);opacity:.85}}
 .emb{animation:emb 1.8s ease-in-out infinite}
 @keyframes emb{0%,100%{opacity:.7}50%{opacity:1}}
-/* El contenido va delante, y abajo se deja libre el lugar del fuego. */
+/* El contenido va delante, y abajo se deja libre el lugar del fuego; si los papelitos no caben, bajan sobre él en vez de cortarse. */
 #app,body>header,#mesa{position:relative;z-index:1}
 #app:not(.juego){place-items:start center;padding:clamp(20px,6vh,60px) 16px calc(var(--fuego) + 25px)}
-#mesa{flex:1 1 0;margin-bottom:var(--fuego)}
+#mesa{flex:1 1 0;padding-bottom:calc(var(--fuego) + 14px)}
 #mesa button{box-shadow:0 3px 8px #0009}
 header h1,header p{text-shadow:0 2px 6px #000}
 header button{background:#0a142c;border-color:#9db8e6;color:#fff}

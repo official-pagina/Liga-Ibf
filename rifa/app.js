@@ -281,10 +281,10 @@ function acomoda() {
   const m = document.getElementById('mesa'); if (!m || !sala) return;
   const n = sala.d.total;
   // Prueba filas de 10 o de 5 y varias secciones por renglón, y se queda con los papelitos más grandes que quepan.
-  const W = m.clientWidth - 24, H = m.clientHeight - 18, secs = Math.ceil(n / 10), min = W > 600 ? 26 : 40; let mejor = -1, c = 5, k = 1, w = 0, h = 0;
+  const W = m.clientWidth - 24, H = m.clientHeight - 4 - parseFloat(getComputedStyle(m).paddingBottom), secs = Math.ceil(n / 10), min = W > 600 ? 26 : 40; let mejor = -1, c = 5, k = 1, w = 0, h = 0;
   for (const cc of [10, 5]) for (let kk = 1; kk <= Math.min(secs, 6); kk++) {
     const ww = (W - (kk - 1) * 10) / (kk * cc) - 4, filas = Math.ceil(secs / kk), hh = (H - (filas - 1) * 10) / (filas * (10 / cc)) - 4;
-    if (ww < 34) continue;
+    if (ww < 29) continue;
     const v = Math.min(ww, hh * 1.6) * (hh < min ? 0.3 : 1); if (v > mejor) { mejor = v; c = cc; k = kk; w = ww; h = hh; }
   }
   m.style.gridTemplateColumns = `repeat(${k},minmax(0,1fr))`; m.style.setProperty('--c', c); m.style.setProperty('--m', `${min}px`);
