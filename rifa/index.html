@@ -4,6 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="description" content="Rifa de números e intercambio de regalos: elige tu papelito.">
+<!-- Al agregarla a la pantalla de inicio se abre como app, sin la barra del navegador. -->
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Rifa">
+<meta name="theme-color" content="#02040c"><link rel="apple-touch-icon" href="icono.png"><link rel="icon" href="icono.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@600;800&display=swap">
 <style>
 :root{--bg:#c4192d;--gold:#ffd04a;--rojo:#9c0f22;--papel:#fffdf5;--tinta:#3a0a12}
@@ -66,6 +69,6 @@ summary{cursor:pointer}
 @keyframes vuela{0%{opacity:1;transform:translate(0,0) rotate(0)}35%{opacity:1;transform:translate(calc(var(--x)*.8),var(--y)) rotate(calc(var(--g)*.4))}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),75vh) rotate(var(--g))}}
 @media(prefers-reduced-motion:reduce){#fiesta{display:none}.viva{animation:none}}
 </style>
-<script src="efectos.js"></script></head><body><main id="app"><p>Cargando la rifa…</p></main>
+<script src="efectos.js?v=3"></script></head><body><main id="app"><p>Cargando la rifa…</p></main>
 <noscript>Activa JavaScript para usar la rifa.</noscript>
-<script type="module" src="app.js"></script></body></html>
+<script type="module" src="app.js?v=3"></script></body></html>
