@@ -747,7 +747,7 @@ function codigosPropios(copiador) {
     } catch (e) { if (turno === vez) antes = ''; di(textoError(e)); }
   } };
 }
-// Tarjeta de Ajustes para cambiar entre un código para todos y uno por persona.
+// Tarjeta de «Participantes» (o «Nombres», en preparación) para cambiar entre un código para todos y uno por persona.
 function cambiaModo(r) {
   const c = el('div');
   const normal = () => c.replaceChildren(r.propios ? opcion('naranja', 'llave', 'Usar un código para todos', 'Quitar el código de cada persona', () => {
@@ -824,8 +824,8 @@ function tarjeta(r0) {
   if (lapiz) pintaLapiz();
   e.append(h, nom ? el('p', { className: 'cod' }, r0.id) : '', av, prep ? prep.inicia : '',
     grupo('pino', 'mensaje', 'Invitar', nom ? (prep || cods ? 'Mandar el código general por WhatsApp o copiarlo' : 'Mandar el código, o dar uno a quien no tiene teléfono') : 'Mandar el enlace por WhatsApp o copiarlo', wa, el('div', { className: 'dos' }, nom && copiador('Copiar código', () => r0.id), copiador('Copiar mensaje', () => mensaje(e.datos))), pase ? pase.caja : ''), cods ? cods.caja : '',
-    prep ? grupo('rojo', 'persona', 'Nombres', 'Agregar, cambiar o quitar', ...prep.dentro) : grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lapiz || '', nom && !prep ? noticia : '', lista, mas ? mas.e : ''),
-    grupo('oro', 'lapiz', 'Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)), nom ? cambiaModo(r0) : '', nom && !prep ? regreso(e) : '',
+    prep ? grupo('rojo', 'persona', 'Nombres', 'Agregar, cambiar o quitar', cambiaModo(r0), ...prep.dentro) : grupo('rojo', 'persona', nom ? 'Participantes' : 'Lista de números', nom ? 'Quién ya eligió y a quién le tocó' : 'Todos los números y de quién es cada uno', ver || '', lapiz || '', nom ? cambiaModo(r0) : '', nom && !prep ? noticia : '', lista, mas ? mas.e : ''),
+    grupo('oro', 'lapiz', 'Ajustes', principal || r0.dueno === yo() ? 'Nombre, contraseña y borrar' : 'Nombre y borrar', opcion('turquesa', 'lapiz', 'Cambiar el nombre', 'Para distinguirla de las demás', () => renombrar(e.datos)), nom && !prep ? regreso(e) : '',
     (principal || r0.dueno === yo()) ? opcion('tinta', 'llave', 'Contraseña para otros líderes', 'Quién más puede ver y modificar esta rifa', (x) => hacer(x.target, () => contrasena(e.datos))) : '', pie));
   const normal = () => pie.replaceChildren(opcion('alerta', 'alerta', 'Borrar esta rifa', 'La elimina para siempre', () => {
     const si = boton('Sí, borrar', () => hacer(si, async () => { si.textContent = 'Borrando…'; try { await borrar(e.datos); } finally { si.textContent = 'Sí, borrar'; } }), 'alerta');
