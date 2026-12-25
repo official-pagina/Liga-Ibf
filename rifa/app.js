@@ -176,8 +176,8 @@ function escribeGustos(id, k, n, g, seguir, lider = false) {
 // En la pantalla del papelito, lo que le gusta a quien le toca recibir el regalo.
 async function muestraGustos(id, v) {
   const caja = document.getElementById('suyos'), g = await leeGustos(id, v); if (!g || !caja?.isConnected) return;
-  const l = renglones(g);
-  caja.replaceChildren(el('div', { className: 'gustos' }, l.length ? l.map((x) => el('p', {}, x)) : el('p', {}, 'Todavía no escribe qué le gusta. Vuelve a ver tu papelito más tarde.')));
+  const l = GUSTOS.filter(([c]) => g[c]), varias = (t) => t.split(/[,;]+/).map((x) => x.trim()).filter(Boolean); // separadas por comas: una en cada renglón
+  caja.replaceChildren(el('div', { className: 'gustos' }, l.length ? l.map(([c]) => el('section', {}, el('h3', {}, GUSTO[c]), el('ul', {}, varias(g[c]).map((x) => el('li', {}, x))))) : el('p', {}, 'Todavía no escribe qué le gusta. Vuelve a ver tu papelito más tarde.')));
 }
 
 const titulo = (d) => d.titulo || (d.tipo === 'nombres' ? 'Intercambio de regalos' : 'Regalo robado');
