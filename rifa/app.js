@@ -161,12 +161,14 @@ function pedirCodigo() {
 const GUSTOS = [['sabritas', 'Sabritas favoritas'], ['jugo', 'Jugo o refresco favorito'], ['dulce', 'Dulces favoritos'], ['otro', 'Otra cosa que te guste (opcional)']];
 const GUSTO = { sabritas: 'Sabritas', jugo: 'Jugo o refresco', dulce: 'Dulces', otro: 'También le gusta' };
 const renglones = (g) => GUSTOS.filter(([c]) => g?.[c]).map(([c]) => `${GUSTO[c]}: ${g[c]}`);
+// Una parte por cada pregunta, con lo que escribió separado por comas en renglones.
+const enSecciones = (g) => GUSTOS.filter(([c]) => g[c]).map(([c]) => el('section', {}, el('h3', {}, GUSTO[c]), el('ul', {}, g[c].split(/[,;]+/).map((x) => x.trim()).filter(Boolean).map((x) => el('li', {}, x)))));
 // Regresa los gustos, {} si no ha escrito nada, o null si no se pudieron leer (por ejemplo, sin la regla publicada).
 const leeGustos = (id, k) => conTiempo(F.getDoc(ref(id, 'gustos', String(k)))).then((x) => x.data() || {}, () => null);
 // "lider": lo escribe el líder por otra persona.
 function escribeGustos(id, k, n, g, seguir, lider = false) {
   if (sala) sala.fase = 'gustos';
-  hoja(el('h2', {}, lider ? `Gustos de ${n}` : `${n}, ¿qué te gusta?`), el('p', {}, lider ? 'Escríbelos tú si no puede hacerlo desde su teléfono.' : 'Pon tus favoritos. Los verán el líder y la persona que te va a regalar.'), el('form', { onsubmit: (e) => {
+  hoja(el('h2', {}, lider ? `Gustos de ${n}` : `${n}, ¿qué te gusta?`), el('p', {}, lider ? 'Escríbelos tú si no puede hacerlo desde su teléfono.' : 'Pon tus favoritos. Los verán el líder y la persona que te va a regalar.'), el('p', { className: 'nota' }, 'Si pones varios, sepáralos con comas. Ejemplo: Takis, Doritos.'), el('form', { onsubmit: (e) => {
     e.preventDefault();
     const d = Object.fromEntries(GUSTOS.map(([c]) => [c, valor(`g-${c}`).replace(/\s+/g, ' ')]));
     if (!Object.values(d).some(Boolean)) return di('Escribe al menos uno.');
@@ -176,8 +178,7 @@ function escribeGustos(id, k, n, g, seguir, lider = false) {
 // En la pantalla del papelito, lo que le gusta a quien le toca recibir el regalo.
 async function muestraGustos(id, v) {
   const caja = document.getElementById('suyos'), g = await leeGustos(id, v); if (!g || !caja?.isConnected) return;
-  const l = GUSTOS.filter(([c]) => g[c]), varias = (t) => t.split(/[,;]+/).map((x) => x.trim()).filter(Boolean); // separadas por comas: una en cada renglón
-  caja.replaceChildren(el('div', { className: 'gustos' }, l.length ? l.map(([c]) => el('section', {}, el('h3', {}, GUSTO[c]), el('ul', {}, varias(g[c]).map((x) => el('li', {}, x))))) : el('p', {}, 'Todavía no escribe qué le gusta. Vuelve a ver tu papelito más tarde.')));
+  caja.replaceChildren(el('div', { className: 'gustos' }, renglones(g).length ? enSecciones(g) : el('p', {}, 'Todavía no escribe qué le gusta. Vuelve a ver tu papelito más tarde.')));
 }
 
 const titulo = (d) => d.titulo || (d.tipo === 'nombres' ? 'Intercambio de regalos' : 'Regalo robado');
@@ -794,7 +795,7 @@ function codigosPropios(copiador) {
 const mensajeGustos = (r) => `🎁 ${titulo(r)}\nEntra y pon tus sabritas, tu jugo y tus dulces favoritos, para que quien te va a regalar sepa qué te gusta:\n${enlace()}#gustos-${r.id}\nÁbrelo en el mismo teléfono donde elegiste tu papelito. Si todavía no eliges, primero elige y después te lo pregunta.`;
 // Lo que le gusta a cada quien, en vivo, para copiarlo. "e.datos" es el intercambio.
 function gustosPanel(e, copiador) {
-  let l = new Map(), listo = false;
+  let l = new Map(), listo = false; const abiertos = new Set(); // personas extendidas, para no cerrarlas cuando alguien más escribe
   const lista = el('div'), arriba = el('div'), pide = el('a', { className: 'boton verde', target: '_blank', rel: 'noopener' }, 'Pedirlos por WhatsApp'), s = grupo('turquesa', 'regalo', 'Gustos de cada persona', 'Cargando…', arriba, lista);
   const texto = (n, g) => `${n}\n${renglones(g).join('\n')}`, dice = (t) => { s.querySelector('summary small').textContent = t; };
   const pinta = () => {
@@ -802,8 +803,13 @@ function gustosPanel(e, copiador) {
     const r = e.datos, t = r.nombres.map((n, q) => [n, q, l.get(String(q))]).filter(([n]) => n), con = t.filter((x) => renglones(x[2]).length);
     pide.href = `https://wa.me/?text=${encodeURIComponent(mensajeGustos(r))}`;
     dice(`Ya lo escribieron ${con.length} de ${t.length}`);
-    lista.replaceChildren(...t.map(([n, q, g]) => { const hay = renglones(g).length; return el('div', { className: 'fila gusto' }, el('span', {}, el('strong', {}, n), hay ? renglones(g).map((x) => el('small', {}, x)) : el('small', {}, r.hechos.includes(q) ? 'Falta que lo escriba' : 'Todavía no elige su papelito')),
-      hay ? copiador('Copiar', () => texto(n, g)) : '', boton(hay ? 'Cambiar' : 'Escribir', () => { offLider?.(); escribeGustos(r.id, q, n, g, async () => verRifa(await leeRifa(r.id)), true); }, 'turquesa')); }));
+    lista.replaceChildren(...t.map(([n, q, g]) => {
+      const hay = renglones(g).length, d = el('details', { className: 'gusto', open: abiertos.has(q) }, el('summary', {}, el('span', {}, el('strong', {}, `Gustos de ${n}`), el('small', {}, hay ? 'Ya los escribió' : r.hechos.includes(q) ? 'Falta que los escriba' : 'Todavía no elige su papelito'))),
+        hay ? el('div', { className: 'gustos' }, enSecciones(g)) : '',
+        el('div', { className: 'dos' }, hay ? copiador('Copiar', () => texto(n, g)) : '', boton(hay ? 'Cambiar' : 'Escribir', () => { offLider?.(); escribeGustos(r.id, q, n, g, async () => verRifa(await leeRifa(r.id)), true); }, 'turquesa')));
+      d.addEventListener('toggle', () => (d.open ? abiertos.add(q) : abiertos.delete(q)));
+      return d;
+    }));
   };
   arriba.append(el('p', { className: 'nota' }, 'Manda este mensaje también a quienes ya eligieron: el enlace les abre la pregunta.'), pide, el('div', { className: 'dos' }, copiador('Copiar mensaje', () => mensajeGustos(e.datos)),
     copiador('Copiar todos', () => e.datos.nombres.map((n, q) => [n, l.get(String(q))]).filter(([n, g]) => n && renglones(g).length).map(([n, g]) => texto(n, g)).join('\n\n') || 'Todavía nadie escribe sus gustos.')));
