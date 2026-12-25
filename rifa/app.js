@@ -259,7 +259,7 @@ async function pedirTurno(quiero) {
 }
 function espera() {
   sala.fase = 'espera';
-  hoja(el('h2', { id: 'et' }), el('p', { id: 'ep', 'aria-live': 'polite' }), boton('Elegir mi papelito', (e) => hacer(e.target, () => pedirTurno(sala.quiero)), 'oro'), aviso(), boton('Regresar', (e) => hacer(e.target, puerta), 'liga'));
+  hoja(el('h2', { id: 'et' }), el('p', { id: 'ep', 'aria-live': 'polite' }), boton('Elegir mi papelito', (e) => hacer(e.target, () => pedirTurno(sala.quiero)), 'oro'), aviso(), boton('Regresar', (e) => hacer(e.target, atras), 'liga'));
   app.querySelector('.oro').id = 'eb'; pintaEspera();
 }
 function pintaEspera() {
@@ -290,13 +290,22 @@ function tic() {
 function terminoTiempo() {
   const quiero = sala.quiero; sala.fase = 'fuera';
   if (sala.d.turno?.uid === yo()) F.updateDoc(ref(sala.id), { turno: null }).catch(() => {});
-  hoja(el('h2', {}, 'Se acabó tu minuto'), el('p', {}, 'No se eligió ningún papelito. Puedes volver a intentarlo.'), boton('Intentar otra vez', (e) => hacer(e.target, () => pedirTurno(quiero)), 'oro'), aviso(), boton('Regresar', (e) => hacer(e.target, puerta), 'liga'));
+  hoja(el('h2', {}, 'Se acabó tu minuto'), el('p', {}, 'No se eligió ningún papelito. Puedes volver a intentarlo.'), boton('Intentar otra vez', (e) => hacer(e.target, () => pedirTurno(quiero)), 'oro'), aviso(), boton('Regresar', (e) => hacer(e.target, atras), 'liga'));
 }
 
 // ---------- Mesa con los papelitos ----------
 // Papelitos numerados del 1 al total, con un color distinto cada 10: así se puede pedir «el 27» desde lejos.
 const COLORES = [['#cf1f2e','#fff'],['#1f5fd0','#fff'],['#f5c400','#3a0a12'],['#1b7f38','#fff'],['#7431b8','#fff'],['#c94f00','#fff'],['#007c86','#fff'],['#cc2a75','#fff'],['#7a4a21','#fff'],['#4a5560','#fff']];
 const etiqueta = (i) => i + 1;
+// Regresar después de haber tocado un nombre: en un intercambio se vuelve a pedir el código (así lo quiso Obed).
+async function atras() { if (!esNombres()) return puerta(); cerrarSala(); pedirCodigo(); }
+// Salir sin elegir: suelta el turno de una vez, para que la siguiente persona no espere el minuto.
+async function dejarTurno() {
+  const esta = sala; if (esta.eligiendo) return;
+  esta.fase = 'fuera';
+  try { if (esta.d.turno?.uid === yo()) await conTiempo(F.updateDoc(ref(esta.id), { turno: null })); if (sala === esta) await atras(); }
+  catch (e) { if (sala === esta && !esta.d.borrador) esta.fase = 'mesa'; throw e; }
+}
 function mesa() {
   sala.fase = 'mesa'; sala.inicio = Date.now(); sala.eligiendo = false;
   const papel = (i) => { const b = boton(etiqueta(i), () => confirmar(i)); b.style.setProperty('--r', `${((i * 37) % 7 - 3) * 0.5}deg`); b.setAttribute('aria-label', `Papelito ${etiqueta(i)}`); return b; };
@@ -305,7 +314,7 @@ function mesa() {
     e.style.setProperty('--p', p); e.style.setProperty('--t', t); return e;
   }));
   app.className = 'juego';
-  app.replaceChildren(el('header', {}, el('h1', {}, `${sala.quiero.nombre}, elige un papelito`), el('p', { id: 'tiempo' }, `Te quedan ${TURNO} segundos`), el('p', { id: 'error', role: 'alert' })), m);
+  app.replaceChildren(el('header', {}, boton('Regresar', (e) => hacer(e.target, dejarTurno), 'atras'), el('h1', {}, `${sala.quiero.nombre}, elige un papelito`), el('p', { id: 'tiempo' }, `Te quedan ${TURNO} segundos`), el('p', { id: 'error', role: 'alert' })), m);
   marcar(); acomoda();
 }
 const papeles = () => document.querySelectorAll('#mesa button');

@@ -42,7 +42,7 @@ label{display:block;text-align:left;font-weight:800;margin-top:14px}
 .frase{font:400 clamp(32px,10vw,46px)/1.15 Chango,Nunito,sans-serif;color:var(--rojo);margin:24px 0}
 .brota{animation:brota .45s cubic-bezier(.2,1.4,.4,1)}@keyframes brota{from{transform:scale(.5);opacity:0}}
 @media(prefers-reduced-motion:reduce){.brota{animation:none}}
-header{padding:12px 16px}header h1{font-size:21px;margin:0}header p{margin:2px 0 0;font-size:15px}
+header{padding:12px 16px}header h1{font-size:21px;margin:0}header p{margin:2px 0 0;font-size:15px}header .atras{float:right;width:auto;min-height:44px;margin:0 0 6px 12px;padding:6px 14px;font-size:16px}
 #mesa{flex:1;min-height:0;overflow-y:auto;display:grid;gap:10px;padding:4px 12px 14px;align-content:stretch}
 .seccion{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:4px}
 #mesa button{min-height:var(--m,40px);width:auto;margin:0;padding:0;border:0;border-radius:4px;color:var(--t);font:800 var(--f,20px)/1 Nunito,system-ui,sans-serif;background:linear-gradient(135deg,transparent 50%,#0000001f 50%),linear-gradient(90deg,transparent 49%,#ffffff59 49% 51%,transparent 51%),linear-gradient(transparent 49%,#ffffff59 49% 51%,transparent 51%),var(--p);box-shadow:0 3px 0 #0003;rotate:var(--r)}
@@ -79,5 +79,5 @@ main#app:has(>.brota){padding:8px;place-items:center}.brota{width:min(100%,740px
 </style>
 <script src="efectos.js?v=3"></script></head><body><main id="app"><p>Cargando la rifa…</p></main>
 <noscript>Activa JavaScript para usar la rifa.</noscript>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}); // guarda la rifa de un solo teléfono para usarla sin internet</script></body></html>
