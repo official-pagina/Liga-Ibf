@@ -10,7 +10,7 @@ import { firebaseConfig, LIDERES } from './config.js';
 // que vale solo para esa persona. Aquí se guarda { lugar en la lista: huella del código }, nunca el código. Deja de
 // servir cuando esa persona elige. Lo revisa la página, no las reglas de Firestore.
 // rifas/{código}/gustos/{lugar en la lista}: { sabritas, jugo, dulce, otro }. Lo escribe quien ya eligió con ese nombre
-// (o el líder) y lo ve quien le va a regalar. Necesita su regla; sin ella la página no lo muestra.
+// (o el líder) y lo puede ver cualquiera que entre con el código. Necesita su regla; sin ella la página no lo muestra.
 // rifas/{código}/accesos/{uid}_{lugar}: { uid, q, codigo }. Deja ver el papelito de esa persona en otro teléfono. Las
 // reglas solo lo aceptan si el código personal es el correcto, y deja de servir si ese código cambia.
 // Con propios = true cada nombre tiene su pase desde el principio: cualquiera con el código general ve la lista, pero
@@ -167,10 +167,26 @@ const renglones = (g) => GUSTOS.filter(([c]) => g?.[c]).map(([c]) => `${GUSTO[c]
 const enSecciones = (g) => GUSTOS.filter(([c]) => g[c]).map(([c]) => el('section', {}, el('h3', {}, GUSTO[c]), el('ul', {}, g[c].split(/[,;]+/).map((x) => x.trim()).filter(Boolean).map((x) => el('li', {}, x)))));
 // Regresa los gustos, {} si no ha escrito nada, o null si no se pudieron leer (por ejemplo, sin la regla publicada).
 const leeGustos = (id, k) => conTiempo(F.getDoc(ref(id, 'gustos', String(k)))).then((x) => x.data() || {}, () => null);
+// Una persona en una lista de gustos: verde si ya los escribió, roja si no. Se extiende al tocarla si hay algo adentro.
+function fichaGustos(n, g, eligio, ...abajo) {
+  const hay = renglones(g).length > 0, dentro = [hay && el('div', { className: 'gustos' }, enSecciones(g)), ...abajo].filter(Boolean);
+  const cara = el('span', {}, el('strong', {}, n), el('small', {}, `${hay ? '✓ Ya escribió sus gustos' : '✗ Todavía no escribe sus gustos'}. ${eligio ? 'Ya eligió papelito.' : 'No ha elegido papelito.'}`));
+  const clase = `gusto ${hay ? 'si' : 'no'}`;
+  return dentro.length ? el('details', { className: clase }, el('summary', {}, cara), ...dentro) : el('div', { className: clase }, cara);
+}
+// Lista de gustos de todo el intercambio, solo para ver. Se lee uno por uno: las reglas no dejan pedir la lista completa.
+async function listaGustos() {
+  const esta = sala, d = esta.d, g = await conTiempo(Promise.all(d.nombres.map((n, q) => (n ? F.getDoc(ref(esta.id, 'gustos', String(q))) : null))));
+  if (sala !== esta || esta.d.borrador) return;
+  sala.fase = 'gustos';
+  const l = d.nombres.map((n, q) => ({ n, q, g: g[q]?.data() || {}, mio: esta.mios?.includes(String(q)) })).filter((x) => x.n).sort((a, b) => !!b.mio - !!a.mio);
+  hoja(el('h2', {}, 'Lista de gustos'), el('p', {}, `${titulo(d)}. Ya los escribieron ${l.filter((x) => renglones(x.g).length).length} de ${l.length}. Toca un nombre en verde para ver qué le gusta.`),
+    el('div', { className: 'lista' }, l.map((x) => fichaGustos(x.mio ? `${x.n} (tú)` : x.n, x.g, d.hechos.includes(x.q)))), aviso(), boton('Regresar', (e) => hacer(e.target, puerta), 'liga'));
+}
 // "lider": lo escribe el líder por otra persona.
 function escribeGustos(id, k, n, g, seguir, lider = false) {
   if (sala) sala.fase = 'gustos';
-  hoja(el('h2', {}, lider ? `Gustos de ${n}` : `${n}, ¿qué te gusta?`), el('p', {}, lider ? 'Escríbelos tú si no puede hacerlo desde su teléfono.' : 'Pon tus favoritos. Los verán el líder y la persona que te va a regalar.'), el('p', { className: 'nota' }, 'Si pones varios, sepáralos con comas. Ejemplo: Takis, Doritos.'), el('form', { onsubmit: (e) => {
+  hoja(el('h2', {}, lider ? `Gustos de ${n}` : `${n}, ¿qué te gusta?`), el('p', {}, lider ? 'Escríbelos tú si no puede hacerlo desde su teléfono.' : 'Pon tus favoritos. Los verán todos los del intercambio en la lista de gustos.'), el('p', { className: 'nota' }, 'Si pones varios, sepáralos con comas. Ejemplo: Takis, Doritos.'), el('form', { onsubmit: (e) => {
     e.preventDefault();
     const d = Object.fromEntries(GUSTOS.map(([c]) => [c, valor(`g-${c}`).replace(/\s+/g, ' ')]));
     if (!Object.values(d).some(Boolean)) return di('Escribe al menos uno.');
@@ -193,7 +209,7 @@ const esNombres = () => sala.d.tipo === 'nombres';
 const lleno = () => sala.d.papeles.length >= sala.d.total;
 function cerrarSala() { if (sala) { sala.off?.(); clearInterval(sala.reloj); sala = null; } }
 
-async function entrar(id, pide = false) {
+async function entrar(id, pide = '') {
   if (!yo()) await conTiempo(A.signInAnonymously(auth));
   const s = await conTiempo(F.getDoc(ref(id)));
   if (!s.exists()) return di(id === NUMEROS || id === delEnlace() ? 'El líder todavía no abre el regalo robado.' : 'Ese código no existe. Revísalo con el líder.');
@@ -260,11 +276,14 @@ async function puerta() {
   sala.perfiles = !!otros; sala.fase = 'puerta'; sala.lleno = lleno(); sala.lista = sala.d.nombres.join('\n');
   const puede = !lleno() && (esNombres() || !mias.length);
   const suyo = (m) => () => escribeGustos(esta.id, m.k, suNombre(m), m.g, puerta), falta = mias.filter((m) => m.g && !renglones(m.g).length);
-  if (esta.pide && falta.length) { esta.pide = false; return suyo(falta[0])(); } // llegó con el enlace para escribir sus gustos
+  sala.mios = mias.map((m) => m.k);
+  if (esta.pide === 'lista') { esta.pide = ''; try { return await listaGustos(); } catch (e) { console.error(e); } } // llegó con el enlace para ver la lista
+  if (esta.pide && falta.length) { esta.pide = ''; return suyo(falta[0])(); } // llegó con el enlace para escribir sus gustos
   hoja(el('h1', {}, titulo(sala.d)),
     falta.map((m) => opcion('rojo', 'regalo', `${suNombre(m)}, ¿qué te gusta?`, 'Pon tus sabritas, jugo y dulces favoritos', suyo(m))),
     mias.map((m) => opcion('morado', 'ojo', `Ver el papelito de ${suNombre(m)}`, esNombres() ? 'A quién le va a dar regalo' : 'Qué le salió', (e) => hacer(e.target, () => abrir(m.k, suNombre(m))))),
     mias.filter((m) => m.g && !falta.includes(m)).map((m) => opcion('turquesa', 'lapiz', `Cambiar los gustos de ${suNombre(m)}`, renglones(m.g).join('. '), suyo(m))),
+    esNombres() && opcion('verde', 'regalo', 'Lista de gustos', 'Mira qué le gusta a cada quien', (e) => hacer(e.target, listaGustos)),
     puede && el('p', { style: 'margin-top:16px' }, mias.length ? '¿Alguien sin teléfono va a elegir en este celular?' : esNombres() ? sala.d.propios ? 'Toca «Comenzar» para ver los nombres. Para elegir tu papelito necesitas tu código personal: pídeselo al líder.' : 'Elige tu nombre y luego un papelito. Ahí sale a quién le vas a dar regalo.' : 'Escribe tu nombre y elige un papelito.'),
     puede && (mias.length ? opcion('naranja', 'persona', 'Elegir para otra persona', 'Con el código que te dé el líder', sala.d.propios ? nombre : pedirPase) : boton('Comenzar', nombre, 'oro')),
     !puede && !mias.length && el('p', {}, 'Ya se eligieron todos los papelitos.'),
@@ -826,26 +845,28 @@ function codigosPropios(copiador) {
   } };
 }
 const mensajeGustos = (r) => `🎁 ${titulo(r)}\nEntra y pon tus sabritas, tu jugo y tus dulces favoritos, para que quien te va a regalar sepa qué te gusta:\n${enlace()}#gustos-${r.id}\nÁbrelo en el mismo teléfono donde elegiste tu papelito${r.propios ? ', o toca «Entrar a tu perfil» y escribe tu código personal' : ''}. Si todavía no eliges, primero elige y después te lo pregunta.`;
+const mensajeLista = (r) => `🎁 ${titulo(r)}\nLista de gustos: mira qué sabritas, jugos y dulces le gustan a cada quien.\n${enlace()}#lista-${r.id}`;
 // Lo que le gusta a cada quien, en vivo, para copiarlo. "e.datos" es el intercambio.
 function gustosPanel(e, copiador) {
   let l = new Map(), listo = false; const abiertos = new Set(); // personas extendidas, para no cerrarlas cuando alguien más escribe
-  const lista = el('div'), arriba = el('div'), pide = el('a', { className: 'boton verde', target: '_blank', rel: 'noopener' }, 'Pedirlos por WhatsApp'), s = grupo('turquesa', 'regalo', 'Gustos de cada persona', 'Cargando…', arriba, lista);
+  const lista = el('div'), arriba = el('div'), pide = el('a', { className: 'boton naranja', target: '_blank', rel: 'noopener' }, 'Pedirlos por WhatsApp'), comparte = el('a', { className: 'boton verde', target: '_blank', rel: 'noopener' }, 'Compartir lista de gustos'), s = grupo('turquesa', 'regalo', 'Gustos de cada persona', 'Cargando…', arriba, lista);
   const texto = (n, g) => `${n}\n${renglones(g).join('\n')}`, dice = (t) => { s.querySelector('summary small').textContent = t; };
   const pinta = () => {
     if (!listo) return;
     const r = e.datos, t = r.nombres.map((n, q) => [n, q, l.get(String(q))]).filter(([n]) => n), con = t.filter((x) => renglones(x[2]).length);
-    pide.href = `https://wa.me/?text=${encodeURIComponent(mensajeGustos(r))}`;
+    pide.href = `https://wa.me/?text=${encodeURIComponent(mensajeGustos(r))}`; comparte.href = `https://wa.me/?text=${encodeURIComponent(mensajeLista(r))}`;
     dice(`Ya lo escribieron ${con.length} de ${t.length}`);
     lista.replaceChildren(...t.map(([n, q, g]) => {
-      const hay = renglones(g).length, d = el('details', { className: 'gusto', open: abiertos.has(q) }, el('summary', {}, el('span', {}, el('strong', {}, `Gustos de ${n}`), el('small', {}, hay ? 'Ya los escribió' : r.hechos.includes(q) ? 'Falta que los escriba' : 'Todavía no elige su papelito'))),
-        hay ? el('div', { className: 'gustos' }, enSecciones(g)) : '',
+      const hay = renglones(g).length, d = fichaGustos(n, g, r.hechos.includes(q),
         el('div', { className: 'dos' }, hay ? copiador('Copiar', () => texto(n, g)) : '', boton(hay ? 'Cambiar' : 'Escribir', () => { offLider?.(); escribeGustos(r.id, q, n, g, async () => verRifa(await leeRifa(r.id)), true); }, 'turquesa')));
+      d.open = abiertos.has(q);
       d.addEventListener('toggle', () => (d.open ? abiertos.add(q) : abiertos.delete(q)));
       return d;
     }));
   };
-  arriba.append(el('p', { className: 'nota' }, 'Manda este mensaje también a quienes ya eligieron: el enlace les abre la pregunta.'), pide, el('div', { className: 'dos' }, copiador('Copiar mensaje', () => mensajeGustos(e.datos)),
-    copiador('Copiar todos', () => e.datos.nombres.map((n, q) => [n, l.get(String(q))]).filter(([n, g]) => n && renglones(g).length).map(([n, g]) => texto(n, g)).join('\n\n') || 'Todavía nadie escribe sus gustos.')));
+  arriba.append(comparte, copiador('Copiar el link de la lista', () => mensajeLista(e.datos)), el('p', { className: 'nota' }, 'Quien abra ese link ve los gustos de todos, sin poder cambiar nada.'),
+    el('h3', { style: 'margin-top:20px' }, 'Pedir los que faltan'), el('p', { className: 'nota' }, 'Este mensaje abre la pregunta, también a quienes ya eligieron.'), pide, copiador('Copiar mensaje', () => mensajeGustos(e.datos)),
+    el('h3', { style: 'margin-top:20px' }, 'Cada persona'), copiador('Copiar todos los gustos', () => e.datos.nombres.map((n, q) => [n, l.get(String(q))]).filter(([n, g]) => n && renglones(g).length).map(([n, g]) => texto(n, g)).join('\n\n') || 'Todavía nadie escribe sus gustos.'));
   const off = F.onSnapshot(F.collection(db, 'rifas', e.datos.id, 'gustos'), (x) => { l = new Map(x.docs.map((y) => [y.id, y.data()])); listo = true; pinta(); }, (x) => {
     if (x.code !== 'permission-denied') return di(textoError(x));
     dice('Falta publicar las reglas nuevas'); arriba.replaceChildren(el('p', {}, 'Para guardar los gustos, el líder principal tiene que publicar las reglas nuevas en Firebase. Después cierra la app y ábrela otra vez.'));
@@ -1041,8 +1062,8 @@ try {
   auth = A.getAuth(fb); db = F.getFirestore(fb);
   await conTiempo(auth.authStateReady());
   inicio();
-  // Enlace …/rifa/#gustos-CÓDIGO: entra directo al intercambio para escribir los gustos.
-  const porGustos = async () => { const c = location.hash.match(/^#gustos-([A-Z0-9]{6})$/i)?.[1]; if (!c) return; history.replaceState(null, '', location.pathname); try { di('Entrando…'); await entrar(c.toUpperCase(), true); } catch (e) { di(textoError(e)); } };
+  // Enlaces …/rifa/#gustos-CÓDIGO y #lista-CÓDIGO: entran directo a escribir los gustos o a ver la lista de todos.
+  const porGustos = async () => { const [, pide, c] = location.hash.match(/^#(gustos|lista)-([A-Z0-9]{6})$/i) || []; if (!c) return; history.replaceState(null, '', location.pathname); try { di('Entrando…'); await entrar(c.toUpperCase(), pide.toLowerCase()); } catch (e) { di(textoError(e)); } };
   porGustos();
   addEventListener('hashchange', () => { if (delEnlace()) inicio(); porGustos(); });
 } catch (e) { hoja(el('h2', {}, 'No se pudo abrir la rifa'), el('p', {}, textoError(e)), boton('Intentar otra vez', () => location.reload(), 'oro'),
