@@ -35,5 +35,6 @@ a.btn{display:grid;place-items:center;text-decoration:none}
 
 /* Modo líder (2026-12-24) */
 .mo-card{border:2px solid var(--gold);margin:0 0 14px}.mo-card>b{font-size:18px}.mo-card p{color:var(--mute);margin:6px 0 12px}
-.mo-bar{position:sticky;top:0;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--gold);color:#1b1433;padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top))}.mo-bar button{background:#1b1433;color:var(--gold);font-weight:800;border-radius:20px;padding:0 16px;min-height:44px}
+/* z-index menor que .sheet (10): las ventanas de pantalla completa la tapan, para no estorbar el botón de regresar */
+.mo-bar{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--gold);color:#1b1433;padding:2px 16px;padding-top:calc(2px + env(safe-area-inset-top));font-size:14px}.mo-bar button{background:#1b1433;color:var(--gold);font-weight:800;font-size:14px;border-radius:20px;padding:0 14px;min-height:44px;border:5px solid var(--gold)}.mo-bar+main{padding-top:12px}
 .mo-cara{width:74px;height:74px;margin:0 auto;display:block;fill:none;stroke:var(--green);stroke-width:5;stroke-linecap:round}
