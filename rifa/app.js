@@ -121,6 +121,9 @@ function textoError(e) {
   const c = e?.code || '';
   if (e?.message === 'sin-internet' || c === 'unavailable' || c === 'auth/network-request-failed') return 'No hay conexión. Revisa tu internet e intenta otra vez.';
   if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-email') return 'El correo o la contraseña no son correctos.';
+  if (c === 'auth/popup-closed-by-user' || c === 'auth/user-cancelled') return 'No se terminó de entrar: se cerró la ventana de Google.';
+  if (c === 'auth/popup-blocked') return 'El teléfono no dejó abrir la ventana de Google. Permite las ventanas emergentes e intenta otra vez.';
+  if (c === 'auth/web-storage-unsupported') return 'Este navegador no deja entrar con Google. Abre la rifa en Safari o Chrome, sin modo privado.';
   if (c === 'auth/too-many-requests') return 'Demasiados intentos. Espera unos minutos.';
   if (c === 'auth/operation-not-allowed' || c === 'auth/admin-restricted-operation') return 'Falta activar el acceso «Anónimo» en Firebase.';
   if (c === 'permission-denied') return 'No se pudo. Intenta otra vez en unos segundos.';
@@ -509,13 +512,15 @@ function resultado(d, v, n, seguir, nuevo = false) {
 // Líder principal: la cuenta de config.js. Ayudantes: quien entró con el código de líder; solo mandan en la rifa.
 let principal = false, miNombre = '', offLider = null;
 const codigoNuevo = (n) => rango(n).map(() => LETRAS[azar(LETRAS.length)]).join('');
+async function esPrincipal(correo) {
+  if (!correo) return false;
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(correo.toLowerCase()));
+  return LIDERES.includes([...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''));
+}
 async function revisaLider() {
   principal = false;
   const u = auth.currentUser; if (!u) return false;
-  if (u.email) {
-    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email.toLowerCase()));
-    principal = LIDERES.includes([...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''));
-  }
+  principal = await esPrincipal(u.email);
   miNombre = '';
   if (principal) return true;
   const s = await conTiempo(F.getDoc(F.doc(db, 'rifaAyudantes', u.uid)));
@@ -549,17 +554,40 @@ function pideLider() {
       if (await revisaLider()) panel();
     });
   } }, campo('Tu nombre', { id: 'minombre', maxLength: 40, autocomplete: 'name' }), campoCodigo('Código de líder', 'clavelider', 8), aviso(), el('button', { className: 'oro' }, 'Entrar')),
-  opcion('tinta', 'corona', 'Soy el líder principal', 'Entrar con correo y contraseña', liderPrincipal), boton('Regresar', inicio, 'liga'));
+  opcion('tinta', 'corona', 'Soy el líder principal', 'Con Google o con tu contraseña', liderPrincipal), boton('Regresar', inicio, 'liga'));
 }
+// Con Google entra a la misma cuenta que con contraseña, porque es el mismo correo.
+// El correo se revisa ANTES de abrir Google: a un miembro de la Liga, entrar con Google le puede quitar su contraseña.
+// Se revisa mientras lo escriben, porque el iPhone solo deja abrir la ventana de Google en el mismo toque.
 function liderPrincipal() {
-  hoja(el('h2', {}, 'Líder principal'), el('p', {}, 'Usa tu correo y contraseña de la Liga IBF.'), el('form', { onsubmit: (e) => {
+  let bueno = '';
+  const revisa = async (e) => { const x = e.target.value.trim(); bueno = ''; if (await esPrincipal(x) && valor('correo') === x) bueno = x; };
+  const google = boton('Continuar con Google', async () => {
+    const x = valor('correo');
+    if (!x) return di('Escribe primero tu correo de líder principal.');
+    if (x !== bueno) return di('Ese no es el correo del líder principal.');
+    const p = new A.GoogleAuthProvider(), esta = app.firstChild; p.setCustomParameters({ login_hint: x });
+    di('');
+    // El botón no se apaga: desde el ícono del iPhone no se puede saber si cerraron la ventana, y así pueden tocarlo otra vez.
+    try {
+      const r = await A.signInWithPopup(auth, p);
+      if (await esPrincipal(r.user.email)) { await revisaLider(); if (esta.isConnected) panel(); return; }
+      if (A.getAdditionalUserInfo(r)?.isNewUser) await r.user.delete(); else await A.signOut(auth); // no se deja una cuenta nueva en la Liga
+      di('Elegiste otra cuenta de Google. Elige la del correo de líder principal.');
+    } catch (e) { if (e?.code !== 'auth/cancelled-popup-request') di(textoError(e)); }
+  }, 'google');
+  hoja(el('h2', {}, 'Líder principal'), el('form', { onsubmit: (e) => {
     e.preventDefault();
     hacer(e.submitter, async () => {
       await conTiempo(A.signInWithEmailAndPassword(auth, valor('correo'), document.getElementById('clave').value));
       if (await revisaLider()) return panel();
       await A.signOut(auth); di('Esa cuenta no es la del líder principal.');
     });
-  } }, campo('Correo', { id: 'correo', type: 'email', autocomplete: 'username' }), campo('Contraseña', { id: 'clave', type: 'password', autocomplete: 'current-password' }), aviso(), el('button', { className: 'oro' }, 'Entrar')), boton('Regresar', inicio, 'liga'));
+  } }, campo('Correo de líder principal', { id: 'correo', type: 'email', autocomplete: 'username', oninput: revisa, onchange: revisa }), google,
+    navigator.standalone ? el('p', { className: 'nota' }, 'Si después de elegir tu cuenta no entras, abre la rifa en Safari y entra desde ahí.') : null,
+    el('p', { className: 'nota' }, 'Al entrar con Google, tu contraseña de la Liga puede dejar de servir.'),
+    el('p', { className: 'o' }, 'o con tu contraseña'),
+    campo('Contraseña', { id: 'clave', type: 'password', autocomplete: 'current-password' }), aviso(), el('button', { className: 'oro' }, 'Entrar')), boton('Regresar', inicio, 'liga'));
 }
 // Código de líder y lista de quienes entraron con él. Solo lo ve el líder principal.
 async function lideres() {
@@ -578,12 +606,12 @@ async function lideres() {
   const off2 = F.onSnapshot(F.collection(db, 'rifaAyudantes'), (q) => lista.replaceChildren(...(q.empty ? [el('p', {}, 'Todavía nadie.')] : q.docs.map((x) => el('div', { className: 'fila', style: 'text-align:left' }, el('span', {}, x.data().nombre), boton('Quitar', (e) => hacer(e.target, () => conTiempo(F.deleteDoc(x.ref)))))))), (e) => di(textoError(e)));
   offLider = () => { off1(); off2(); };
 }
-// Cerrar sesión pregunta antes, porque para volver hay que escribir otra vez el correo y la contraseña.
+// Cerrar sesión pregunta antes, porque para volver hay que entrar otra vez con Google o con contraseña.
 function salida() {
   const c = el('div');
   const normal = () => c.replaceChildren(boton('Cerrar sesión', () => {
     const no = boton('Cancelar', () => { normal(); c.querySelector('button').focus(); }), si = boton('Sí, cerrar sesión', () => hacer(si, async () => { offLider?.(); offLider = null; await conTiempo(A.signOut(auth)); inicio(); }), 'rojo');
-    c.replaceChildren(el('div', { className: 'peligro', role: 'alert' }, el('p', {}, el('strong', {}, '¿De verdad quieres cerrar sesión? '), 'Para volver a entrar tendrás que escribir tu correo y contraseña.'), el('div', { className: 'dos' }, si, no)));
+    c.replaceChildren(el('div', { className: 'peligro', role: 'alert' }, el('p', {}, el('strong', {}, '¿De verdad quieres cerrar sesión? '), 'Para volver tendrás que entrar otra vez con Google o con tu contraseña.'), el('div', { className: 'dos' }, si, no)));
     c.scrollIntoView({ block: 'nearest' }); no.focus({ preventScroll: true });
   }, 'liga'));
   normal(); return c;
