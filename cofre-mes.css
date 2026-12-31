@@ -1,0 +1,136 @@
+/* Cofre del mes (Obed 2026-12-25). Se descarga solo con el interruptor prendido (app/cofre-mes.js). Lo genera ideas-cofre-del-mes/borrador/generar-css.cjs */
+.cfm-cofre{display:block;aspect-ratio:1;flex:none;background:url(cofre/ligas.webp) 0 0/400% 200% no-repeat}
+.ml-c:has(>.cfm-bol){position:relative}
+.cfm-bol{position:absolute;right:2px;top:150px;z-index:3;width:84px;padding:0;border:0;background:none;color:#fff;font:700 13px/1.1 "Chakra Petch",sans-serif;text-align:center;text-shadow:0 1px 4px #000}
+.cfm-bol small{display:block;margin-top:4px;font:inherit}
+.cfm-ru{position:relative;display:block;width:84px;height:84px;filter:drop-shadow(0 4px 10px #000a)}
+.cfm-ru svg{position:absolute;inset:0;width:100%;height:100%}
+.cfm-ru .cfm-cofre{position:absolute;left:14%;top:14%;width:72%}
+.cfm-ru b{position:absolute;right:-3px;top:-3px;background:#ffc83d;color:#2a1700;font:700 12px/1.25 "Chakra Petch",sans-serif;border-radius:9px;padding:2px 6px;white-space:nowrap;text-shadow:none}
+.cfm-bol.listo .cfm-ru::before,.cfm-bol.abre .cfm-ru::before{content:"";position:absolute;inset:-9px;border-radius:50%;background:radial-gradient(circle,var(--h) 50%,color-mix(in srgb,var(--h) 55%,transparent) 62%,transparent 72%);filter:blur(5px);animation:cfm-late 1.8s ease-in-out infinite}
+.cfm-bol.abre .cfm-cofre,.cfm-bar.abre .cfm-cofre{animation:cfm-brinca 1.8s ease-in-out infinite}
+@keyframes cfm-late{50%{opacity:.55}}
+@keyframes cfm-brinca{0%,60%,100%{transform:none}70%{transform:translateY(-4px) rotate(-3deg)}80%{transform:rotate(3deg)}90%{transform:rotate(-2deg)}}
+.cfm-bar{display:flex;gap:12px;align-items:center;width:100%;min-height:78px;box-sizing:border-box;border:3px solid transparent;border-radius:22px;margin:14px 0;padding:0 14px 0 8px;color:#fff;text-align:left;text-shadow:0 1px 4px #000;font:800 13px/1.2 "Nunito Sans",sans-serif}
+.cfm-bar .cfm-cofre{width:74px}
+.cfm-bar.listo{box-shadow:0 0 14px color-mix(in srgb,var(--h) 60%,transparent)}
+.cfm-bar.abre{box-shadow:0 0 26px #ffc83dcc}
+.cfm-tx{flex:1;min-width:0}
+.cfm-tx>b{display:flex;justify-content:space-between;align-items:center;font:700 19px/1 "Chakra Petch",sans-serif}
+.cfm-tx>b em{font:800 14px/1 "Nunito Sans",sans-serif}
+.cfm-tx small{display:block;margin-top:6px;font-size:13px}
+.cfm-l{display:flex;gap:5px;margin-top:10px}
+.cfm-l i{flex:1;height:9px;box-sizing:border-box;border-radius:6px;background:#05030fcc;border:1px solid #ffffff66}
+.cfm-l i.on{background:var(--l);border-color:#ffffffb0}
+.cfm-fl{font:800 24px/1 "Nunito Sans",sans-serif;flex:none}
+.cfm-ab{border-radius:13px;background:linear-gradient(#ffdf87,#ffb82a);color:#2a1700;font:700 16px/1.2 "Chakra Petch",sans-serif;padding:10px 14px;text-shadow:none}
+.nivel-pop.cfm-pop{background:#05030fe0;overflow-y:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.cfm-v{position:relative;box-sizing:border-box;width:358px;max-width:100%;margin:auto;border:3px solid transparent;border-radius:28px;padding:12px 13px 13px;font:800 14px/1.2 "Nunito Sans",sans-serif;color:#fff;text-shadow:0 1px 4px #000;text-align:left;animation:cfm-sale .4s cubic-bezier(.3,1.5,.5,1)}
+.cfm-v *{box-sizing:border-box}
+@keyframes cfm-sale{from{transform:scale(.7);opacity:0}}
+.cfm-x{position:absolute;right:9px;top:9px;width:36px;height:36px;padding:0;border-radius:50%;background:#05030fb0;border:1px solid #ffffff55;color:#fff;font:800 15px/1 "Nunito Sans",sans-serif;z-index:2}
+.cfm-h{display:flex;align-items:center;gap:10px}
+.cfm-h .cfm-cofre{width:122px;margin:-6px 0 -4px -6px}
+.cfm-h>div{flex:1;min-width:0}
+.cfm-h small{font-size:13px;color:var(--t)}
+.cfm-v h2{font:700 21px/1.1 "Chakra Petch",sans-serif;margin:3px 0 7px;color:#fff}
+.cfm-v .cfm-l{gap:4px;margin-top:6px}
+.cfm-v h4{font:700 16px/1.2 "Chakra Petch",sans-serif;margin:11px 2px 7px;color:var(--t)}
+.cfm-rs{display:flex;gap:7px}
+.cfm-rs>div{flex:1;min-width:0;height:90px;padding:6px 3px 0;border-radius:15px;border:1.5px solid color-mix(in srgb,var(--t) 65%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 60%,#07031a),#07031a);text-align:center;font:700 17px/1.12 "Chakra Petch",sans-serif;letter-spacing:2px;color:var(--t)}
+.cfm-rs i{display:block;width:56px;height:56px;margin:0 auto 4px;background:url(cofre/sombras.webp) 0 0/500% 100% no-repeat;filter:drop-shadow(0 0 1px var(--t)) drop-shadow(0 0 5px var(--t))}
+.cfm-rs.dos{flex-wrap:wrap;justify-content:center}
+.cfm-rs.dos>div{flex:0 0 calc(25% - 5.3px);height:82px;padding-top:4px}
+.cfm-rs.dos i{width:52px;height:52px;margin-bottom:2px}
+.cfm-f{display:flex;align-items:center;gap:8px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--t) 45%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 80%,#05030f),#07031ad9);padding:6px 7px 6px 11px;margin-top:6px;min-height:44px}
+.cfm-f>div{flex:1}
+.cfm-f em{font-style:normal;font-size:12.5px;white-space:nowrap}
+.cfm-f button{border:0;border-radius:11px;background:linear-gradient(#ffdf87,#ffb82a);color:#2a1700;font:700 14px/1.2 "Chakra Petch",sans-serif;padding:9px 13px}
+.cfm-br{height:6px;border-radius:5px;background:#05030f;margin-top:5px;overflow:hidden}
+.cfm-br i{display:block;height:100%;background:var(--l)}
+.cfm-hs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px}
+.cfm-hs span{border-radius:11px;background:#0b3d2fd9;border:1px solid #4fe3a166;padding:7px;font-size:11.8px;color:#d9ffee}
+.cfm-hs span::before{content:"✓ ";color:#5cf0b0}
+.cfm-hs .nt{background:none;border:0;font-size:11.3px;padding:0 4px;align-self:center;color:#f1ebff}
+.cfm-hs .nt::before{content:""}
+.cfm-dia{text-align:center;font:700 17px/1.2 "Chakra Petch",sans-serif;border-radius:14px;border:1.5px solid #ffc83d;background:#07031ad9;color:#ffd970;padding:11px;margin-top:11px}
+.cfm-ok{display:block;width:100%;margin-top:11px;min-height:44px;border:0;border-radius:15px;background:var(--l);color:#1b0f2e;font:700 18px/1.2 "Chakra Petch",sans-serif}
+.cfm-ok.oro{background:linear-gradient(#fff0b8,#ffc83d 45%,#f09a12);color:#2a1700;min-height:52px;font-size:21px}
+.cfm-ok:disabled{filter:grayscale(.6) brightness(.8)}
+.cfm-gr{text-align:center;padding:14px 0 2px}
+.cfm-gr .cfm-cofre{width:220px;margin:0 auto;filter:drop-shadow(0 0 16px var(--h))}
+.cfm-gr h2{font-size:27px;margin:4px 0 5px}
+.cfm-gr p{margin:0;font-size:15px;color:#fff}
+@media (prefers-reduced-motion:reduce){.cfm-v,.cfm-bol *,.cfm-bar *{animation:none!important}}
+/* Marco ganado alrededor de una foto redonda (app/cofre-cartas.js) */
+.cmr{position:absolute;inset:0;pointer-events:none}
+.cmr-l{background:0 0/300% 100% no-repeat;animation:cmr-gira 8s linear infinite}
+.cmr-l.r{animation:cmr-gira 11s linear infinite reverse;opacity:.45}
+@keyframes cmr-gira{to{transform:rotate(1turn)}}
+/* Abrir el cofre (app/cofre-cine.js) */
+.nivel-pop.cfc{z-index:66;padding:0;display:block;overflow:hidden;animation:none;background:#07050f;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.cfc>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cfc-h{position:absolute;left:0;top:0;width:720px;height:1280px;transform-origin:0 0;pointer-events:none}
+.cfc-p{position:absolute;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));margin:0;text-align:center;font:800 16px/1.2 "Nunito Sans",sans-serif;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}
+.cfc-fin{position:absolute;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(300px,80vw);height:52px;border:0;border-radius:16px;background:linear-gradient(#fff0b8,#ffc83d 45%,#f09a12);color:#2a1700;font:700 20px/1 "Chakra Petch",sans-serif}
+.cfc-fin[hidden]{display:none}
+.nivel-pop.cfc-esp{z-index:66;background:#07050fe8}.cfc-esp>div{text-align:center;color:#fff;font:700 19px/1.2 "Chakra Petch",sans-serif}.cfc-esp .cfm-cofre{width:180px;margin:0 auto 10px;animation:cfm-brinca 1.4s ease-in-out infinite}
+.cfc-ins .ei-b p{margin:0;font:800 16px/1.2 "Nunito Sans",sans-serif;color:#fff}
+.cfc-es{position:absolute;left:81px;top:112px;width:360px;transform:scale(1.55);transform-origin:0 0;font:800 14px/1.25 "Nunito Sans",sans-serif;color:#fff;text-shadow:0 1px 4px #000;text-align:center;pointer-events:auto}
+.cfc-es *{box-sizing:border-box}
+.cfc-es h2{font:700 24px/1.1 "Chakra Petch",sans-serif;margin:0;color:#fff}.cfc-es>p{margin:5px 0 12px;font-size:14px;color:#fff}
+.cfc-op{position:relative;display:block;width:100%;border-radius:20px;border:2px solid #ffffff55;padding:8px;margin:10px 0 0;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 80%,#05030f),#07031aee);color:#fff;font:inherit;text-shadow:inherit}
+.cfc-op.si{border:3px solid #ffd257;box-shadow:0 0 20px #ffc83dcc;padding:7px}.cfc-op.no{filter:brightness(.5) saturate(.7)}
+.cfc-op .im{display:block;height:142px;border-radius:14px;background:center bottom/cover;position:relative}
+.cfc-op .mk{position:absolute;right:-2px;bottom:-14px;width:122px;height:122px;filter:drop-shadow(0 3px 6px #000c)}
+.cfc-op .mk>b{position:absolute;left:20.7%;top:20.7%;width:58.6%;height:58.6%;border-radius:50%;background-size:cover;display:grid;place-items:center;font:700 26px/1 "Chakra Petch",system-ui,sans-serif}
+.cfc-op .tx{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:9px 6px 3px;min-height:44px}
+.cfc-op .tx b{font:700 17px/1.1 "Chakra Petch",sans-serif;display:block}.cfc-op .tx small{font-size:12.5px;color:#e5dcff}
+.cfc-op .ch{flex:none;width:27px;height:27px;border-radius:50%;border:2px solid #ffffff99;display:grid;place-items:center;font-style:normal}
+.cfc-op.si .ch{background:#ffc83d;border-color:#fff3c0;color:#2a1700;font-size:16px;text-shadow:none}
+.cfc-es .bt,.cfc-es .b2{display:block;width:100%;margin-top:13px;height:48px;border:0;border-radius:16px;background:linear-gradient(#fff0b8,#ffc83d 45%,#f09a12);color:#2a1700;font:700 18px/1 "Chakra Petch",sans-serif;text-shadow:none}
+.cfc-es .bt:disabled{filter:grayscale(.7) brightness(.6)}
+.cfc-es .b2{margin-top:9px;height:44px;border:1.5px solid #ffffff77;background:#07031ab0;color:#fff;font-size:16px}
+.cfc-es .nt{margin:11px 4px 0;font-size:13px}
+.cfc-x{position:absolute;right:0;top:-46px;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff55;background:#05030fb0;color:#fff;font:800 14px/1 "Nunito Sans",sans-serif}
+.cfc-es.cfc-dos{left:20px;top:150px;width:340px;transform:scale(2)}.cfc-es .cfc-ro{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cfc-ro .cfc-op{margin:0;padding:6px}.cfc-ro .cfc-op .im{height:104px}.cfc-ro .cfc-op .mk{width:88px;height:88px;right:-6px}.cfc-ro .cfc-op .tx{min-height:58px;padding-top:14px}.cfc-ro .cfc-op .tx b{font-size:14.5px}.cfc-ro .mk>b{font-size:19px}
+.cfc-dos.br .cfc-op{border-color:#ffd257}
+/* Marco puesto en la foto de perfil, y para escogerlo */
+:where(.av){position:relative}
+.av-m{position:absolute;left:50%;top:50%;width:calc(170.6% + 7px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 2px 4px #0009)}
+.cfm-mg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cfm-mg button{border-radius:16px;border:2px solid #ffffff22;background:#ffffff0a;padding:26px 4px 9px;color:#fff;text-align:center}
+.cfm-mg button.cfm-si{border-color:#ffd257;background:#ffc83d1c}
+.cfm-mg small{display:block;margin-top:14px;font:800 12px/1.2 "Nunito Sans",sans-serif}
+.cfm-mf{position:relative;display:inline-block}
+/* Fondo ganado en una publicación */
+.pb.concofre .pb-in::before,.pb.concofre.confoto .pb-in::before{background-position:center bottom;background-size:cover}
+.pb.concofre .pb-in::after{content:"";position:absolute;inset:0;border:0;border-radius:0;background:linear-gradient(#05030f8c,#05030f38 45%,#05030f9e);pointer-events:none}
+.pb.concofre .pb-in>*{z-index:1}
+.pb.concofre .pb-quien small,.pb.concofre .pb-verso{text-shadow:0 1px 5px #000,0 0 14px #000a}
+.cfm-fo .fs-in{background:linear-gradient(#0000 40%,#05030fb8),var(--lx) center/cover}
+.cfm-bronce{--l:linear-gradient(#ffd9bd,#e08a4c 45%,#a9501f);--t:#ffb27a;--c:#7a3a16;--h:#e8935a}
+.cfm-bar.cfm-bronce{background:linear-gradient(90deg,rgba(6,3,20,.1),rgba(6,3,20,.3)) padding-box,url(cofre/madera-bronce.svg) center/cover no-repeat padding-box,linear-gradient(140deg,#ffc59a,#b5602a 35%,#7a3512 65%,#ffb27a) border-box}
+.cfm-v.cfm-bronce{background:linear-gradient(rgba(6,3,20,.12),rgba(6,3,20,.42)) padding-box,url(cofre/madera-bronce.svg) center/cover no-repeat padding-box,linear-gradient(140deg,#ffc59a,#b5602a 35%,#7a3512 65%,#ffb27a) border-box}
+.cfm-plata{--l:linear-gradient(#fff,#cdd6e6 45%,#8a94aa);--t:#dfe7f5;--c:#4c5468;--h:#cdd6e6}
+.cfm-bar.cfm-plata{background:linear-gradient(90deg,rgba(6,3,20,.1),rgba(6,3,20,.3)) padding-box,url(cofre/madera-plata.svg) center/cover no-repeat padding-box,linear-gradient(140deg,#fff,#9fa9bd 35%,#5f687c 65%,#f3f7ff) border-box}
+.cfm-v.cfm-plata{background:linear-gradient(rgba(6,3,20,.12),rgba(6,3,20,.42)) padding-box,url(cofre/madera-plata.svg) center/cover no-repeat padding-box,linear-gradient(140deg,#fff,#9fa9bd 35%,#5f687c 65%,#f3f7ff) border-box}
+.cfm-oro{--l:linear-gradient(#fff6cf,#ffc93c 45%,#c98a0c);--t:#ffd257;--c:#7a1e14;--h:#ffc93c}
+.cfm-bar.cfm-oro{background:linear-gradient(90deg,rgba(6,3,20,.1),rgba(6,3,20,.3)) padding-box,url(cofre/madera-oro.svg) center/cover no-repeat padding-box,linear-gradient(140deg,#fff3bd,#e0a21d 35%,#94610a 65%,#ffe48a) border-box}
+.cfm-v.cfm-oro{background:linear-gradient(rgba(6,3,20,.12),rgba(6,3,20,.42)) padding-box,url(cofre/madera-oro.svg) center/cover no-repeat padding-box,linear-gradient(140deg,#fff3bd,#e0a21d 35%,#94610a 65%,#ffe48a) border-box}
+.cfm-cristal{--l:linear-gradient(#e6fbff,#9fc4ff 45%,#a25bff);--t:#cfaeff;--c:#5a2bc0;--h:#b98bff}
+.cfm-bar.cfm-cristal{background:linear-gradient(90deg,rgba(6,3,20,.1),rgba(6,3,20,.3)) padding-box,url(fondos/cristal.svg) 0 -60px/390px 230px no-repeat padding-box,linear-gradient(150deg,#7b35e0,#2b1161 80%) padding-box,linear-gradient(140deg,#fff,#b98bff 35%,#6a3cff 65%,#f3d9ff) border-box}
+.cfm-v.cfm-cristal{background:linear-gradient(rgba(6,3,20,.12),rgba(6,3,20,.42)) padding-box,url(fondos/cristal.svg) 50% -181px/1404px 828px no-repeat padding-box,linear-gradient(150deg,#7b35e0,#2b1161 80%) padding-box,linear-gradient(140deg,#fff,#b98bff 35%,#6a3cff 65%,#f3d9ff) border-box}
+.cfm-maestro{--l:linear-gradient(#fff,#c9a0ff 45%,#7a2cff);--t:#cbb2ff;--c:#454d68;--h:#a86bff}
+.cfm-bar.cfm-maestro{background:linear-gradient(90deg,rgba(6,3,20,.1),rgba(6,3,20,.3)) padding-box,url(fondos/chispas-maestro-ancha.svg) center/cover no-repeat padding-box,url(fondos/maestro.svg) center/cover no-repeat padding-box,linear-gradient(115deg,#3c4358 0 18%,#a4aec6 27%,#4a5269 38% 58%,#98a2bb 68%,#30364a 82%) padding-box,linear-gradient(140deg,#fff,#9b93b8 35%,#6a2ff0 65%,#e2dcf5) border-box}
+.cfm-v.cfm-maestro{background:linear-gradient(rgba(6,3,20,.12),rgba(6,3,20,.42)) padding-box,url(fondos/chispas-maestro-ancha.svg) center/cover no-repeat padding-box,url(fondos/maestro.svg) center/cover no-repeat padding-box,linear-gradient(115deg,#3c4358 0 18%,#a4aec6 27%,#4a5269 38% 58%,#98a2bb 68%,#30364a 82%) padding-box,linear-gradient(140deg,#fff,#9b93b8 35%,#6a2ff0 65%,#e2dcf5) border-box}
+.cfm-campeon{--l:linear-gradient(#ffe0b0,#ff7a30 45%,#e01f18);--t:#ff9a66;--c:#8e1712;--h:#ff6a30}
+.cfm-bar.cfm-campeon{background:linear-gradient(90deg,rgba(6,3,20,.1),rgba(6,3,20,.3)) padding-box,url(fondos/campeon.svg) center/cover no-repeat padding-box,radial-gradient(ellipse at 50% 118%,#ffb32e,#ff5a1f 26%,transparent 62%) padding-box,linear-gradient(160deg,#9b1111,#3a0610 75%) padding-box,linear-gradient(140deg,#ffb199,#e0261c 35%,#4a0a08 65%,#ff7a4d) border-box}
+.cfm-v.cfm-campeon{background:linear-gradient(rgba(6,3,20,.12),rgba(6,3,20,.42)) padding-box,url(fondos/campeon.svg) center/cover no-repeat padding-box,radial-gradient(ellipse at 50% 118%,#ffb32e,#ff5a1f 26%,transparent 62%) padding-box,linear-gradient(160deg,#9b1111,#3a0610 75%) padding-box,linear-gradient(140deg,#ffb199,#e0261c 35%,#4a0a08 65%,#ff7a4d) border-box}
+.cfm-titan{--l:linear-gradient(#fffbe0,#ffc93c 45%,#d98a00);--t:#ffd34a;--c:#3a2c10;--h:#ffc93c}
+.cfm-bar.cfm-titan{background:linear-gradient(90deg,rgba(6,3,20,.1),rgba(6,3,20,.3)) padding-box,url(fondos/titan.svg) center/cover no-repeat padding-box,linear-gradient(150deg,#201b18,#070608) padding-box,linear-gradient(140deg,#fff0b0,#d99412 35%,#6b4305 65%,#ffdc75) border-box}
+.cfm-v.cfm-titan{background:linear-gradient(rgba(6,3,20,.12),rgba(6,3,20,.42)) padding-box,url(fondos/titan.svg) center/cover no-repeat padding-box,linear-gradient(150deg,#201b18,#070608) padding-box,linear-gradient(140deg,#fff0b0,#d99412 35%,#6b4305 65%,#ffdc75) border-box}
+.cfm-leyenda{--l:linear-gradient(#fff,#ff9df0 40%,#9a4bff);--t:#ff9df0;--c:#55209a;--h:#ff9df0}
+.cfm-bar.cfm-leyenda{background:linear-gradient(90deg,rgba(6,3,20,.1),rgba(6,3,20,.3)) padding-box,url(fondos/leyenda.svg) 0 -60px/390px 230px no-repeat padding-box,radial-gradient(ellipse at 12% 8%,#22d3eebb,transparent 46%) padding-box,radial-gradient(ellipse at 88% 24%,#ff4fd8cc,transparent 50%) padding-box,radial-gradient(ellipse at 40% 110%,#5b5bffcc,transparent 60%) padding-box,linear-gradient(#3a0a7a,#14052e) padding-box,linear-gradient(140deg,#fff,#c04bff 30%,#5b2a96 60%,#ff9df0) border-box}
+.cfm-v.cfm-leyenda{background:linear-gradient(rgba(6,3,20,.12),rgba(6,3,20,.42)) padding-box,url(fondos/leyenda.svg) 50% -181px/1404px 828px no-repeat padding-box,radial-gradient(ellipse at 12% 8%,#22d3eebb,transparent 46%) padding-box,radial-gradient(ellipse at 88% 24%,#ff4fd8cc,transparent 50%) padding-box,radial-gradient(ellipse at 40% 110%,#5b5bffcc,transparent 60%) padding-box,linear-gradient(#3a0a7a,#14052e) padding-box,linear-gradient(140deg,#fff,#c04bff 30%,#5b2a96 60%,#ff9df0) border-box}

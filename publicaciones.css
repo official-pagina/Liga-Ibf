@@ -1,0 +1,142 @@
+/* Publicaciones y estados de Comunidad (Obed 2026-12-22). Cada liga tiene su fondo; los dibujos están en fondos/ */
+@property --giro{syntax:'<angle>';inherits:false;initial-value:40deg}
+@keyframes pbgira{to{--giro:400deg}}
+.cm-tabs{display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:0 0 16px}
+.cm-tabs button{flex:1;min-height:42px;padding:6px 4px;border-radius:10px;font-weight:800;font-size:15px;color:var(--mute);white-space:nowrap}.cm-tabs button.on{background:#3b2d85;color:#fff}
+.pb-crear{min-height:40px;padding:6px 16px;border-radius:99px;background:var(--gold);color:#241a00;font-weight:900;font-size:15px;white-space:nowrap}
+/* Colores de cada liga: --lb borde, --lt texto claro, --lf fondo */
+.lg-bronce{--c:#e08a4a}.lg-plata{--c:#b4c2dc}.lg-oro{--c:#ffb81f}
+.lg-bronce,.lg-plata,.lg-oro{--lb:color-mix(in srgb,var(--c) 70%,transparent);--lt:color-mix(in srgb,var(--c) 40%,#fff);--lf:radial-gradient(circle at 88% 0,color-mix(in srgb,var(--c) 55%,transparent),transparent 45%),linear-gradient(180deg,color-mix(in srgb,var(--c) 28%,#1a1338),#171030);--ls:none}
+.lg-cristal{--lb:#b98aff;--lt:#e2d0ff;--lf:linear-gradient(150deg,#7b35e0,#2b1161 80%);--ls:none;--lx:url(fondos/cristal.svg)}
+/* Maestro es plateado, no morado: lo morado son las chispas y los ojos (Obed 2026-12-24) */
+.lg-maestro{--lb:#c3cad8;--lt:#eef1f7;--lf:radial-gradient(circle at 86% 16%,#dfe5f155,transparent 48%),linear-gradient(to bottom left,transparent 28%,#0b0d12d0 72%,#07080b 100%),linear-gradient(115deg,#3c4358 0 18%,#a4aec6 27%,#4a5269 38% 58%,#98a2bb 68%,#30364a 82%);--ls:0 0 18px #c3cad866;--lx:url(fondos/maestro.svg)}
+/* publicaciones: plateadas con un poquito de morado */
+.pb.lg-maestro,.ln-in.lg-maestro{--lf:radial-gradient(circle at 92% 96%,#7c22e680,transparent 52%),radial-gradient(circle at 86% 16%,#dfe5f155,transparent 48%),linear-gradient(to bottom left,transparent 28%,#0b0d12d0 72%,#07080b 100%),linear-gradient(115deg,#3c4358 0 18%,#a4aec6 27%,#4a5269 38% 58%,#98a2bb 68%,#30364a 82%)}
+.lg-campeon{--lb:#ff5a3c;--lt:#ffd0b8;--lf:radial-gradient(ellipse at 50% 118%,#ffb32e,#ff5a1f 26%,transparent 62%),linear-gradient(160deg,#9b1111,#3a0610 75%);--ls:0 0 22px #ff5a1f88;--lx:url(fondos/campeon.svg)}
+.lg-titan{--lb:#ffcf33;--lt:#ffe59a;--lf:linear-gradient(150deg,#201b18,#070608);--ls:0 0 20px #ffcf3366;--lx:url(fondos/titan.svg)}
+.lg-leyenda{--lb:#c04bff;--lt:#f6d9ff;--lf:radial-gradient(ellipse at 12% 8%,#22d3eebb,transparent 46%),radial-gradient(ellipse at 88% 24%,#ff4fd8cc,transparent 50%),radial-gradient(ellipse at 40% 110%,#5b5bffcc,transparent 60%),linear-gradient(#3a0a7a,#14052e);--ls:0 0 26px #c04bffaa;--lx:url(fondos/leyenda.svg)}
+/* Tarjeta */
+.pb{position:relative;border-radius:20px;margin:0 0 14px;padding:2px;background:var(--lb);box-shadow:var(--ls)}
+.lg-bronce.pb,.lg-plata.pb,.lg-oro.pb{padding:1.5px}
+.lg-leyenda.pb{padding:3px;background:conic-gradient(from var(--giro),#22d3ee,#a855f7,#ff4fd8,#ffd34d,#3ddc97,#22d3ee);animation:pbgira 7s linear infinite}
+.pb-in{position:relative;overflow:hidden;border-radius:18px;background:var(--lf),#171030;display:flex;flex-direction:column}
+.pb-in::before{content:"";position:absolute;inset:0;background:var(--lx,none) top center/cover no-repeat;pointer-events:none}.pb.confoto .pb-in::before{background-size:100% auto}
+.lg-titan .pb-in::after{content:"";position:absolute;inset:5px;border:1.5px solid #ffcf33aa;border-radius:14px;pointer-events:none}
+.pb-in>*{position:relative}
+.pb-hd{display:flex;align-items:center;gap:8px;padding:10px 6px 8px 13px}
+.pb-quien{flex:1;display:flex;align-items:center;gap:10px;text-align:left;padding:0}.pb-quien .av{flex:none;box-shadow:0 0 0 2px #ffffffb0}
+.pb-quien span b{display:block;font-size:16px;line-height:1.25;text-shadow:0 1px 4px #0008}.pb-quien span small{display:block;color:var(--lt);font-weight:700;font-size:13px}
+.pb-hd>img,.pb-hd>.ley-wrap{width:54px;flex:none;margin:0;filter:drop-shadow(0 3px 7px #000a)}.pb-hd .ley-wrap img{width:54px;display:block}
+.pb-mas{width:44px;min-height:44px;color:var(--lt);font-weight:900;font-size:20px;letter-spacing:1px;flex:none}
+.pb-verso{min-height:112px;display:grid;place-items:center;padding:8px 26px 16px;text-align:center;font:700 21px/1.32 "Chakra Petch",system-ui,sans-serif;text-shadow:0 2px 8px #000b;white-space:pre-line;overflow-wrap:anywhere}
+.pb-verso.largo{font:600 17px/1.45 "Nunito Sans",system-ui,sans-serif;text-align:left;place-items:center start;padding:4px 18px 14px}
+.pb-foto{background:#0006;min-height:200px;display:grid;place-items:center;color:var(--mute);font-weight:700}.pb-foto img{display:block;width:100%;max-height:520px;object-fit:cover}
+.pb-tx{padding:11px 15px 2px;font-size:16px;white-space:pre-line;overflow-wrap:anywhere;text-shadow:0 1px 4px #0008}
+.pb-re{display:flex;gap:7px;padding:10px 13px 13px}
+.pb-re button{min-height:40px;padding:4px 12px;border-radius:99px;background:#0008;font-weight:800;font-size:15px;white-space:nowrap}.pb-re button.mi{background:#000a;box-shadow:inset 0 0 0 2px var(--gold);color:#ffe08a}
+.pb-pend{margin:0 0 14px;padding:11px 14px;border-radius:14px;background:#ffc83d1f;border:1px solid #ffc83d66;font-size:14px;display:flex;gap:10px;align-items:center}.pb-pend.no{background:#ff5d6c1f;border-color:#ff5d6c77}.pb-pend span{flex:1}.pb-pend button{font-weight:800;color:var(--gold);padding:0 6px;font-size:14px}
+/* Maestro a Leyenda: su escudo en grande, al fondo (Obed) */
+.pb-esc{position:absolute!important;left:50%;top:50%;width:min(330px,86%);transform:translate(-50%,-50%);opacity:.5;pointer-events:none}.lg-titan .pb-esc{opacity:.42}.pb.confoto .pb-esc{top:0;transform:translate(-50%,-34%)}
+.pb-velo{position:absolute!important;inset:0;background:radial-gradient(ellipse at 50% 52%,#0009,#0003 75%);pointer-events:none}
+/* Estados */
+.es-fila{display:flex;gap:11px;overflow-x:auto;margin:0 -16px 18px;padding:3px 16px;scrollbar-width:none}.es-fila::-webkit-scrollbar{display:none}
+.es{position:relative;flex:none;width:104px;height:158px;border-radius:16px;padding:2.5px;background:var(--lb);text-align:left}
+.lg-leyenda.es{background:conic-gradient(from var(--giro),#22d3ee,#a855f7,#ff4fd8,#ffd34d,#3ddc97,#22d3ee);animation:pbgira 7s linear infinite}
+.es.visto{background:#4a4270;animation:none}.es.visto .es-in{opacity:.72}.es.yo{background:#4a4270}
+.es-in{position:relative;display:block;height:100%;border-radius:14px;overflow:hidden;background:var(--card)}
+.es-in::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,#000c)}
+.es-in>img{width:100%;height:100%;object-fit:cover;display:block}.es-t{height:100%;display:grid;place-items:center;text-align:center;padding:40px 7px 26px;font:700 13px/1.25 "Chakra Petch",system-ui;overflow:hidden;overflow-wrap:anywhere}
+.es-in>.av{position:absolute;left:7px;top:7px;width:34px;height:34px;font-size:13px;z-index:1;border:2px solid #fff}
+.es-in>b{position:absolute;left:8px;right:5px;bottom:6px;z-index:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px #000}
+.es-mas{display:grid;place-items:center;height:100%;font-size:44px;font-weight:700;color:var(--gold);padding-bottom:16px}
+.ef-0{background:linear-gradient(135deg,#f97316,#db2777)}.ef-1{background:linear-gradient(135deg,#0ea5e9,#4f46e5)}.ef-2{background:linear-gradient(135deg,#059669,#0e7490)}.ef-3{background:linear-gradient(135deg,#7c3aed,#c026d3)}.ef-4{background:linear-gradient(135deg,#e11d48,#7c2d12)}
+/* Ver un estado */
+.sheet.ev-ver>div{position:relative;padding:0!important;background:#000;overflow:hidden!important;height:100dvh;max-height:none;border:0;border-radius:0;max-width:560px}
+.ev-ver .vf{position:absolute;inset:0;display:grid;place-items:center}.ev-ver .vf img{width:100%;height:100%;object-fit:contain}.ev-ver .vt{padding:0 28px;text-align:center;font:700 28px/1.3 "Chakra Petch",system-ui;white-space:pre-line;overflow-wrap:anywhere}
+.ev-ver .vs{position:absolute;inset:0;background:linear-gradient(#000a,transparent 24%,transparent 62%,#000b);pointer-events:none}
+.ev-ver .vb{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:5px}.ev-ver .vb i{flex:1;height:4px;border-radius:9px;background:#fff5;overflow:hidden}.ev-ver .vb i::after{content:"";display:block;height:100%;background:#fff;width:0}.ev-ver .vb .ya::after{width:100%}.ev-ver .vb .va::after{animation:vbar 7s linear forwards}.ev-ver.pausa .vb .va::after{animation-play-state:paused}
+@keyframes vbar{to{width:100%}}
+.ev-ver .vh{position:absolute;left:14px;right:6px;top:calc(22px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;z-index:3}.ev-ver .vh span{flex:1}.ev-ver .vh small{display:block;color:#fff}.ev-ver .vh button{width:44px;font-size:22px;font-weight:900;text-shadow:0 1px 5px #000}
+.ev-ver .vz{position:absolute;top:90px;bottom:120px;width:50%;z-index:2}.ev-ver .vz.a{left:0}.ev-ver .vz.s{right:0}
+.ev-ver .vp{position:absolute;left:18px;right:18px;bottom:calc(108px + env(safe-area-inset-bottom));text-align:center;font:700 21px/1.3 "Chakra Petch",system-ui;text-shadow:0 2px 8px #000;white-space:pre-line;overflow-wrap:anywhere}
+.ev-ver .vr{position:absolute;left:14px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;z-index:3}.ev-ver .vr button{width:62px;height:62px;border-radius:50%;background:#0008;font-size:29px}.ev-ver .vr button.mi{box-shadow:0 0 0 3px var(--gold)}.ev-ver .vr p{margin:0;padding:12px 18px;border-radius:16px;background:#0009;font-size:14px;font-weight:700;text-align:center}
+/* Crear */
+.cr-caja{max-width:560px;margin:0 auto;padding-top:calc(14px + env(safe-area-inset-top))}.cr-caja .cm-tabs{margin-top:16px}.cr-top{display:flex;align-items:center;justify-content:space-between}.cr-top button{width:44px;font-size:24px}
+.cr-caja textarea{display:block;width:100%;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px 14px;font-size:16px;min-height:92px;resize:none;margin:0}.cr-n{display:block;text-align:right;color:var(--mute);font-size:13px;margin:4px 2px 12px}
+.cr-es{border-radius:16px;min-height:230px;display:grid;place-items:center;padding:24px 18px;text-align:center;font:700 22px/1.3 "Chakra Petch",system-ui;white-space:pre-line;overflow-wrap:anywhere;overflow:hidden;position:relative;margin-bottom:12px}.cr-es.f{padding:0;background:#000}.cr-es.f img{width:100%;max-height:360px;object-fit:contain;display:block}.cr-es.f p{position:absolute;left:12px;right:12px;bottom:12px;margin:0;font-size:18px;text-shadow:0 2px 6px #000}
+.cr-col{display:flex;gap:8px;margin:0 0 12px}.cr-col button{width:44px;height:44px;border-radius:50%}.cr-col button.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px #fff}
+.cr-op{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin:0 0 10px}.cr-op>span:first-child{font-size:24px}.cr-op b,.cr-op small{display:block}.cr-op small{color:var(--mute);font-size:13px}.cr-op:disabled{opacity:.55}
+.cr-caja .vacio{opacity:.55}.cr-caja .pb-re{pointer-events:none}
+.pr-foto{width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:#000;display:block;margin:8px 0}
+@media (prefers-reduced-motion:reduce){.lg-leyenda.pb,.lg-leyenda.es{animation:none}}
+.sheet.ev-ver,.sheet.cr-hoja{z-index:58}
+body:has(.ev-ver,.cr-hoja,.ln-pop,.nace,.er) :is(#slv-aviso,#rt-aviso,#nt-chip){visibility:hidden}
+.cr-fon{display:flex;gap:9px;margin:0 0 12px}.cr-fon button{flex:1;min-height:48px;border-radius:14px;background:var(--card);border:2px solid var(--line);font-weight:800;font-size:15px}.cr-fon button.on{border-color:var(--gold);background:#ffc83d1f;color:#ffe08a}
+/* Aviso al llegar a una liga nueva */
+.ln-pop{padding:16px;background:#000c}.ln{width:100%;max-width:380px;border-radius:26px;padding:3px;background:var(--lb);box-shadow:var(--ls);animation:lnsale .45s cubic-bezier(.2,1.4,.4,1)}@keyframes lnsale{from{transform:scale(.8);opacity:0}}
+.lg-leyenda.ln{background:conic-gradient(from var(--giro),#22d3ee,#a855f7,#ff4fd8,#ffd34d,#3ddc97,#22d3ee);animation:lnsale .45s cubic-bezier(.2,1.4,.4,1),pbgira 7s linear infinite}
+.ln-in{position:relative;overflow:hidden;border-radius:23px;min-height:min(600px,calc(100dvh - 40px));background:var(--lf),#171030;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 18px 10px}
+.ln-in::before{content:"";position:absolute;inset:0 0 auto;aspect-ratio:390/230;-webkit-mask:linear-gradient(#000 60%,#0000);mask:linear-gradient(#000 60%,#0000);background:var(--lx,none) top/100% auto no-repeat;pointer-events:none}.ln-in>*{position:relative}
+.ln-pre{font-weight:900;font-size:17px;color:var(--lt)}.ln-esc{width:min(178px,26dvh);margin:10px 0 4px;filter:drop-shadow(0 8px 22px #000c)}.ln h2{font-size:38px;text-shadow:0 3px 12px #000a}
+.ln-nv{margin:16px 0 8px;font-weight:900;font-size:14px;color:#241a00;background:var(--gold);border-radius:99px;padding:3px 14px}
+.ln-it{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:#0008;border-radius:14px;padding:9px 13px;margin-bottom:7px}.ln-it>span:first-child{font-size:25px}.ln-it b,.ln-it small{display:block;line-height:1.3}.ln-it small{color:var(--lt)}
+.ln .btn{margin-top:auto;font-size:17px;min-height:50px}.ln-des{width:100%;font-weight:800;color:var(--lt)}
+#lnaviso{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9;display:flex;align-items:center;gap:10px;border-radius:99px;padding:6px 18px 6px 8px;border:2px solid var(--lb);background:var(--lf),#171030;box-shadow:0 6px 18px #000a;text-align:left;animation:lnbaja .5s ease-out}@keyframes lnbaja{from{transform:translateX(-110%)}}
+#lnaviso img{width:38px;height:38px;object-fit:contain}#lnaviso b{display:block;font-size:15.5px;line-height:1.2}#lnaviso small{color:var(--lt);font-weight:700}
+/* Foto con marco del color de la liga (Obed 2026-12-22) */
+.confoto .pb-foto{margin:2px 14px 4px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px var(--lb),0 6px 18px #000a}.confoto .pb-foto:has(img){min-height:0}.pb.confoto .pb-esc{top:50%;transform:translate(-50%,-50%);width:118%;opacity:.6}
+/* Amistades sugeridas entre las publicaciones; la tarjeta es la misma de Amigos (comunidad.css), más chica */
+.sg{margin:4px 0 18px}.sg-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 8px}.sg-h h3{font-size:17px;line-height:1.25}.sg-h button{color:var(--gold);font-weight:800;font-size:14.5px;min-height:40px;white-space:nowrap}
+.sg-r{display:flex;gap:11px;overflow-x:auto;margin:0 -16px;padding:4px 16px 10px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:16px}.sg-r::-webkit-scrollbar{display:none}
+.sg-c{position:relative;flex:none;width:156px;scroll-snap-align:start}.sg-c .cm-card{height:100%}.sg-c .cm-in>.cm-esc{width:134px}
+.sg-x{position:absolute;right:2px;top:2px;width:42px;height:42px;z-index:3;color:#fffc;font-size:16px;font-weight:800}
+/* Quién reaccionó (Obed 2026-12-22): botón en la tarjeta y ventana con la lista */
+.pb-re:has(+.pb-qn){padding-bottom:4px}
+.pb-qn{display:flex;align-items:center;gap:8px;min-height:44px;margin:0 13px 6px;padding:2px 0;text-align:left;font-size:14px;color:#fff;text-shadow:0 1px 4px #000a}
+.pb-qa{display:flex;flex:none}.pb-qa .av{width:26px;height:26px;font-size:10.5px;border:2px solid #17112f}.pb-qa .av.emo{font-size:14px}.pb-qa .av+.av{margin-left:-8px}
+.pb-qt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.pb-qn>b{flex:none;background:#0009;border-radius:99px;padding:5px 13px;font-weight:900;font-size:13.5px}
+.pb-qv .np-caja{padding:14px;max-height:min(560px,82dvh);grid-template-rows:auto auto minmax(0,1fr)}
+.pb-qh{display:flex;justify-content:space-between;align-items:center}.pb-qh b{font-size:20px;font-weight:900}.pb-qh button{width:44px;height:44px;font-size:18px;font-weight:900;color:#fff}
+.pb-qf{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.pb-qf button{flex:none;min-height:40px;padding:4px 13px;border-radius:99px;background:#ffffff14;color:#fff;font-weight:800;font-size:14.5px}.pb-qf button.on{background:var(--gold);color:#241a00}
+.pb-ql{overflow-y:auto;display:grid;align-content:start;gap:2px}.pb-ql button{display:flex;align-items:center;gap:11px;width:100%;padding:8px 4px;text-align:left;color:#fff;border-radius:12px}.pb-ql span{flex:1;min-width:0}.pb-ql b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pb-ql small{color:var(--mute);font-size:13px}.pb-ql i{font-style:normal;font-size:23px}
+/* Al subir, la publicación nace en su lugar (Obed 2026-12-23) */
+.nace{position:relative}.nace.lado{flex:none}.nace>.pb,.nace>.es,.nace>.pb-pend{animation:nacecrece 1.25s .5s cubic-bezier(.3,.1,.2,1) both!important}
+@keyframes nacecrece{0%{clip-path:circle(0 at 50% 50%);transform:scale(.55);filter:brightness(3) saturate(.4) blur(7px)}55%{filter:brightness(1.7) blur(2px)}99%{clip-path:circle(75% at 50% 50%)}100%{clip-path:none;transform:none;filter:none}}
+.nace .pb-hd,.nace .pb-verso,.nace .pb-foto,.nace .pb-tx,.nace .pb-re{animation:nacetexto .6s 1.35s ease-out both}.nace .pb-verso,.nace .pb-foto{animation-delay:1.55s}.nace .pb-tx,.nace .pb-re{animation-delay:1.8s}@keyframes nacetexto{from{opacity:0;transform:translateY(12px)}}
+.nace>i{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;z-index:5}
+.nace-luz{width:26px;height:26px;margin:-13px;background:#fff;box-shadow:0 0 18px 8px var(--lt),0 0 60px 26px var(--lb);animation:naceluz 1.5s both}@keyframes naceluz{0%{transform:scale(0);opacity:0}25%{transform:scale(1);opacity:1}38%{transform:scale(.7)}50%{transform:scale(1.25);opacity:1}100%{transform:scale(7);opacity:0}}
+.nace>.nace-on{inset:-3px;left:-3px;top:-3px;border-radius:22px;box-shadow:0 0 0 2px var(--lt),0 0 34px 6px var(--lb);animation:naceon 1.6s 1.4s ease-out both}.nace.lado>.nace-on{border-radius:18px}@keyframes naceon{0%,100%{opacity:0}30%{opacity:1}}
+.nace-ch{width:8px;height:8px;margin:-4px;background:var(--lt);box-shadow:0 0 10px 2px var(--lb);animation:nacechispa 1.1s calc(1s + var(--d)) ease-out both}@keyframes nacechispa{0%{transform:none;opacity:0}15%{opacity:1}70%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+/* Crear a color y ventana para seleccionar fondo (Obed 2026-12-23) */
+.cr-caja .cm-tabs{gap:8px;padding:0;background:none;border:0}.cr-caja .cm-tabs button{--t:#f472b6;--t1:#be185d;--t2:#c2410c;min-height:52px;color:#fff;border:2px solid color-mix(in srgb,var(--t) 45%,transparent);border-radius:6px 16px 6px 16px;background:color-mix(in srgb,var(--t1) 24%,var(--card))}.cr-caja .cm-tabs button[data-c=est]{--t:#a78bfa;--t1:#6d28d9;--t2:#2563eb}.cr-caja .cm-tabs button.on{background:linear-gradient(120deg,var(--t1),var(--t2));border-color:var(--t);box-shadow:0 0 14px color-mix(in srgb,var(--t) 55%,transparent)}
+.cr-caja textarea{border:2px solid #f472b677;border-radius:6px 18px 6px 18px;background:linear-gradient(135deg,#4a1440,#1d1440 75%);color:#fff}.cr-caja:has([data-c=est].on) textarea{border-color:#a78bfa88;background:linear-gradient(135deg,#33178a,#14204f 80%)}.cr-caja textarea::placeholder{color:#ffffffa8}.cr-caja textarea:focus{outline:none;border-color:var(--gold)}
+.cr-op.cr-foto,.cr-op.cr-ven,.cr-op.cr-fbtn{border-width:2px;border-radius:6px 18px 6px 18px;color:#fff;min-height:64px}.cr-op.cr-foto small,.cr-op.cr-ven small{color:#ffffffc4}
+.cr-op.cr-foto{background:linear-gradient(120deg,#0e7490,#1e3a8a);border-color:#38bdf8aa}.cr-op.cr-ven{background:linear-gradient(120deg,#047857,#134e4a);border-color:#34d399aa}.cr-op.cr-foto[data-c=sin]{background:linear-gradient(120deg,#9f1239,#4c0519);border-color:#fb7185aa}
+.cr-op.cr-fbtn{background:var(--lf),#171030;border-color:var(--lb);box-shadow:var(--ls)}.cr-fbtn img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 6px #000)}.cr-fbtn>span{flex:1!important;font-size:inherit!important;text-shadow:0 1px 5px #000}.cr-op.cr-fbtn b{font-size:16.5px}.cr-op.cr-fbtn small{color:var(--lt);font-weight:700}.cr-fbtn i{font-style:normal;font-size:26px;font-weight:800;color:var(--lt)}
+.fs-pop{padding:14px}.fs{width:100%;max-width:420px;max-height:calc(100dvh - 40px);display:flex;flex-direction:column;border-radius:24px;border:2px solid #a78bfa;background:linear-gradient(160deg,#2b1a63,#140d30 60%);padding:18px 14px 14px;box-shadow:0 0 34px #7c3aed77}.fs h2{font-size:23px;text-align:center;margin-bottom:14px}
+.fs .cr-fon button{border-radius:6px 16px 6px 16px;color:#fff;border-color:#ffffff2e;background:#ffffff12}.fs .cr-fon button.on{border-color:var(--gold);background:linear-gradient(120deg,#b45309,#7c2d12);color:#fff}
+.fs-s{overflow-y:auto;min-height:0;padding:0 8px 4px;margin:0 -8px 12px;overscroll-behavior:contain}.fs-s h3{font-size:16.5px;margin:2px 2px 10px}.fs-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fs-no{margin-top:20px;padding:13px 10px 11px;border-radius:6px 18px 6px 18px;border:1.5px dashed #ffffff38;background:#0006}.fs-no h3{margin:0 2px}.fs-no p{margin:1px 2px 10px;font-size:13.5px;color:var(--mute)}.fs-no .fs-t{height:92px}.fs-no .fs-in img{width:82px}
+.fs-t{position:relative;padding:2px;border-radius:17px;background:var(--lb);height:118px;min-width:0}.fs-in{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;text-align:left;height:100%;border-radius:15px;padding:9px 11px;background:var(--lx,none) top center/cover no-repeat,var(--lf),#171030;color:#fff;text-shadow:0 1px 5px #000,0 0 10px #000}
+.fs-in img{position:absolute;right:-8px;top:50%;width:104px;transform:translateY(-50%);opacity:.8}.fs-in b,.fs-in small{position:relative}.fs-in b{font-size:16.5px;line-height:1.25}.fs-in small{color:var(--lt);font-weight:700;min-height:17px}
+.fs-t.on{box-shadow:0 0 0 3px #140d30,0 0 0 6px var(--gold)}.fs-t.on::after{content:"✓";position:absolute;left:8px;top:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#241a00;font-weight:900;font-size:15px}.fs-t.lock{background:#2a2050}.fs-t.lock .fs-in{filter:brightness(.5) saturate(.7)}.fs .btn{flex:none}
+
+/* Publicar la foto de una misión (Obed 2026-12-23) */
+.pm{margin:12px 0;padding:14px;border-radius:18px;background:linear-gradient(160deg,#15402f,#0d2620);border:1.5px solid #2f8f68}.pm[hidden]{display:none}
+.pm-h{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:900;color:#fff}.pm-h em{margin-left:auto;font-style:normal;background:#ffc83d;color:#3a2600;border-radius:99px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.pm-s{display:block;margin:3px 0 10px;color:#a9d6c4;font-size:12.5px;font-weight:700}
+.pm-o{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pm-o button{position:relative;border:2px solid #ffffff2b;background:#ffffff0f;border-radius:14px;padding:12px 6px;color:#fff;display:grid;justify-items:center;gap:3px;font:inherit;cursor:pointer}
+.pm-o span{font-size:24px}.pm-o b{font-size:14.5px}.pm-o small{font-size:11.5px;color:#b9d8cc;font-weight:700}
+.pm-o .on{border-color:#4ade80;background:#22c55e33;box-shadow:0 0 16px #22c55e55}.pm-o .on::after{content:'✓';position:absolute;top:6px;right:8px;width:20px;height:20px;border-radius:50%;background:#4ade80;color:#052e16;font-weight:900;font-size:13px;line-height:20px;text-align:center}
+.pm-n{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:#d7efe5;font-weight:700}.pm-n.per{color:#ffe08a}
+.pm-rev{padding:10px 12px;border-radius:12px;background:#15402f;border:1px solid #2f8f68;color:#d7efe5;font-size:13px;line-height:1.45}
+/* Cambio de liga: el escudo se rompe (Obed 2026-12-23), app/escudo-roto.js */
+.er{z-index:70;background:#05030dee;overflow:hidden;align-content:center;justify-items:center;gap:26px}.er-c{position:relative;width:min(250px,62vw,38dvh);aspect-ratio:1;grid-area:1/1}
+.er-c>*,.er-a>*{position:absolute;inset:0;width:100%;height:100%}.er-c img{pointer-events:none}.er-b{opacity:0}.er-p{visibility:hidden;will-change:transform}
+.er-br{opacity:0;filter:brightness(3.2) saturate(.7) drop-shadow(0 0 16px var(--ca))}
+.er-a svg{-webkit-mask-size:100% 100%;mask-size:100% 100%}.er-a path{fill:none;stroke:#fff;stroke-width:1.1;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:none}.er-baja .er-a path{stroke:#05030d;stroke-width:1.3}
+.er-c>.er-luz{inset:-45%;width:190%;height:190%;border-radius:50%;opacity:0;background:radial-gradient(circle,#fff 0,var(--cb) 22%,transparent 66%)}
+.er-t{grid-area:2/1;font-family:Chakra Petch,sans-serif;font-weight:800;font-size:32px;margin:0;opacity:0;text-shadow:0 3px 14px #000}.er-ta{color:var(--ca)}.er-tb{color:var(--cb)}
+.dos-t{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;padding:10px 20px;border-radius:99px;background:#1d1b2bf5;border:1px solid #ffffff40;color:#fff;font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none;animation:entra .2s ease-out}
+.er-fin .dos-t{display:none}.er-fin{background:none;pointer-events:none}.er-fin :is(.er-t,.er-p,.er-luz,.er-a){display:none}
+.demo .dm-liga{flex:1 0 100%;display:flex;gap:8px}.demo .dm-liga button{flex:1;min-height:46px;font-size:16px;font-weight:800;color:#fff;background:#15803d}.demo .dm-liga #probbaja{background:#b91c1c}

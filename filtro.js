@@ -24,9 +24,39 @@ export const EMOJIS_MAL = ['🍆', '🍑', '💦', '👅', '🍒', '🌮', '🥵
 export const emojiMalo = (t) => EMOJIS_MAL.find((e) => String(t || '').replace(/\u{FE0F}/gu, '').includes(e.replace(/\u{FE0F}/gu, '')));
 const contiene = (t, lista) => lista.find((w) => t.includes(w));
 const sola = (t, lista) => lista.find((w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(t));
+// Abreviaturas de groserías ("alv", "ptm", "vrg", "nmms"…) (Obed). Solo cuentan como palabra completa: "salvo", "Álvaro" o "salvación" pasan.
+const ABREV = new Set(`alv alvrg alvrga alaverga alavrg alavrga vtalv vtlv vtalvrg vlv vlvrg vrg vrga vrgas vrgs vrgz vergs vrgon vrgazo
+  ptm ptmr ptmre ptmd ptpm lptm lpm lpmqlp lpqtp pta ptas ptza ptzo ptito ptita ptx pvto pvta pvtos pvtas pvt putx
+  hdsp hdtpm hdtp hdspm hdspta hdpta hdlgp hdlch hjdp hjdpt ijdp hpta hptas hjpta hijoputa hijodeputa hjueputa ijueputa
+  ctm ctmr ctmre csm csmr csmre lctm conchetumare conchetumadre conchatumadre chtm chtpm chntm chgtm chgtpm chngtm chngtumadre
+  chng chngd chngda chngar chngr chngn chngon chngas chgd chgda chgada chgar chgn chgon chgas chingd
+  pndj pndjo pndja pndjos pndjas pndejo pndeja pndejos pndejas pdjo pdja pendjo pendja pndjda pnche pnches pnch pnchs pinchi pinchis pinchs pche pches
+  cbrn cbrns cbron cbrones cabrn cabrns kbron kbrn kbrones kabron kabrones mmda mmdas mmd mmds mmdr mamdas mamds
+  nmms nmm nms nmmes nmmen nmames nomms nomames nomamen mames mmgvo mmgv mrd mrda mrdas mrds mierd qlo qlos qlero qlera qleros kulo kulos kulero kulera qulo culr culro
+  jdt jdte mlprd mlprdo hvn hvns hvon wbn wbns wvn wvns wevon webon huevon qpd qpdo kpd kpdo pdo pedo pedos
+  wtf stfu omfg fck fcking fuck fucking fuk fuking mfkr shit btch bitch milf nsfw`.split(/\s+/));
+// Frases cortadas: "a la v", "vale v", "no mms", "hijo de p". No cuentan los versículos ("del v. 3 al v. 5") ni los puntos ("5 ptos").
+const FRASES_ABREV = [/\b(?:a la|al|a l|vale|vales|valen|valio|valiendo) v(?!\w)(?!\.?\s*\d)/, /\ba lv(?!\w)/, /\bno (?:mms|mm|mam|mams|mms|mamen)(?!\w)/, /\bhij[oa]s? de (?:la |tu |su )?p(?!\w)/, /\bhij[oa]s? de (?:la |tu |su )?ch(?!\w)/, /\bch tu m/, /\b(?:un|que|eres|los) hp(?!\w)/, /\b[qk] pdo(?!\w)/,
+  /(?<!\d\s*)\bpto(?!\w)(?!\.?\s*(?:vallarta|escondido|penasco|madero|chiapas|morelos|progreso|rico|montt|real|de|del)\b)/, /\b(?:unos|esos|estos|son|todos|pinches|bola de|par de) ptos(?!\w)/];
+const TAPADAS = ['puta', 'puto', 'putas', 'putos', 'verga', 'vergas', 'pendejo', 'pendeja', 'pendejos', 'pinche', 'pinches', 'chinga', 'chingas', 'chingada', 'chingar', 'cabron', 'cabrones', 'mierda', 'culo', 'culero', 'culera', 'joto', 'mames', 'mamada', 'alv'];
+const LETRA = { 0: 'o', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' };
+export function abreviatura(t) {
+  const n = normalizar(t).replace(/[¡¿"“”']/g, ' ').replace(/\s+/g, ' ');
+  if (FRASES_ABREV.some((r) => r.test(n))) return true;
+  // "a l v", "a.l.v", "p-t-m": se juntan las letras sueltas
+  const junto = (n.match(/(?<![a-z0-9])(?:[a-z0-9@$][\s.\-_*]+){2,}[a-z0-9@$](?![a-z0-9])/g) || []).map((x) => x.replace(/[\s.\-_*]/g, '')).join(' ');
+  for (const w of `${n} ${junto}`.split(/[^a-z0-9@$]+/)) {
+    if (!/[a-z]/.test(w)) continue;
+    const v = w.replace(/[03457@$]/g, (c) => LETRA[c]);
+    const formas = [w.replace(/[^a-z]+$/, ''), v.replace(/1/g, 'i'), v.replace(/1/g, 'l')];
+    for (const x of formas) for (const y of [x, x.replace(/(.)\1{2,}/g, '$1'), x.replace(/(.)\1+/g, '$1')]) if (ABREV.has(y) || /^alv(?:j[aeio]j|wey|guey|we$|bro$|ptm)|(?:vete|vale|vales|valio|vayanse|vamonos|todo)alv$/.test(y)) return true;
+  }
+  // "p*to", "v**ga": cada signo tapa una letra
+  return (n.match(/[a-z]+[*#][a-z*#]*/g) || []).some((x) => x.replace(/[*#]/g, '').length > 1 && TAPADAS.some((p) => new RegExp(`^${x.replace(/[*#]/g, '[a-z]')}$`).test(p)));
+}
 export function problema(t) {
   const d = desdisfrazar(t), n = normalizar(t);
-  if (contiene(d, FUERTES) || sola(d, SOLAS)) return 'Tiene una palabra que no se permite.';
+  if (contiene(d, FUERTES) || sola(d, SOLAS) || abreviatura(t)) return 'Tiene una palabra que no se permite.';
   if (contiene(juntar(t), ALBURES.map((w) => w.replace(/\s/g, '')))) return 'Ese nombre tiene doble sentido y no se permite.';
   if (contiene(n.replace(/[^a-z]/g, ''), REDES)) return 'No se permiten nombres de redes sociales.';
   if (/\d{5,}/.test(n.replace(/[\s.\-_]/g, ''))) return 'No se permiten más de 4 números seguidos.';
@@ -74,4 +104,23 @@ export function validarUsuario(t) {
 export function prohibido(t) {
   const em = emojiMalo(t);
   return em ? `El emoji ${em} no se permite.` : problema(String(t || '').replace(/[._]/g, ' '));
+}
+
+// Textos largos (publicaciones, estados): revisa palabra por palabra, para no bloquear "escoger", "instante", "disputas" o citas bíblicas.
+const REDES_SOLAS = [...REDES.filter((w) => w !== 'face' && w !== 'snap'), 'fb', 'ig'];
+export function prohibidoTexto(t) {
+  t = String(t || ''); const em = emojiMalo(t); if (em) return `El emoji ${em} no se permite.`;
+  if (FANTASIA.test(t)) return 'Usa letras normales (sin letras "de fantasía").';
+  const n = normalizar(t);
+  if (/(https?:|www\.|\.com\b|\.net\b|\.mx\b)/.test(n)) return 'No se permiten links.';
+  if (abreviatura(t)) return 'Tiene una palabra que no se permite.';
+  if (/\d{7,}/.test(n) || /\d(?:[\s.\-()]*\d){8,}/.test(n)) return 'No se permiten números de teléfono.';
+  // "p.u.t.o" o "p u t o": se juntan las letras sueltas
+  const junto = n.replace(/(?<![a-z0-9])(?:[a-z0-9@$!][\s.\-_*]+){2,}[a-z0-9@$!](?![a-z0-9])/g, (x) => x.replace(/[\s.\-_*]/g, ''));
+  for (const w of `${n} ${junto}`.split(/[^a-z0-9@$]+/)) {
+    if (REDES_SOLAS.includes(w)) return 'No se permiten redes sociales ni formas de contacto.';
+    const v = /[a-z]/.test(w) ? w.replace(/[013457@$]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' }[c])) : w;
+    for (const x of [v, v.replace(/(.)\1{1,}/g, (m, c) => (m.length > 2 ? c : m))]) if (FUERTES.some((f) => x.startsWith(f)) || (SOLAS.includes(x) && x !== 'buey')) return 'Tiene una palabra que no se permite.';
+  }
+  return '';
 }

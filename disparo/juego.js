@@ -15,12 +15,12 @@ let F = null, db = null, yo = null, miNombre = 'Jugador';
     F = FF; db = F.getFirestore(app);
     A.onAuthStateChanged(A.getAuth(app), async (u) => {
       yo = u;
-      if (!u) { $('cuenta').innerHTML = 'Para jugar con amigos, primero <a href="../">entra a Liga IBF</a> con tu cuenta en este teléfono.'; return; }
+      if (!u) { $('cuenta').innerHTML = 'Para jugar con amigos, primero <a href="../">entra a LIBF</a> con tu cuenta en este teléfono.'; return; }
       try { miNombre = (await F.getDoc(F.doc(db, 'miembros', u.uid))).data()?.nombre || 'Jugador'; } catch (e) {}
       $('cuenta').innerHTML = 'Jugarás como <b>' + esc(miNombre) + '</b>';
     });
   } catch (e) {
-    $('cuenta').innerHTML = 'Sin conexión a Liga IBF: solo está el modo práctica.';
+    $('cuenta').innerHTML = 'Sin conexión a LIBF: solo está el modo práctica.';
   }
 })();
 
@@ -30,8 +30,8 @@ try { $('micod').value = localStorage.getItem('disparo_cod') || '1'; } catch (e)
 $('micod').onchange = () => { try { localStorage.setItem('disparo_cod', $('micod').value); } catch (e) {} };
 const miCod = () => +$('micod').value;
 const ver = (id) => document.querySelectorAll('.pant').forEach((p) => p.classList.toggle('ver', p.id === id));
-const necesitaCuenta = () => { if (!yo || !db) { aviso('Primero entra a Liga IBF', 2500); alertaInicio('Primero entra a Liga IBF con tu cuenta.'); return true; } return false; };
-function alertaInicio(t) { $('cuenta').innerHTML = esc(t) + ' <a href="../">Ir a Liga IBF</a>'; }
+const necesitaCuenta = () => { if (!yo || !db) { aviso('Primero entra a LIBF', 2500); alertaInicio('Primero entra a LIBF con tu cuenta.'); return true; } return false; };
+function alertaInicio(t) { $('cuenta').innerHTML = esc(t) + ' <a href="../">Ir a LIBF</a>'; }
 
 // ---------- Sala ----------
 let sala = null, salaId = null, offSala = null, modo = 'practica';

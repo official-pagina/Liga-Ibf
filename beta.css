@@ -1,0 +1,65 @@
+/* Insignias de la versión beta (app/beta.js) */
+.bt,.bt-v{--m:#a98cff;border:1.5px solid transparent;background:linear-gradient(170deg,#241650,#0f0a26 65%) padding-box,linear-gradient(135deg,#d9caff,#4a2fa0 35%,#a98cff 60%,#38207c) border-box}
+.pf-sec.bt{display:flex;gap:14px;align-items:center;margin:14px 12px 0;padding:14px;border-radius:20px;text-align:left;color:#fff}
+.bt-f{display:block;border-radius:14px;padding:3px;background:var(--mc,linear-gradient(160deg,#f1eaff,#a98cff 25%,#4a2fa0 62%,#a98cff))}.bt-f img{display:block;width:100%;height:auto;margin:0;border-radius:11px}
+/* Maestro: morada y dorada con tornasol */
+.bt-m{background:linear-gradient(150deg,#c9b0ff,#8a5eff 28%,#d99a6a 46%,#ffb52e 56%,#d99a6a 66%,#7a4df0 84%)}.bt-m img{box-shadow:0 0 0 1px #ffb829}
+.bt>.bt-f{flex:none;width:118px}.bt>div{min-width:0;flex:1}
+.bt h4{display:block;margin:0 0 4px;font:700 22px/1.1 "Chakra Petch",sans-serif;color:#e6dbff;text-transform:none;letter-spacing:0;text-align:left}.bt p{margin:0 0 9px;font-size:15px;line-height:1.35;color:#d6cdf0}
+.bt-l{display:inline-flex;align-items:center;gap:7px;background:#0006;border:1px solid #a98cff66;border-radius:12px;padding:5px 10px 5px 6px;font-weight:800;font-size:14px;line-height:1.2}.bt-l img{width:28px;height:28px;object-fit:contain;margin:0}
+.bt-c{display:block;min-height:44px;margin-top:9px;padding:8px 14px;border-radius:12px;font:700 15px "Chakra Petch",sans-serif}
+.bt-c,.bt-v .btn{background:linear-gradient(180deg,#b79dff,#7a55ee);color:#150a38}
+.bt-v{width:100%;max-width:360px;padding:20px 18px 12px;border-radius:24px;color:#fff;text-align:center;box-shadow:0 20px 50px #000c;animation:entra .25s ease-out}
+.bt-v h3{margin:0 0 8px;font:700 24px/1.15 "Chakra Petch",sans-serif}.bt-v p{margin:0 0 14px;font-size:16px;line-height:1.4;color:#ddd5f5}
+.bt-d{font:700 46px/1 "Chakra Petch",sans-serif;color:#c9b5ff;margin:0 0 4px}
+.bt-q{text-align:left;border-radius:14px;background:#0006;border:1px solid #a98cff55;padding:10px 12px;margin:0 0 9px;font-size:15px;line-height:1.4;color:#ddd5f5}.bt-q b{display:block;color:#fff}.bt-q+.btn{margin-top:6px}
+.bt-g{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 14px;align-items:start}.bt-g.n2,.bt-g.dos{grid-template-columns:1fr 1fr;width:236px;max-width:100%;margin-inline:auto;gap:10px 14px}.bt-g.cuatro{grid-template-columns:repeat(4,1fr);gap:10px 7px}
+.bt-g button{display:block;padding:0;width:100%;min-width:0;min-height:0}.bt-g small{display:block;margin-top:5px;font-weight:800;font-size:13px;line-height:1.25;color:#e6dbff}
+.bt-g .sel .bt-f{background:#5dffa0}.bt-g .sel small{color:#7dffb4}
+.bt-g .no .bt-f{background:#3a3358}.bt-g .no img{filter:grayscale(1) brightness(.45)}.bt-g .no small{color:#b9b0d6}
+
+.bt-v button.sel{display:block;max-height:none;overflow:visible;margin:0}.bt-v .bt-sw .sel{padding:0;font-size:16px}.bt-v .bt-r.sel{display:flex;gap:13px;margin:0 0 10px}.bt-v .bt-todos.sel{margin:0 0 12px}.bt-v .btn+.btn{margin-top:9px}.bt-v .btn+.ir-a{margin-top:9px}
+.bt-1{width:150px;margin:0 auto 12px}.bt-g.n1{grid-template-columns:130px;justify-content:center}
+.bt-v .bt-x{margin:0 0 8px;font:700 18px/1.3 "Chakra Petch",sans-serif;color:#cdbbff}.bt-v .bt-x.oro{color:#ffc650}.bt-v .bt-x.ley{color:#f08cff}
+/* Colores de Maestro, con su misión */
+.bt-r{display:flex;gap:13px;align-items:center;width:100%;margin:0 0 10px;padding:10px;border-radius:16px;border:1.5px solid #ffffff1f;background:#0005;color:#fff;text-align:left}.bt-r.sel{border-color:#5dffa0}
+.bt-r .bt-f{flex:none;width:84px;position:relative}.bt-r>span:last-child{flex:1;min-width:0}.bt-r b{display:block;font:700 18px/1.2 "Chakra Petch",sans-serif}.bt-r small{display:block;margin:2px 0 6px;font-size:14.5px;line-height:1.35;color:#d6cdf0}.bt-r em{font-style:normal;font-weight:800;font-size:14.5px;color:#7dffb4}
+.bt-r.no img{filter:grayscale(1) brightness(.4)}.bt-r.no .bt-f::after{content:"🔒";position:absolute;inset:0;display:grid;place-items:center;font-size:26px}
+.bt-av{display:block;height:8px;margin:8px 0 6px;border-radius:9px;background:#ffffff24;overflow:hidden}.bt-av i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8a5eff,#ffc24a)}
+.bt-v .bt-ll{display:block;font:800 14.5px/1.3 "Nunito Sans",sans-serif;color:#e6dbff}
+.bt-r.mi.no img{filter:brightness(.8)}.bt-r.mi.no .bt-f::after{inset:auto 6px 6px auto;font-size:19px;filter:drop-shadow(0 1px 3px #000)}.bt-r.ya{border-color:#5dffa0}.bt-ps{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 4px}.bt-ps i{font:800 12.5px/1 "Nunito Sans",sans-serif;padding:5px 8px;border-radius:99px;background:#ffffff14;color:#b9b0d6}.bt-ps .va{background:#7a55ee;color:#fff}.bt-ps .ya{background:#5dffa022;color:#7dffb4}.bt-ver{margin:0 0 4px}.bt-can+.bt-ver{margin-top:0}
+/* Arma tu Beater */
+.bt-sw{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:#0006}.bt-sw button{min-height:44px;border-radius:11px;color:#fff;font:700 16px "Chakra Petch",sans-serif}
+.bt-sw .sel{background:linear-gradient(180deg,#b79dff,#7a55ee);color:#150a38}.bt-sw .sel[data-m=t]{background:linear-gradient(90deg,#e23cff,#ff6a4a,#ffb52e)}
+.bt-v h5{margin:0 0 6px;text-align:left;font:700 16px/1.2 "Chakra Petch",sans-serif}.bt-v h5 small{margin-left:4px;font:600 14px "Nunito Sans",sans-serif;color:#cfc5ee}
+.bt-g.bt-es{gap:7px;margin-bottom:12px}.bt-g.bt-es button{padding:7px 2px 6px;border-radius:12px;border:1.5px solid #ffffff1f;background:#0006}.bt-g.bt-es .sel{border-color:#5dffa0}.bt-es img{display:block;width:32px;height:32px;object-fit:contain;margin:0 auto}.bt-g.bt-es small{margin-top:3px;font-size:12px}
+.bt-todos{display:block;width:100%;min-height:46px;margin:0 0 12px;border:2px solid transparent;border-radius:14px;color:#fff;font:700 16px "Chakra Petch",sans-serif;background:linear-gradient(#150c33,#150c33) padding-box,linear-gradient(90deg,#7a45ff,#e23cff,#ff3a4a,#ffb52e,#a8c4ff) border-box}.bt-todos.sel{background:linear-gradient(#352070,#352070) padding-box,linear-gradient(90deg,#7a45ff,#e23cff,#ff3a4a,#ffb52e,#a8c4ff) border-box}
+@media(prefers-reduced-motion:reduce){.bt-v{animation:none}}
+
+/* Lista de lo que hay que probar para la primera insignia (app/probar.js) */
+.bp-c{display:flex;gap:13px;align-items:center;text-align:left;margin:0 0 6px}.bp-c .bt-f{flex:none;width:92px}.bt-v .bp-c h3{font-size:21px;margin:0 0 5px}.bt-v .bp-c p{margin:0;font-size:15px}
+.bp-no,.bt-falta .bt-f{position:relative}.bp-no img,.bt-falta .bt-f img{filter:brightness(.7)}.bp-no::after,.bt-falta .bt-f::after{content:"🔒";position:absolute;right:6px;bottom:6px;font-size:19px;line-height:1.2}
+.bt-falta .bt-ll{display:block;font-size:14.5px;color:#e6dbff}
+.bp-c~h5{margin:12px 0 7px}.bp-g{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.bp-g.dos{grid-template-columns:1fr 1fr}
+.bp-g button{position:relative;min-height:80px;min-width:0;padding:9px 4px 7px;border-radius:13px;border:1.5px solid #ffffff1f;background:#0006;color:#d6cdf0}.bp-g span{display:block;font-size:25px;line-height:1.1}.bp-g small{display:block;margin-top:4px;font-weight:800;font-size:12.5px;line-height:1.2}
+.bp-g .ya{border-color:#5dffa0;color:#fff;background:#5dffa014}.bp-g .ya::after{content:"✓";position:absolute;right:5px;top:5px;width:18px;height:18px;border-radius:50%;background:#35d98a;color:#04240f;font:900 12px/18px "Nunito Sans",sans-serif;text-align:center}.bp-g+.btn{margin-top:14px}
+/* "Llegó a…": el fondo lleva el tema de su liga (colores de .lg-* en publicaciones.css) */
+.bt-l[class*=lg-]{display:flex;width:100%;min-height:48px;padding:6px 8px 6px 6px;gap:5px;white-space:nowrap;border:1.5px solid var(--lb);color:#fff;font-size:14px;text-shadow:0 1px 3px #000,0 0 7px #000a;background:linear-gradient(90deg,#07041459,#07041433 60%,#0000),var(--lx,linear-gradient(#0000,#0000)) right center/210px auto no-repeat,var(--lf),#171030}.bt-l[class*=lg-] img{width:30px;height:30px;flex:none;filter:drop-shadow(0 1px 3px #000a)}
+.bt-l.lg-bronce,.bt-l.lg-plata,.bt-l.lg-oro{background:linear-gradient(115deg,color-mix(in srgb,var(--c) 34%,#120b26),color-mix(in srgb,var(--c) 72%,#20142e) 55%,color-mix(in srgb,var(--c) 38%,#120b26))}
+.bt-l.lg-maestro{background:linear-gradient(90deg,#0a0c1466,#0a0c1422 70%),url(fondos/chispas-maestro-ancha.svg) right bottom/230px auto no-repeat,linear-gradient(115deg,#3c4358 0 12%,#a4aec6 28%,#4a5269 44% 56%,#98a2bb 74%,#30364a)}
+.bt-l.lg-leyenda{border-color:transparent;background:linear-gradient(90deg,#07041440,#0000) padding-box,var(--lx) right center/210px auto no-repeat padding-box,var(--lf) padding-box,linear-gradient(90deg,#22d3ee,#a855f7,#ff4fd8,#ffd34d,#3ddc97) border-box}
+.bt-l.lg-titan{background:radial-gradient(1.5px 1.5px at 62% 24%,#ffe59a,#0000),radial-gradient(2px 2px at 84% 70%,#ffcf33,#0000),radial-gradient(1.5px 1.5px at 93% 28%,#ffe59a,#0000),radial-gradient(1.5px 1.5px at 72% 80%,#ffcf33,#0000),radial-gradient(1.5px 1.5px at 40% 14%,#ffcf33,#0000),radial-gradient(ellipse at 100% 110%,#c8921fcc,#7a5a1077 38%,transparent 70%),radial-gradient(ellipse at 8% 0,#7a5a1099,transparent 45%),linear-gradient(150deg,#201b18,#070608)}
+/* Botones delgados de la tarjeta de la insignia. Se ven de 32 px, pero se pueden tocar en 44 */
+.pf-sec .bt-c{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:32px;margin:9px 6px 0 0;padding:4px 11px;border-radius:10px;font:700 13.5px/1.2 "Nunito Sans",sans-serif;border:1px solid;box-shadow:none}
+.pf-sec .bt-c::after{content:"";position:absolute;inset:-6px -2px}
+.pf-sec .bt-c i{font:700 15px/1 "Nunito Sans",sans-serif;opacity:.75}
+.pf-sec .bt-c{background:#ffc65018;border-color:#ffc65085;color:#ffdf9c}
+/* Un solo botón que se voltea: adelante hasta dónde llegó, atrás a quiénes se les dio */
+.bt>.bt-f,.bt>.bt-mia{width:108px;flex:none}.bt-mia{position:relative;display:block;padding:0}.bt-mia i{position:absolute;right:7px;bottom:7px;width:26px;height:26px;border-radius:50%;background:#1a1040e6;border:1px solid #ffc650;color:#ffdf9c;font:700 14px/24px "Nunito Sans",sans-serif;text-align:center}
+.bt-vol{display:grid;width:100%;padding:0;perspective:700px;-webkit-tap-highlight-color:transparent}
+.bt-vol .bt-l{grid-area:1/1;box-sizing:border-box;min-height:54px;padding:6px 7px 6px 6px;gap:6px;white-space:normal;text-align:left;font-size:12.5px;-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .55s cubic-bezier(.35,.1,.25,1)}
+.bt-vol .bt-l img{width:28px;height:28px}.bt-vol .bt-l>span{flex:1;min-width:0}.bt-vol b{font-weight:800}.bt-vol small{display:block;font-size:11.5px;font-weight:700;line-height:1.28}
+.bt-ad{transform:rotateX(0)}.bt-ad b{display:block;line-height:1.25;white-space:nowrap}.bt-ad small::after{content:"↻";float:right;font-size:14px;line-height:1;color:var(--lt,#fff)}.bt-at{transform:rotateX(-180deg)}
+.vuelta .bt-ad{transform:rotateX(180deg)}.vuelta .bt-at{transform:rotateX(0)}
+.bt-at:not([class*=lg-]){display:flex;width:100%;border:1.5px solid #a98cff;background:linear-gradient(115deg,#4a2fa0,#7a55ee 60%,#38207c);color:#fff;text-shadow:0 1px 3px #000}
+@media (prefers-reduced-motion:reduce){.bt-vol .bt-l{transition:none}}

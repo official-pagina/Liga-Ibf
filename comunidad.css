@@ -1,0 +1,91 @@
+/* Tarjetas de Comunidad > Amigos (Obed 2026-12-22): su foto arriba en lo oscuro, el escudo de su liga completo abajo.
+   Los colores por liga (--lb borde, --lt texto claro, --lf fondo, --lx dibujo) vienen de publicaciones.css */
+.cm-grid .cm-card{position:relative;padding:2px;border:0;border-radius:20px;background:var(--lb);box-shadow:var(--ls);display:block}
+.cm-grid .cm-card.lg-leyenda{background:conic-gradient(from var(--giro),#22d3ee,#a855f7,#ff4fd8,#ffd34d,#3ddc97,#22d3ee);animation:pbgira 7s linear infinite}
+.cm-in{position:relative;overflow:hidden;height:100%;border-radius:18px;background:var(--lf),#171030;padding:0 8px 13px;display:flex;flex-direction:column;align-items:center;gap:26px}
+.cm-in::before{content:"";position:absolute;inset:0;background:var(--lx,none) top center/cover no-repeat;pointer-events:none}
+.cm-in>*{position:relative;z-index:1}
+.cm-in{background:#0b0720;padding-top:14px}
+/* El color de la liga y su escudo completo van abajo; arriba queda oscuro para que la foto no se revuelva */
+.cm-in::before{background:var(--lx,none) top center/cover no-repeat,var(--lf),#171030}
+.cm-in>.cm-esc{position:absolute;z-index:0;left:50%;bottom:50px;width:154px;transform:translateX(-50%);pointer-events:none}
+.cm-esc img,.cm-esc .ley-wrap{width:100%!important;margin:0!important;display:block}
+.cm-in::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(#0b0720 0,#0b0720f5 24%,#0b072099 42%,#0b07202e 58%,#0b072040 100%);pointer-events:none}
+.cm-in .cm-ver .av{width:72px;height:72px;font-size:26px;border:3px solid #fff;box-shadow:0 0 0 2px var(--lb),0 6px 16px #000c;margin-bottom:16px}.cm-in .cm-ver .av.emo{font-size:38px;line-height:1}
+.cm-in .cm-ver{flex:1;border-radius:0}
+.cm-in .cm-ver b{font-size:16.5px;line-height:1.3}.cm-in .cm-ver b,.cm-in .cm-us,.cm-in .cm-ver small,.cm-in .cm-com{text-shadow:0 0 3px #000,0 1px 6px #000,0 0 10px #000}.cm-in .cm-us,.cm-in .cm-ver small{color:var(--lt)}.cm-in .cm-ver small{display:block;font-weight:700}
+/* Solicitudes: con el color de la liga de quien te agrega */
+.cm-sol[class*="lg-"]{background:linear-gradient(90deg,#0b072055,#0b0720aa),var(--lf),#171030;border:1.5px solid var(--lb);padding:10px 11px}
+.cm-sol[class*="lg-"] .av{border-color:#fff}.cm-sol[class*="lg-"] .cm-ver small{color:var(--lt);font-weight:700}.cm-sol .cm-btn.sec{background:#0007!important}
+.cm-in .cm-btn.sec{background:#000a!important}
+.cm-in .cm-ver{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}.cm-in .cm-ver b,.cm-in .cm-us{max-width:100%}
+.cm-sol .cm-btn{padding:4px 11px!important;font-size:13.5px}.cm-sol .cm-ver.fila{gap:9px}.cm-sol .cm-ver.fila b{font-size:15px;line-height:1.25}
+.cm-grid+.aviso{margin-top:18px}
+/* Maestro: chispas moradas esparcidas por el fondo como las de Campeón, nunca pegadas al casco (Obed 2026-12-22) */
+.lg-maestro .cm-in::after{background:url(fondos/chispas-maestro.svg) bottom/cover no-repeat,linear-gradient(#0b0720 0,#0b0720f5 24%,#0b072099 42%,#0b07202e 58%,#0b072040 100%)}
+.lg-maestro .pb-in,.lg-maestro .ln-in{background:url(fondos/chispas-maestro-ancha.svg) bottom/100% auto no-repeat,var(--lf),#171030}
+.cm-sol.lg-maestro{background:url(fondos/chispas-maestro-ancha.svg) bottom/100% auto no-repeat,linear-gradient(90deg,#0b072055,#0b0720aa),var(--lf),#171030}
+/* Rangos: cada liga con su efecto (colores de .lg-* en publicaciones.css) */
+.escalera .esc{--vl:90deg;background:linear-gradient(var(--vl),#0b072000,#0b072066 45%,#0b072088),var(--lx,none) center/cover no-repeat,var(--lf),#171030;border:1.5px solid var(--lb);box-shadow:var(--ls)}
+.escalera .esc.der{--vl:270deg}
+.escalera .esc.lg-maestro{background:linear-gradient(var(--vl),#0b072000,#0b072055 45%,#0b072077),url(fondos/chispas-maestro-rango.svg) center/cover no-repeat,var(--lx) center/cover no-repeat,var(--lf),#171030}
+.escalera .esc.lg-leyenda{border-color:transparent;background:linear-gradient(var(--vl),#0b072000,#0b072055) padding-box,var(--lx) center/cover no-repeat padding-box,var(--lf) padding-box,conic-gradient(from 40deg,#22d3ee,#a855f7,#ff4fd8,#ffd34d,#3ddc97,#22d3ee) border-box}
+.escalera .esc.on{border-width:3px;box-shadow:0 0 26px var(--lb)}
+.escalera .esc b{color:#fff}.escalera .esc small{color:var(--lt)}
+.escalera .esc b,.escalera .esc small{text-shadow:0 0 4px #000c,0 1px 6px #000c}
+
+.up{margin-top:22px;border-radius:18px;overflow:hidden;background:#0b1f19;border:1px solid #39ff8855;box-shadow:0 0 22px #39ff8822}
+.up-h{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #39ff8840;background:radial-gradient(circle at 8% 0%,#1f5a34 0,#1f5a3400 45%),linear-gradient(120deg,#0f3a22,#0b2418 60%,#123d1c)}
+.up-h span{font-size:26px}.up-h b{font:700 20px "Chakra Petch",sans-serif;color:#fff;text-shadow:0 0 8px #39ff88,0 0 18px #39ff8899}
+.up .hist{padding:12px;display:grid;gap:8px}
+.up .hist li{align-items:center;padding:11px 14px;border:1px solid #1d5c47;border-radius:14px;background:linear-gradient(150deg,#123a2f,#0c211b);font-weight:700}
+.up .hist small{color:#9cc9b8;font-weight:600}.up .hist .pos{color:#b6ff3b;font-size:18px}
+
+.pr-h h3{font-size:20px;margin:22px 0 10px}
+.pr-l .pb{cursor:pointer;margin-bottom:10px;border-radius:16px}.pr-l .pb-in{border-radius:14px}
+.pr-l .pb-hd{padding:8px 12px 5px}.pr-l .pb-quien{gap:9px}.pr-l .pb-quien .av{width:34px;height:34px;font-size:13px}
+.pr-l .pb-quien span b{font-size:14.5px}.pr-l .pb-quien span small{font-size:12px}
+.pr-l .pb-hd>img,.pr-l .pb-hd>.ley-wrap,.pr-l .pb-hd .ley-wrap img{width:38px}
+.pr-l .pb-foto{min-height:120px}.pr-l .pb-foto img{height:150px}
+.pr-l .pb-verso,.pr-l .pb-verso.largo{min-height:0;padding:4px 16px 8px;font-size:16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.pr-l .pb-tx{padding:7px 13px 0;font-size:14.5px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.pr-l .pb-re{padding:7px 12px 9px;gap:6px}.pr-l .pb-re button{min-height:36px;padding:2px 10px;font-size:13.5px}
+
+.up-b{display:block;width:calc(100% - 24px);margin:0 12px 12px;min-height:46px;border-radius:14px;font-weight:800;font-size:16px;color:#04241a;background:linear-gradient(90deg,#34d399,#22c55e);box-shadow:0 4px 0 #0f5132}
+.gp .np-caja.np-caja{gap:12px;padding-bottom:16px}.gp-h{display:flex;align-items:center;justify-content:space-between}.gp-h b{font:700 22px "Chakra Petch",sans-serif}.gp-h button{width:44px;height:44px;font-size:20px;color:#aab}
+.gp-c{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:14px;border-radius:18px;border:1px solid var(--g1);background:linear-gradient(150deg,var(--g2),var(--g3))}
+.gp-c.mi{--g1:#39ff8866;--g2:#14502f;--g3:#0b1f19;--g4:#34d399}.gp-c.mj{--g1:#b98aff77;--g2:#5b2bb0;--g3:#241348;--g4:#c9a6ff}.gp-c.rt{--g1:#ff9a5c77;--g2:#8a3410;--g3:#2e120a;--g4:#ffb36b}
+.gp-i{font-size:32px}.gp-c b{font:700 18px "Chakra Petch",sans-serif}.gp-c p{margin:3px 0 6px;font-size:14.5px;line-height:1.4;color:#e9e6f5}.gp-c em{font-style:normal;font-weight:800;color:#ffe08a}
+.gp-c>button{grid-column:1/-1;min-height:44px;border-radius:12px;font-weight:800;font-size:15.5px;color:#160d24;background:var(--g4)}
+
+.mis-hechas{margin-top:14px;padding-top:14px;border-top:1px solid #39ff8840}.mis-hechas h3{font:700 19px "Chakra Petch",sans-serif;margin:0 0 10px}
+.mis-hechas .hist{display:grid;gap:8px}.mis-hechas .hist li{align-items:center;padding:11px 14px;border:1px solid #1d5c47;border-radius:14px;background:linear-gradient(150deg,#123a2f,#0c211b);font-weight:700}.mis-hechas .hist small{color:#9cc9b8;font-weight:600}
+
+/* Secciones de Amigos en tarjeta de color (Obed 2026-12-22, idea A) */
+.cm-sec{--a:#34d399;--b:#0c5a45;--c:#08231d;--d:#0a1a1a;margin-top:18px;border:1.5px solid color-mix(in srgb,var(--a) 60%,transparent);border-radius:22px;overflow:hidden;background:linear-gradient(170deg,var(--c),var(--d));box-shadow:0 0 22px color-mix(in srgb,var(--a) 20%,transparent)}
+.cm-sec.sol{--a:#f472b6;--b:#8a1a55;--c:#3a0d2b;--d:#1f0a1c}.cm-sec.rec{--a:#38bdf8;--b:#0f4f8f;--c:#0a2547;--d:#08162c}
+.cm-sec-h{display:flex;align-items:center;gap:11px;width:100%;min-height:60px;padding:12px 14px;text-align:left;background:radial-gradient(circle at 6% 0,color-mix(in srgb,var(--a) 45%,transparent),transparent 50%),linear-gradient(110deg,var(--b),var(--c))}
+.cm-sec-h i{font-style:normal;font-size:24px;line-height:1}.cm-sec-h span{flex:1;min-width:0}
+.cm-sec>h3{margin:0}.cm-sec-h b{display:block;font:700 19px/1.2 "Chakra Petch",sans-serif;color:#fff;text-shadow:0 0 10px var(--a)}.cm-sec-h small{display:block;font-size:13px;color:#e6eefb;margin-top:2px}
+.cm-sec-h em{font-style:normal;font-weight:800;font-size:15px;background:var(--a);color:#07131a;border-radius:99px;min-width:32px;text-align:center;padding:4px 10px}
+.cm-sec-h u{text-decoration:none;font-size:28px;line-height:1;color:#fff;transition:transform .2s}.cm-sec.ab .cm-sec-h u{transform:rotate(90deg)}
+.cm-sec-b{padding:11px;border-top:1px solid color-mix(in srgb,var(--a) 40%,transparent)}.cm-sec .cm-grid{gap:10px;margin:0}@media(max-width:480px){.cm-sec .cm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.cm-sec .cm-sols{margin:0}.cm-sec .cm-vacio{margin:6px 4px;color:#e6eefb}.cm-sec+.aviso{margin-top:18px}
+/* Mi liga y perfiles con el color de su liga (Obed 2026-12-23): SIN rayos, resplandor ni marco; el color se desvanece hacia lo oscuro */
+.ml-luz{position:absolute;inset:-34px -16px -26px;pointer-events:none;background:var(--lx,none) center/cover no-repeat,var(--mf,var(--lf));-webkit-mask:radial-gradient(ellipse 50% 50% at 50% 46%,#000 34%,#000b 55%,#0004 78%,transparent 100%);mask:radial-gradient(ellipse 50% 50% at 50% 46%,#000 34%,#000b 55%,#0004 78%,transparent 100%)}
+.hero>.ml-luz{inset:-20px -16px auto;height:330px}
+.ml-c.lg-bronce,.ml-c.lg-plata,.ml-c.lg-oro{--mf:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--c) 62%,#171030),color-mix(in srgb,var(--c) 26%,#171030) 60%,#171030)}
+.ml-c.lg-maestro{--lx:url(fondos/maestro.svg) center/cover no-repeat,url(fondos/chispas-maestro-ancha.svg)}
+.ml-c.lg-titan{--mf:radial-gradient(ellipse at 50% 38%,#7a5a10,#33260c 48%,#0d0b0a 80%)}
+.ml-c.lg-leyenda{--mf:radial-gradient(ellipse at 24% 26%,#22d3eebb,transparent 42%),radial-gradient(ellipse at 78% 32%,#ff4fd8cc,transparent 46%),radial-gradient(ellipse at 44% 84%,#5b5bffcc,transparent 56%),#2b0a63}
+.ml{margin:0 0 14px;text-align:center}.ml-in{position:relative;padding:16px 0 4px}.ml-in>:not(.ml-luz){position:relative}
+.ml-in>img,.ml-in>.ley-wrap img{width:min(200px,52vw);margin:0 auto;display:block}
+.ml-c>img,.ml-c>.ley-wrap img,.ml-in>img,.ml-in>.ley-wrap img{filter:drop-shadow(0 8px 14px #0009)!important}
+.ml h2{font-size:42px;line-height:1.1;margin:8px 0 0;color:#fff;text-shadow:0 2px 10px #000c}
+.ml .pts{font-size:18px;color:var(--lt);font-weight:700;text-shadow:0 1px 6px #000c}.ml .pts b{color:#fff;font-size:25px}
+.ml-av{margin-top:14px;padding:12px 14px;border-radius:16px;background:#0a061899}.ml-av .bar{border:0;background:#0009}.ml-av .bar i{background:linear-gradient(90deg,var(--lb),var(--lt))}
+.ml-av .prog{color:var(--lt);font-weight:700}.ml-av .prog b{color:#fff}.ml-fin{color:#fff;font-size:16.5px}
+.ml-st.ml-st div{background:linear-gradient(160deg,color-mix(in srgb,var(--lb) 42%,#171030),color-mix(in srgb,var(--lb) 14%,#171030));border:1.5px solid color-mix(in srgb,var(--lb) 75%,transparent)}
+.ml-st.ml-st span{color:var(--lt);font-weight:700}
+.ml-la{gap:9px}.ml-la>div:not(:empty){border-radius:18px;padding:10px 6px 12px;border:1.5px solid var(--lb);background:var(--lf),#171030;color:#fff;font-weight:700;text-shadow:0 1px 5px #000c}
+.ml-la>div:empty{visibility:hidden}.ml-la small{color:var(--lt)}.ml-la .on::after{display:none}
+.ml-la .on b{color:#fff}.ml-la img,.ml-la .on img{filter:drop-shadow(0 5px 8px #000a)!important}.ml-la .on img{width:min(104px,100%)}.ml-la .tag{background:#fff;color:#120d26;text-shadow:none}

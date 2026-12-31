@@ -2,6 +2,8 @@ import { TEXTO_TRIVIA } from './trivia.js';
 import { VERSOS } from './versiculo.js';
 import { hoy, JUEGOS } from '../juegos.js';
 import { CAPS } from '../capitulos.js';
+import { tocaEstrella, estrellaSorpresa, OTRA, quitarMalas, quitarDorado } from './estrella-sorpresa.js';
+import { sonar } from '../app/sonidos.js';
 // Cosas que usan todos los juegos: azar, reloj, opciones, dificultad, memoria y estrellas.
 export const LIBROS = ['Génesis', 'Éxodo', 'Levítico', 'Números', 'Deuteronomio', 'Josué', 'Jueces', 'Rut', '1 Samuel', '2 Samuel', '1 Reyes', '2 Reyes', '1 Crónicas', '2 Crónicas', 'Esdras', 'Nehemías', 'Ester', 'Job', 'Salmos', 'Proverbios', 'Eclesiastés', 'Cantares', 'Isaías', 'Jeremías', 'Lamentaciones', 'Ezequiel', 'Daniel', 'Oseas', 'Joel', 'Amós', 'Abdías', 'Jonás', 'Miqueas', 'Nahúm', 'Habacuc', 'Sofonías', 'Hageo', 'Zacarías', 'Malaquías',
   'Mateo', 'Marcos', 'Lucas', 'Juan', 'Hechos', 'Romanos', '1 Corintios', '2 Corintios', 'Gálatas', 'Efesios', 'Filipenses', 'Colosenses', '1 Tesalonicenses', '2 Tesalonicenses', '1 Timoteo', '2 Timoteo', 'Tito', 'Filemón', 'Hebreos', 'Santiago', '1 Pedro', '2 Pedro', '1 Juan', '2 Juan', '3 Juan', 'Judas', 'Apocalipsis'];
@@ -14,9 +16,28 @@ export const exacto = (dif) => dif === 'facil' || dif === 'medio';
 export const dondeLeer = (dif, exacta, cap) => (exacto(dif) && exacta ? exacta : cap || capitulo(exacta));
 
 // [personaje, pista 1 (difícil), pista 2, pista 3 (fácil), 3 opciones incorrectas, dónde leerlo, nivel]
+// Minijuegos en equipo: cada juego avisa cuánto sacó en cada ronda (num de den). Fuera del modo equipo no hace nada.
+let alRonda = null;
+export const ponerAlRonda = (f) => { alRonda = f; };
+export const ronda = (k, num, den) => { try { alRonda?.(k, num, den); } catch (x) { console.error(x); } };
 export function rng(sem) { let a = sem >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export function mezclar(arr, r) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// En toda pista, la palabra o frase que da la respuesta sale en verde (Obed 2026-12-27). Busca sin fijarse en acentos ni mayúsculas.
+const planoV = (s) => [...String(s ?? '').normalize('NFC')].map((c) => c.normalize('NFD')[0].toLowerCase()).join('');
+export function verde(txt, frases = []) {
+  const t = String(txt ?? '').normalize('NFC'), p = planoV(t), marca = new Array(t.length).fill(false), letra = (c) => !!c && /[\p{L}\p{N}]/u.test(c);
+  for (const f of frases) {
+    const b = planoV(f); if (!b) continue;
+    for (let i = p.indexOf(b); i >= 0; i = p.indexOf(b, i + b.length)) if (!(letra(b[0]) && letra(p[i - 1])) && !(letra(b.at(-1)) && letra(p[i + b.length]))) marca.fill(true, i, i + b.length);
+  }
+  let out = '', i = 0;
+  while (i < t.length) { let j = i; while (j < t.length && marca[j] === marca[i]) j++; out += marca[i] ? `<b class="pv">${esc(t.slice(i, j))}</b>` : esc(t.slice(i, j)); i = j; }
+  return out;
+}
+// Fácil (Obed 2026-12-27): primero el reto y después la pista. Es gratis; si se acaba el tiempo sin verla, se abre sola y el reloj vuelve a empezar.
+export const TU_PISTA = '📖 Tu pista es…', BOTON_PISTA = '📖 Ver pista (gratis)', SEG_PISTA = 15;
 
 // Preguntas de opción múltiple (trivia y versículos)
 // Reportar un problema con una pregunta (lo recibe el líder)
@@ -33,7 +54,7 @@ export function ponerReporte(caja, info) {
     const f = caja.querySelector('.jrepf');
     f.onsubmit = async (e) => {
       e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Enviando…';
-      try { await enviarReporte({ ...info, motivo: f.mot.value, texto: f.txt.value.trim() }); f.outerHTML = '<p class="jprog">✓ Gracias, tu líder va a revisar esta pregunta.</p>'; }
+      try { await enviarReporte({ ...info, motivo: f.mot.value, texto: f.txt.value.trim() }); f.outerHTML = '<p class="jprog">✓ Gracias, un administrador va a revisar esta pregunta.</p>'; }
       catch (x) { console.error(x); b.disabled = false; b.textContent = 'Enviar reporte'; }
     };
   };
@@ -58,7 +79,7 @@ export function reloj(caja, segs, acabo, texto = '') {
 
 // Difícil y Extremo: primero unos segundos para leer; las respuestas aparecen después.
 // Arriba sale "Lee la pregunta" en blanco y debajo la barra que se vacía (con la pregunta adentro si se da texto).
-export function primeroLeer(caja, segs, luego, { texto = '', etiqueta = '📖 Lee la pregunta', despues = '' } = {}) {
+export function primeroLeer(caja, segs, luego, { texto = '', etiqueta = '📖 Lee la pregunta', despues = '', boton = 'Contestar' } = {}) {
   if (!segs) { if (despues) caja.insertAdjacentHTML('afterbegin', `<p class="jetq">${despues}</p>`); return luego(); }
   const ocultos = [...caja.querySelectorAll('.jops, #jmas')]; ocultos.forEach((x) => { x.hidden = true; });
   caja.insertAdjacentHTML('afterbegin', `<p class="jetq">${etiqueta}</p>`);
@@ -73,7 +94,7 @@ export function primeroLeer(caja, segs, luego, { texto = '', etiqueta = '📖 Le
   };
   const parar = reloj(caja, segs, listo, texto);
   caja.querySelector('.jreloj').classList.add('jleyendo');
-  botonYa(caja, segs, listo);
+  botonYa(caja, segs, listo, boton);
 }
 // En los tiempos de lectura largos (5 s o más) sale un botón para pasar a responder antes (Obed)
 export function botonYa(caja, segs, listo, txt = 'Contestar') {
@@ -151,14 +172,22 @@ export const librosCerca = (libro, n) => {
   return mezclar(ok.filter((x) => Math.abs(LIBROS.indexOf(x) - i) <= 8), Math.random).slice(0, n);
 };
 export function opciones(caja, rondas, titulo, puntosPor, fin, segs, leerSegs = 0) {
-  let k = 0, bien = 0, citas = 0; const leer = [];
+  let k = 0, bien = 0, citas = 0, rep = 0, antes = 0; const leer = [];
   const paso = () => {
-    if (k >= rondas.length) return fin(puntosPor(bien), `${bien} de ${rondas.length} correctas${citas ? ` · usaste ${citas} ${citas > 1 ? 'citas' : 'cita'}` : ''}`, [...new Set(leer)], bien / rondas.length);
+    quitarDorado(caja);
+    if (k > rep) { ronda(k - 1, bien - antes, 1); antes = bien; rep = k; } // modo equipo
+    if (k >= rondas.length) return fin(puntosPor(bien), `${bien} de ${rondas.length} correctas${citas ? ` · usaste ${citas} ${rondas[0].pista !== undefined ? (citas > 1 ? 'pistas' : 'pista') : citas > 1 ? 'citas' : 'cita'}` : ''}`, [...new Set(leer)], bien / rondas.length);
     const R = rondas[k];
     caja.innerHTML = `<p class="jprog">${titulo} ${k + 1} de ${rondas.length}</p><div class="jops">${R.ops.map((o) => `<button class="jop" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
-    const fallo = (txt, elegida) => {
+    // media = lo que vale si falla la segunda parte; seguir = cómo continúa si sale la estrella sorpresa (vuelve a dar los segundos para leer, Obed 2026-12-25); buena = la respuesta de esa parte
+    const fallo = (txt, elegida, media = 0, seguir = leerlo, buena = R.ok) => {
+      if (tocaEstrella()) return estrellaSorpresa(() => {
+        if (!caja.isConnected) return;
+        caja.querySelectorAll(':scope > .jetq, .jreloj, #jcita, #jcitac').forEach((x) => x.remove()); quitarMalas(caja, buena, elegida); seguir(true);
+      });
+      bien += media;
       caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; }); caja.querySelector('#jcita')?.remove(); leer.push({ q: R.txt, cita: R.cita });
-      caja.insertAdjacentHTML('beforeend', `<p class="jleer">${txt} 📖 Descubre la respuesta en <b class="cita">${esc(R.cita)}</b></p>${R.versoMal ? `<blockquote class="jverso"><span class="jvtxt">${esc(R.versoMal.txt)}</span><cite>${esc(R.versoMal.cita)}</cite></blockquote>` : ''}<button class="btn" id="jsig">${k + 1 < rondas.length ? 'Siguiente' : 'Ver resultado'}</button>`);
+      caja.insertAdjacentHTML('beforeend', `<p class="jleer">${txt} 📖 Descubre la respuesta en <b class="cita">${esc(R.cita)}</b></p>${R.versoMal ? `<blockquote class="jverso"><span class="jvtxt">${verde(R.versoMal.txt, R.frases)}</span><cite>${esc(R.versoMal.cita)}</cite></blockquote>` : ''}<button class="btn" id="jsig">${k + 1 < rondas.length ? 'Siguiente' : 'Ver resultado'}</button>`);
       caja.querySelector('#jsig').onclick = () => { k++; paso(); };
       ponerReporte(caja, { juego: titulo === 'Pregunta' ? 'Trivia bíblica' : 'Completa el versículo', pregunta: R.txt, elegida, correcta: R.ok, cita: R.cita });
     };
@@ -170,42 +199,58 @@ export function opciones(caja, rondas, titulo, puntosPor, fin, segs, leerSegs = 
       const { bueno, ops } = R.conCap ? opcionesCap(R.cita, R.libro) : { bueno: R.libro, ops: mezclar([R.libro, ...librosCerca(R.libro, 3)], Math.random) };
       caja.innerHTML = `<p class="jprog">${titulo} ${k + 1} de ${rondas.length} · 🔥 Segunda parte</p><p class="jprog jq2">${esc(R.txt)}</p><div class="jops">${ops.map((o) => `<button class="jop" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
       const P2 = R.conCap ? '¿En qué libro y capítulo se encuentra?' : '¿En qué libro se encuentra?';
-      primeroLeer(caja, 3, () => { parar = reloj(caja, 4, () => (bien += pagoC ? 0.25 : 0.5, fallo('¡Se acabó el tiempo! Era otro libro o capítulo. Vale la mitad.', '(libro: se acabó el tiempo)')), P2); }, { texto: P2, etiqueta: '🔥 Segunda parte', despues: '⏱ ¡Responde!' });
+      const media = pagoC ? 0.25 : 0.5, contestar = () => { parar = reloj(caja, 4, () => fallo('¡Se acabó el tiempo! Era otro libro o capítulo. Vale la mitad.', '(libro: se acabó el tiempo)', media, leer2, bueno), P2); };
+      const leer2 = (otra) => primeroLeer(caja, 3, contestar, { texto: P2, etiqueta: otra ? OTRA + ' Lee la pregunta' : '🔥 Segunda parte', despues: otra ? OTRA : '⏱ ¡Responde!' });
+      leer2();
       caja.querySelectorAll('.jop').forEach((b) => b.onclick = () => {
         parar(); caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; });
-        if (b.dataset.o === bueno) { bien += pagoC ? 0.5 : 1; R.pasar?.(); b.classList.add('bien'); return setTimeout(() => { k++; paso(); }, 1100); }
-        b.classList.add('mal'); bien += pagoC ? 0.25 : 0.5; fallo(`La respuesta era buena, pero no es ese ${R.conCap ? 'libro y capítulo' : 'libro'}. Vale la mitad.`, `(libro) ${b.dataset.o}`);
+        if (b.dataset.o === bueno) { bien += pagoC ? 0.5 : 1; R.pasar?.(); sonar('correcta'); b.classList.add('bien'); return setTimeout(() => { k++; paso(); }, 1100); }
+        sonar('mal'); b.classList.add('mal'); fallo(`La respuesta era buena, pero no es ese ${R.conCap ? 'libro y capítulo' : 'libro'}. Vale la mitad.`, `(libro) ${b.dataset.o}`, media, leer2, bueno);
       });
     };
     // La pregunta va dentro de la barra del tiempo, con los segundos al final
     // Intermedio: si usó una cita pagada (después de la gratis), esa pregunta vale la mitad (Obed)
-    let mitad = false, pagoC = false, porCom = false;
+    let mitad = false, pagoC = false, porCom = false, vioPista = false;
+    // Fácil: el versículo es la pista y sale después de la pregunta, con sus segundos para leerlo; luego el reloj de responder empieza de nuevo
+    const abrirPista = () => {
+      vioPista = true; citas++; usoAyuda(); parar();
+      caja.querySelectorAll(':scope > .jetq, .jreloj, #jcita').forEach((x) => x.remove());
+      caja.querySelector('.jops').insertAdjacentHTML('beforebegin', `<blockquote class="jverso" id="jvpista"><span class="jvtxt">${verde(R.pista.txt, R.pista.frases || R.frases)}</span>${R.pista.cita ? `<cite>${esc(R.pista.cita)}</cite>` : ''}</blockquote>`);
+      primeroLeer(caja, SEG_PISTA, () => { caja.querySelector('#jvpista')?.remove(); responder(); }, { texto: R.txt, etiqueta: TU_PISTA, despues: '⏱ ¡Responde!', boton: 'Volver a responder' });
+    };
     const responder = () => {
-      parar = reloj(caja, segs, () => fallo('¡Se acabó el tiempo!', '(se acabó el tiempo)'), R.txt);
+      const conPista = R.pista && !vioPista;
+      parar = reloj(caja, segs, () => (conPista ? abrirPista() : fallo('¡Se acabó el tiempo!', '(se acabó el tiempo)')), R.txt);
+      if (conPista) { caja.insertAdjacentHTML('beforeend', `<button class="btn sec" id="jcita">${BOTON_PISTA}</button>`); caja.querySelector('#jcita').onclick = abrirPista; return; }
       // Intermedio: botón "Ver cita": 5 s para leer el versículo y luego responde; la primera es gratis y con cada una después esa pregunta vale la mitad (Obed)
-      // Por partida: Intermedio 2 ayudas (la 1ª gratis, la 2ª vale la mitad); Difícil 2, y todas valen la mitad (Obed)
-      const maxC = 2, gratisC = R.dif?.id === 'medio' ? 1 : 0, pagaC = citas >= gratisC;
+      // Una ayuda en cada pregunta (Obed 2026-12-21): Intermedio la 1ª de la partida gratis y las demás valen la mitad; Difícil todas valen la mitad
+      const maxC = rondas.length, gratisC = R.dif?.id === 'medio' ? 1 : 0, pagaC = citas >= gratisC;
       if (!R.verCita || mitad || citas >= maxC) return;
-      caja.insertAdjacentHTML('beforeend', `<button class="btn sec${pagaC ? ' paga' : ''}" id="jcita">📖 Ver ${R.sinCita ? 'versículo' : 'cita'} (${pagaC ? 'la pregunta vale la mitad' : 'gratis'}) · ${maxC - citas} de ${maxC}</button>`);
-      if (pagaC && R.dif && puedeComodin(R.dif)) caja.insertAdjacentHTML('beforeend', botonComodin('jcitac', 'Usa una estrella para guiarte'));
-      const conCom = caja.querySelector('#jcitac'); if (conCom) conCom.onclick = () => { if (usarComodin()) { porCom = true; caja.querySelector('#jcita').click(); } };
+      caja.insertAdjacentHTML('beforeend', `<button class="btn sec${pagaC ? ' paga' : ''}" id="jcita">📖 Ver ${R.sinCita ? 'versículo' : 'cita'} (${pagaC ? 'la pregunta vale la mitad' : 'gratis'})</button>`);
+      // También se vuelve a pintar si a media pregunta llega una estrella regalada (modo equipo)
+      const pintarCom = () => {
+        const cita = caja.querySelector('#jcita'); if (!cita || caja.querySelector('.jop:disabled')) return;
+        caja.querySelector('#jcitac')?.remove(); if (!(pagaC && R.dif && puedeComodin(R.dif))) return;
+        caja.insertAdjacentHTML('beforeend', botonComodin('jcitac', 'Usa una estrella para guiarte'));
+        caja.querySelector('#jcitac').onclick = () => { if (usarComodin()) { porCom = true; cita.click(); } };
+      };
+      pintarCom(); alLlegarRegalo(pintarCom);
       caja.querySelector('#jcita').onclick = () => {
-        mitad = true; pagoC = pagaC && !porCom; citas++; parar(); caja.querySelector('#jcita').remove(); caja.querySelector('#jcitac')?.remove(); caja.querySelector('.jreloj')?.remove();
+        mitad = true; pagoC = pagaC && !porCom; citas++; usoAyuda(); parar(); caja.querySelector('#jcita').remove(); caja.querySelector('#jcitac')?.remove(); caja.querySelector('.jreloj')?.remove();
         const ops = caja.querySelector('.jops'), etq = caja.querySelector(':scope > .jetq'); ops.hidden = true; if (etq) etq.textContent = R.textoCita ? '📖 Lee el versículo' : '📖 Lee la cita';
-        ops.insertAdjacentHTML('beforebegin', R.textoCita ? `<blockquote class="jverso${pagoC ? ' paga' : ''}" id="jvcita"><span class="jvtxt">${esc(R.textoCita.txt)}</span><cite>${R.sinCita ? '¿?' : esc(R.textoCita.cita)}</cite></blockquote>` : `<p class="jleer" id="jvcita">📖 La respuesta está en <b class="cita">${esc(R.cita)}</b></p>`);
+        ops.insertAdjacentHTML('beforebegin', R.textoCita ? `<blockquote class="jverso${pagoC ? ' paga' : ''}" id="jvcita"><span class="jvtxt">${verde(R.textoCita.txt, R.frases)}</span><cite>${R.sinCita ? '¿?' : esc(R.textoCita.cita)}</cite></blockquote>` : `<p class="jleer" id="jvcita">📖 La respuesta está en <b class="cita">${esc(R.cita)}</b></p>`);
         reloj(caja, 5, () => { if (etq) etq.textContent = '⏱ ¡Responde!'; caja.querySelector('#jvcita')?.remove(); caja.querySelector('.jreloj')?.remove(); ops.hidden = false; responder(); }, R.txt);
         caja.querySelector('.jreloj').classList.add('jleyendo');
       };
     };
-    // Fácil: la pregunta y el versículo donde está la respuesta salen juntos 10 s; al responder, el versículo se esconde (Obed)
-    if (R.verso) caja.querySelector('.jops').insertAdjacentHTML('beforebegin', `<blockquote class="jverso"><span class="jvtxt">${esc(R.verso.txt)}</span><cite>${esc(R.verso.cita)}</cite></blockquote>`);
-    primeroLeer(caja, R.verso ? 15 : leerSegs, () => { caja.querySelector('.jverso')?.remove(); responder(); }, { texto: R.txt, etiqueta: R.verso ? '📖 Lee la pregunta y el versículo' : '📖 Lee la pregunta', despues: '⏱ ¡Responde!' });
+    const leerlo = (otra) => primeroLeer(caja, leerSegs, responder, { texto: R.txt, etiqueta: otra ? OTRA + ' Lee la pregunta' : '📖 Lee la pregunta', despues: otra ? OTRA : '⏱ ¡Responde!' });
+    leerlo();
     caja.querySelectorAll('.jop').forEach((b) => b.onclick = () => {
       parar(); caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; });
-      if (b.dataset.o === R.ok && R.libro) { b.classList.add('bien'); return setTimeout(dobleLibro, 700); }
+      if (b.dataset.o === R.ok && R.libro) { sonar('correcta'); b.classList.add('bien'); return setTimeout(dobleLibro, 700); }
       caja.querySelector('#jcita')?.remove();
-      if (b.dataset.o === R.ok) { bien += pagoC ? 0.5 : 1; R.pasar?.(); b.classList.add('bien'); R.despues && caja.insertAdjacentHTML('beforeend', R.despues); return setTimeout(() => { k++; paso(); }, R.despues ? 2200 : 1100); }
-      b.classList.add('mal'); fallo('No es esa.', b.dataset.o);
+      if (b.dataset.o === R.ok) { bien += pagoC ? 0.5 : 1; R.pasar?.(); sonar('correcta'); b.classList.add('bien'); R.despues && caja.insertAdjacentHTML('beforeend', R.despues); return setTimeout(() => { k++; paso(); }, R.despues ? 2200 : 1100); }
+      sonar('mal'); b.classList.add('mal'); fallo('No es esa.', b.dataset.o);
     });
   };
   paso();
@@ -235,37 +280,43 @@ export const LEER_TRIVIA = { facil: 5, medio: 4, dificil: 3, experto: 2 };
 // Reglas cortas de cada juego según el nivel; se muestran antes de empezar
 export function reglas(id, dif) {
   const d = dif.id, ex = d === 'experto', otra = d === 'facil' || d === 'medio', lee = d === 'dificil' || ex, top = TOPES[d];
-  const pts = (txt) => `<b>Puntos:</b> ${txt}`;
+  const pts = (txt) => `<b>Puntos:</b> ${txt}`, VERDE = '<b class="pv">verde</b>', SOLA = 'Si se acaba el tiempo y no la viste, <b>se abre sola</b> y el reloj vuelve a empezar.';
   if (id === 'trivia') return [
     '5 preguntas con 4 opciones.',
-    d === 'facil' ? `Tienes <b>15 s para leer</b> la pregunta junto con el versículo donde está la respuesta. Luego el versículo se esconde y tienes <b>${dif.seg} s para responder</b>. Si ya leíste, toca <b>Contestar</b>.` : `Primero tienes <b>${LEER_TRIVIA[d]} s para leer</b> la pregunta y luego <b>${dif.seg - (lee ? 1 : 0)} s para responder</b>.`,
-    d === 'dificil' ? '🔥 Si aciertas, sale otra: <b>¿en qué libro se encuentra?</b> (3 s para leer y 4 s para responder). Si fallas la segunda, la pregunta vale <b>la mitad</b>. Tienes <b>2 ayudas</b> por partida (se van agotando): <span class="tnar">📖 Ver versículo</span> (5 s, sin decir el libro). Cada una hace que esa pregunta <b>valga la mitad</b>.' : d === 'medio' ? '¿Atorado? Toca <b>📖 Ver cita</b>: ves el versículo 5 s y luego respondes, tienes <b>2 por partida</b>: la primera es <b>gratis</b> y la segunda sale en <span class="tnar">naranja</span>: si la usas, esa pregunta <b>vale la mitad</b> (no pierdes puntos, solo ganas menos). Si fallas, te mostramos el versículo.' : ex ? '🔥 Si aciertas, sale otra: <b>¿en qué libro y capítulo se encuentra?</b> (3 s para leer y 4 s para responder). Si fallas la segunda, la pregunta vale <b>la mitad</b>.' : 'Si fallas, no se muestra la respuesta: te decimos dónde leerla.',
+    `Primero tienes <b>${LEER_TRIVIA[d]} s para leer</b> la pregunta y luego <b>${dif.seg - (lee ? 1 : 0)} s para responder</b>.`,
+    d === 'dificil' ? '🔥 Si aciertas, sale otra: <b>¿en qué libro se encuentra?</b> (3 s para leer y 4 s para responder). Si fallas la segunda, la pregunta vale <b>la mitad</b>. En <b>cada pregunta</b> puedes usar <span class="tnar">📖 Ver versículo</span> (5 s, sin decir el libro). Cada uso hace que esa pregunta <b>valga la mitad</b>.' : d === 'medio' ? '¿Atorado? Toca <b>📖 Ver cita</b>: ves el versículo 5 s y luego respondes, puedes usarlo en <b>cada pregunta</b>: la primera de la partida es <b>gratis</b> y las demás salen en <span class="tnar">naranja</span>: si la usas, esa pregunta <b>vale la mitad</b> (no pierdes puntos, solo ganas menos). Si fallas, te mostramos el versículo.' : ex ? '🔥 Si aciertas, sale otra: <b>¿en qué libro y capítulo se encuentra?</b> (3 s para leer y 4 s para responder). Si fallas la segunda, la pregunta vale <b>la mitad</b>.' : `¿Atorado? Toca <b>📖 Ver pista</b>: es <b>gratis</b> y te enseña el versículo con la respuesta en ${VERDE}. ${SOLA} Si fallas, te decimos dónde leerla.`,
     pts(ex ? '2 puntos por cada buena y 1 por cada media: 2 = 4, 3 = 6, 4 = 8, 5 = 10. Con menos de 2 buenas, 0.' : `según tus buenas, hasta <b>${top}</b>.`)];
   if (id === 'versiculo') return [
     d === 'facil' ? 'Un versículo en <b>5 fases</b> para aprenderlo: en cada fase falta <b>una palabra más</b> (de 1 a 5). Tócalas en orden de las de abajo.' : d === 'medio' ? '<b>5 versículos</b> diferentes, a cada uno le faltan <b>2 palabras</b>. Tócalas en orden de las de abajo.' : `5 versículos. A cada uno le faltan <b>${{ dificil: 3, experto: 4 }[d]} palabras</b>: tócalas en orden de las de abajo.`,
-    lee || d === 'medio' ? `El versículo sale con sus huecos (no se ve completo). Tienes <b>${d === 'medio' ? 10 : 7} s para leerlo</b> (o toca <b>Contestar</b>) y luego <b>${dif.seg} s por palabra</b>.` : `Primero tienes <b>${{ facil: 15, medio: 5 }[d]} s para leer</b> el versículo completo (o toca <b>Contestar</b>); luego se quitan palabras al azar y tienes <b>${dif.seg} s por palabra</b>.`,
-    `Si te equivocas o se acaba el tiempo, pasas ${d === 'facil' ? 'a la siguiente fase' : 'al siguiente versículo'}.${d === 'medio' ? ' ¿Atorado? <b>📖 Ver versículo</b> te lo enseña 5 s (una vez por versículo): los primeros <b>2 de la partida son gratis</b> y desde el tercero, el botón y el versículo salen en <span class="tnar">naranja</span>: si lo usas, las palabras de ese versículo <b>valen la mitad</b> (no pierdes puntos, solo ganas menos). Si fallas, te mostramos el versículo completo.' : ex ? ' 🔥 La cita está escondida: al completarlo, elige la <b>cita exacta</b> (3 s para leer y 4 s). Si fallas la cita, las palabras de ese versículo valen <b>la mitad</b>.' : ''}`,
+    `El versículo sale con sus huecos (no se ve completo). Tienes <b>${lee ? 7 : 10} s para leerlo</b> (o toca <b>Contestar</b>) y luego <b>${dif.seg} s por palabra</b>.`,
+    ...(d === 'facil' ? [`¿Atorado? Toca <b>📖 Ver pista</b>: es <b>gratis</b> y te enseña el versículo completo, con las palabras que faltan en ${VERDE} (una vez por fase). ${SOLA}`] : []),
+    `Si te equivocas o se acaba el tiempo${d === 'facil' ? ' después de ver la pista' : ''}, pasas ${d === 'facil' ? 'a la siguiente fase' : 'al siguiente versículo'}.${d === 'medio' ? ' ¿Atorado? <b>📖 Ver versículo</b> te lo enseña 3 s (una vez por versículo): los primeros <b>2 de la partida son gratis</b> y desde el tercero, el botón y el versículo salen en <span class="tnar">naranja</span>: si lo usas, las palabras de ese versículo <b>valen la mitad</b> (no pierdes puntos, solo ganas menos). Si fallas, te mostramos el versículo completo.' : d === 'dificil' ? ' ¿Atorado? <b>📖 Ver versículo</b> te lo enseña 3 s (una vez por versículo). Sale en <span class="tnar">naranja</span>: si lo usas, las palabras de ese versículo <b>valen la mitad</b>, salvo que uses una <b>🌟 estrella</b>.' : ex ? ' 🔥 La cita está escondida: al completarlo, elige la <b>cita exacta</b> (3 s para leer y 4 s). Si fallas la cita, las palabras de ese versículo valen <b>la mitad</b>.' : ''}`,
     pts(ex ? 'por palabras (20): todas = 10, 19 = 9, 16 a 18 = 8 y baja 1 punto cada 2 palabras.' : `según las palabras que pongas bien, hasta <b>${top}</b>.`)];
   if (id === 'libros') {
     const [n, , total, premio] = { facil: [4, 66, 15, 2], medio: [5, 66, 12, 2], dificil: [6, 22, 8, 1], experto: [7, 12, 6, 1] }[d];
     return [
-      `<b>3 grupos</b> de ${n} libros${d === 'facil' ? ' seguidos' : ''}. Ordénalos como van en la Biblia, del primero al último.`,
-      d === 'facil' ? `En cada grupo tienes <b>10 s para ver los libros ya ordenados</b> (o toca <b>Ordenar</b>); luego se desordenan y tienes <b>${total} s para ordenarlos</b>.` : `En cada grupo tienes <b>5 s para mirar</b> los libros desordenados (o toca <b>Ordenar</b>) y luego <b>${total} s para ordenarlos</b>.${d === 'medio' ? ' Los libros vienen de partes muy separadas de la Biblia.' : ''}`,
-      `Cada libro bien puesto te da <b>+${premio} s</b>. Si te equivocas o se acaba el tiempo, te enseñamos el orden correcto.`,
+      `<b>5 grupos</b> de ${n} libros${d === 'facil' ? ' seguidos' : ''}. Ordénalos como van en la Biblia, del primero al último.`,
+      `En cada grupo tienes <b>5 s para mirar</b> los libros desordenados (o toca <b>Ordenar</b>) y luego <b>${total} s para ordenarlos</b>.${d === 'medio' ? ' Los libros vienen de partes muy separadas de la Biblia.' : ''}`,
+      `Cada libro bien puesto te da <b>+${premio} s</b>. Si te equivocas o se acaba el tiempo${d === 'facil' ? ' después de ver la pista' : ''}, te enseñamos el orden correcto.`,
+      d === 'facil' ? `¿Atorado? <b>📖 Ver pista</b> te enseña el orden correcto (una vez por grupo) y <b>💡 ¿Cuál sigue?</b> ilumina el libro que va después (2 por grupo). Todas son <b>gratis</b>. ${SOLA}` : d === 'medio' ? '¿Atorado? <b>💡 ¿Cuál sigue?</b> ilumina el libro que va después. Tienes <b>2 por grupo</b>; solo las <b>2 primeras de toda la partida son gratis</b>; desde la tercera, el botón sale en <span class="tnar">naranja</span> y ese libro <b>vale la mitad</b>, salvo que uses una <b>🌟 estrella</b>.' : d === 'dificil' ? '¿Atorado? <b>💡 ¿Cuál sigue?</b> ilumina el libro que va después. Tienes <b>1 por grupo</b> y sale en <span class="tnar">naranja</span>: ese libro <b>vale la mitad</b>, salvo que uses una <b>🌟 estrella</b>.' : '🔥 En Extremo <b>no hay pistas</b>.',
       pts(`según los libros bien puestos y los errores, hasta <b>${top}</b>.${ex ? ' Con menos de 40% bien, 0.' : ''}`)];
   }
   if (id === 'memorama') {
-    const [n, segs] = { facil: [4, 45], medio: [6, 30], dificil: [6, 15], experto: [8, 15] }[d];
+    const [n, segs] = { facil: [4, 30], medio: [6, 30], dificil: [6, 15], experto: [8, 15] }[d];
     return [
-      `<b>3 bloques</b> de ${n} parejas: une cada personaje con lo que le corresponde.`,
-      `${d === 'facil' ? 'Al empezar cada bloque, las cartas se ven <b>5 s</b> para memorizarlas (o toca <b>Jugar</b>). ' : d === 'medio' ? 'Al empezar cada bloque, las cartas se ven <b>3 s</b> para memorizarlas. ' : d === 'dificil' ? 'Al empezar cada bloque, solo la <b>primera fila</b> se ve <b>3 s</b>. ' : ''}${d !== 'experto' ? 'Luego tienes' : 'Tienes'} <b>${segs} s</b> en cada bloque. Si se acaba el tiempo, pasas al siguiente.`,
+      `<b>5 bloques</b> de ${n} parejas: une cada personaje con lo que le corresponde.`,
+      ex ? 'Desde el bloque 2, <b>la mitad</b> son parejas que <b>no encontraste</b> en el bloque anterior y la otra mitad son nuevas.' : 'En el bloque 2 se repiten algunas parejas que <b>ya encontraste</b>; del 3 en adelante, <b>la mitad</b> son las que <b>no encontraste</b> en el bloque anterior. ¡Fíjate bien!',
+      `${d === 'facil' ? 'Al empezar cada bloque, las cartas se ven <b>5 s</b> para memorizarlas (o toca <b>Jugar</b>). ' : d === 'medio' ? 'Al empezar cada bloque, las cartas se ven <b>3 s</b> para memorizarlas. ' : d === 'dificil' ? 'Al empezar cada bloque, solo la <b>primera fila</b> se ve <b>3 s</b>. ' : ''}${d !== 'experto' ? 'Luego tienes' : 'Tienes'} <b>${segs} s</b> en cada bloque. Si se acaba el tiempo${d === 'facil' ? ' después de ver la pista' : ''}, pasas al siguiente.`,
+      ...(d === 'facil' ? [`¿Atorado? Toca <b>📖 Ver pista</b>: es <b>gratis</b>, voltea otra vez todas las cartas <b>5 s</b> y te enseña una pareja en ${VERDE} (una vez por bloque). ${SOLA}`] : []),
+      ...(conRegalos() && (d === 'medio' || d === 'dificil') ? [`🤝 En equipo: toca <b>👀 Ver las cartas</b> para verlas todas 3 s con el reloj detenido (una vez por bloque). ${d === 'medio' ? 'La <b>primera de la partida es gratis</b>; después sale' : 'Sale'} en <span class="tnar">naranja</span>: ese bloque <b>vale la mitad</b>, salvo que uses una <b>🌟 estrella</b>.`] : []),
       `Cada pareja encontrada te da <b>+${ex ? 3 : d === 'dificil' ? 4 : 5} s</b>.${d === 'facil' || d === 'medio' ? ' Al encontrarla, verás su cita para que la aprendas.' : ''}`,
-      pts(`por cada pareja encontrada, hasta <b>${top}</b>.${ex ? ' Con menos de 40% de las parejas, 0.' : ''}`)];
+      pts(`por cada pareja encontrada, hasta <b>${top}</b>.${ex ? ' Con menos de 40% de las parejas, 0.' : ''}`),
+      ...(d === 'dificil' || ex ? ['🧠 <b>Bono por pocos intentos:</b> si encuentras <b>todas</b> las parejas de los 5 bloques y en promedio fallas menos de <b>5 intentos</b> por bloque, ganas <b>+2</b>; si fallas menos de <b>10</b>, <b>+1</b>.'] : [])];
   }
   return [
-    `Adivina <b>5 personajes</b> con pistas${d === 'dificil' ? ', entre <b>5 opciones</b>' : ex ? ', entre <b>6 opciones</b>' : ''}. ${d === 'dificil' ? 'Ojo: la 3ª pista dice con qué letra empieza o termina su nombre, y varias opciones encajan. ' : ex ? 'Ojo: la 1ª pista es de su historia; la pista extra muchas veces dice con qué letra empieza o termina su nombre, y varias opciones encajan. ' : ''} ${ex ? 'Solo hay <b>2 pistas</b>.' : 'Puedes pedir hasta 3 pistas.'}`,
-    `Cada pista nueva te da <b>3 s para leerla</b> y luego <b>${dif.seg} s</b> para responder; si se acaba, sale la siguiente.`,
-    d === 'facil' ? 'Si te equivocas, se abre sola la siguiente pista. Puedes fallar 2 veces: <b>solo cuenta como mala si fallas con las 3 pistas</b>.' : d === 'medio' ? '<b>Ver otra pista</b>: en cada personaje la primera es <b>gratis</b> y desde la segunda, las pistas salen en <span class="tnar">naranja</span>: si adivinas con una pista naranja, ese personaje <b>vale la mitad</b> (no pierdes puntos, solo ganas menos). Si te equivocas y aún no usabas la gratis, se abre gratis la siguiente; si te equivocas otra vez, puedes pedir una pista más (naranja) o pasar al siguiente.' : otra ? 'Si te equivocas, se abre sola la siguiente pista. Si adivinas con menos pistas, ganas más.' : 'Si te equivocas, pierdes ese personaje. Si adivinas con la primera pista, ganas más: cada pista extra sale en <span class="tnar">naranja</span> porque hace que ese personaje valga menos.',
+    `Adivina <b>5 personajes</b> con pistas${d === 'dificil' ? ', entre <b>5 opciones</b>' : ex ? ', entre <b>6 opciones</b>' : ''}. ${ex ? 'Solo está la pregunta original (de su historia): <b>no hay ayudas</b>.' : d === 'dificil' ? 'Después de la pregunta original puedes abrir <b>solo 1 pista</b> por personaje. Ojo: muchas veces la pista dice con qué letra empieza o termina su nombre, y varias opciones encajan.' : d === 'facil' ? 'Después de la pregunta original hay hasta 2 pistas; la última dice con qué letra empieza o termina su nombre.' : 'Después de la pregunta original hay hasta 2 pistas; a veces la última dice con qué letra empieza o termina su nombre.'}`,
+    `Cada pista nueva te da <b>3 s para leerla</b> y luego <b>${dif.seg} s</b> para responder; ${otra ? 'si se acaba, sale la siguiente.' : 'si se acaba, pierdes ese personaje.'}`,
+    d === 'facil' ? 'Todas las pistas son <b>gratis</b>. Si te equivocas, se abre sola la siguiente pista: <b>solo cuenta como mala si fallas con las 3 pistas</b>.' : d === 'medio' ? '<b>Ver otra pista</b>: las <b>2 primeras de la partida son gratis</b>. Después, cada pista sale en <span class="tnar">naranja</span>: si adivinas con una pista naranja, ese personaje <b>vale la mitad</b> (no pierdes puntos, solo ganas menos). Si te equivocas y aún te quedan gratis, se abre gratis la siguiente; si no, puedes pedir una pista más (naranja) o pasar al siguiente.' : d === 'dificil' ? 'Si te equivocas, pierdes ese personaje. La pista extra sale en <span class="tnar">naranja</span>: si adivinas con ella, ese personaje <b>vale la mitad</b>.' : 'Si te equivocas, pierdes ese personaje.',
     pts(`hasta <b>${top}</b>.${ex ? ' Con menos de 40% bien, 0.' : ''}`)];
 }
 // Tope por juego en cada nivel (Obed): Fácil 4, Intermedio 6, Difícil 8, Extremo 10
@@ -284,7 +335,11 @@ export const puntosDif = (base, dif, max = base, r = base / max) => {
 export const NIVEL = { facil: [1], medio: [2], dificil: [3], experto: [3] };
 // ---------- Avance de cada persona (preguntas ya vistas, grupo de versículos, palabras quitadas) ----------
 // Se guarda en el celular y también en su cuenta, así no se pierde si cambia de celular.
-export const MEM = ['vistas_', 'grupo_', 'huecos_', 'comodines_'];
+export const MEM = ['vistas_', 'grupo_', 'huecos_', 'comodines_', 'desbloqueo_', 'premio_', 'versiculos_'];
+// Ayudas usadas en la partida (pistas, ver cita, estrellas; también las gratis y las que se abren solas): para desbloquear dificultades (Obed 2026-12-22)
+export let ayudas = 0;
+export const usoAyuda = () => { ayudas++; };
+export const sinAyudas = () => { ayudas = 0; };
 export const GRUPO = 10;
 export let alGuardar = null;
 export function configurarMemoria(fn) { alGuardar = fn; }
@@ -304,12 +359,23 @@ export const guardarMem = (k, v) => { try { localStorage.setItem(k, v); } catch 
 // ---------- Comodines 🃏 (Obed) ----------
 // Sirven para usar una ayuda que saldría en naranja sin que la pregunta valga menos. Solo en Intermedio y Difícil
 // (en Extremo están prohibidos). Se ganan: 1 por cada 7 días de racha, 1 por cada juego perfecto en Difícil y 1 por
-// hacer perfectos los 5 juegos del día en Intermedio. Se guardan hasta 10.
-export const MAX_COMODINES = 10, K_COM = 'comodines_v1';
+// hacer perfectos los 5 juegos del día en Intermedio. Se guardan hasta 20 (Obed 2026-12-24).
+export const MAX_COMODINES = 20, K_COM = 'comodines_v1';
 export const estadoCom = () => { try { return { n: 0, ultDia: 0, racha: 0, perf: { dia: 0, ids: [] }, ...JSON.parse(leerMem(K_COM) || '{}') }; } catch { return { n: 0, ultDia: 0, racha: 0, perf: { dia: 0, ids: [] } }; } };
 export const comodines = () => estadoCom().n;
-export const puedeComodin = (dif) => (dif.id === 'medio' || dif.id === 'dificil') && comodines() > 0;
-export function usarComodin() { const st = estadoCom(); if (st.n <= 0) return false; st.n--; guardarMem(K_COM, JSON.stringify(st)); return true; }
+// Estrella regalada (modo equipo, Obed 2026-12-23): si uno usa una estrella suya, al compañero se le presta otra para esa partida.
+// regalo = { quedan(), usar(), alUsar(), de }; lo pone app/equipo.js. Fuera del modo equipo es null.
+let regalo = null, alLlegar = null;
+export const ponerRegalo = (x) => { regalo = x; alLlegar = null; };
+export const alLlegarRegalo = (f) => { alLlegar = f; };
+export const llegoRegalo = () => alLlegar?.();
+const regaladas = () => regalo?.quedan() || 0;
+export const conRegalos = () => !!regalo; // true solo jugando en equipo, en Intermedio o Difícil, en un juego con estrella regalada
+export const puedeComodin = (dif) => (dif.id === 'medio' || dif.id === 'dificil') && (regaladas() > 0 || comodines() > 0);
+export function usarComodin() {
+  if (regaladas() > 0) { regalo.usar(); return true; } // primero la regalada; no le regala otra al compañero
+  const st = estadoCom(); if (st.n <= 0) return false; st.n--; guardarMem(K_COM, JSON.stringify(st)); regalo?.alUsar(); return true;
+}
 // Al terminar un juego: revisa si ganó comodines y regresa los motivos
 export function ganarComodines(J, dif, p) {
   const st = estadoCom(), d = hoy(), motivos = [];
@@ -321,8 +387,10 @@ export function ganarComodines(J, dif, p) {
     if (!st.perf.ids.includes(J.id)) st.perf.ids.push(J.id);
     if (st.perf.ids.length === JUEGOS.length) motivos.push('los 5 juegos perfectos en Intermedio');
   }
-  const antes = st.n; st.n = Math.min(MAX_COMODINES, st.n + motivos.length);
+  const antes = st.n; st.n = Math.max(antes, Math.min(MAX_COMODINES, st.n + motivos.length)); // las de los cofres pueden pasar de 20
   guardarMem(K_COM, JSON.stringify(st));
   return st.n > antes ? motivos.slice(0, st.n - antes) : [];
 }
-export const botonComodin = (id, txt) => `<button class="btn sec comodin" id="${id}">🌟 ${txt} (tienes ${comodines()})</button>`;
+// Estrella con el regalito en la esquina = estrella regalada (Obed 2026-12-23, opción 2)
+export const EST_REG = '<bdi style="position:relative;display:inline-block;font-size:1.35em;line-height:1;margin-right:.35em;vertical-align:-.12em">🌟<bdi style="position:absolute;right:-.3em;bottom:-.15em;font-size:.6em">🎁</bdi></bdi>';
+export const botonComodin = (id, txt) => regaladas() > 0 ? `<button class="btn sec comodin" id="${id}">${EST_REG} Usa la estrella que te regaló ${regalo.de}</button>` : `<button class="btn sec comodin" id="${id}">🌟 ${txt} (tienes ${comodines()})</button>`;

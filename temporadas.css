@@ -1,0 +1,14 @@
+/* Temporadas: semana sin misiones, bajar de liga, reinicio de Leyenda y ranking del mes */
+.tp{width:100%;max-width:380px;border-radius:24px;padding:24px 18px 10px;text-align:center;border:1.5px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 26%,#140e2a),#140e2a 62%);animation:entra .25s ease-out}
+.tp h3{font-size:26px;margin-bottom:10px}.tp h2{font-size:30px;margin:6px 0}.tp p{margin:0 0 14px;color:#dcd6f5}
+.tp-menos{font:700 58px/1 "Chakra Petch",sans-serif;color:var(--c);margin:4px 0 12px;animation:tpgolpe .5s .15s cubic-bezier(.2,1.6,.4,1) both}
+.tp-des{width:100%;font-weight:800;color:#cfc8ee;margin-top:4px}
+.tp-op{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px;font-weight:700;text-align:left}.tp-op b,.tp-mas{color:var(--green)}.tp-op+.btn{margin-top:8px}
+.tp-cae{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 16px}.tp-cae b,.tp-cae small{display:block}.tp-cae small{color:var(--mute);font-weight:700}.tp-cae img{width:88px;height:88px;object-fit:contain;margin:0 auto 6px}.tp-cae i{font:700 26px "Chakra Petch",sans-serif;color:var(--mute)}
+@keyframes tpgolpe{from{transform:scale(2);opacity:0}}
+.tp-ley{display:grid;place-items:center;margin:4px 0 12px}.tp-ley img{width:140px;height:140px;object-fit:contain}
+.tp-paso{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:14px}.tp-paso b{display:block;font-size:20px}.tp-paso small{color:var(--mute);font-weight:700}.tp-paso i{font:700 24px "Chakra Petch",sans-serif;color:var(--mute)}
+.tp-seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;margin-bottom:10px}.tp-seg button{border-radius:11px;font-weight:800;color:var(--mute)}.tp-seg .on{background:var(--gold);color:#241a00}
+.tp-fal{font-size:14px;color:var(--mute);text-align:center;margin:0 0 8px}.row .p.tp-mas{color:var(--green)}
+.tp-fila{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.tp-fila>span{flex:1}.tp-fila b,.tp-fila small{display:block}.tp-fila small{color:var(--mute);font-size:13px}.tp-fila .btn{width:auto;flex:none;padding:8px 14px;font-size:14px}.tp-sub{display:block;margin:16px 0 4px}
+@media(prefers-reduced-motion:reduce){.tp,.tp-menos{animation:none}}

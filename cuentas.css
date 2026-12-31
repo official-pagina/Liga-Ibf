@@ -1,0 +1,39 @@
+/* Proteger cuentas: líder, ficha, acceso y marca de agua (2026-12-23) */
+.cl-ico,.ac-ico{font-size:46px;line-height:1.1;text-align:center;display:block}
+.cl-conf .np-caja{text-align:center;padding:22px 18px;gap:10px}.cl-conf h3,.cl-caja h3{font-size:21px}.cl-conf p,.cl-caja p{margin:0;color:var(--mute)}.cl-conf p b{color:var(--ink)}.cl-conf small{color:var(--mute)}
+.cl-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:14px;background:#fff;color:#1f1f1f;font-weight:800}.cl-google:disabled{opacity:.5}.cl-g{width:20px;height:20px;flex:none}
+.sheet.cl-hoja h2{font-size:21px;padding:10px 48px 0}.sheet .cl-sub{padding:0 40px}
+.cl-pag{padding-top:8px}.cl-pag h1{font-size:24px}.cl-sub{color:var(--mute);margin:6px 0 16px}.cl-caja{text-align:center;display:grid;gap:10px;padding:24px 18px}
+.cl-nuevo{background:#3f1220;border:2px solid var(--red)}.cl-nuevo>b{font-size:18px}.cl-nuevo p{margin:6px 0 12px}.cl-nuevo small{display:block;color:#fecaca;margin-bottom:10px}
+.cl-dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn.cl-rojo{background:var(--red);color:#fff}
+.cl-hist{margin:4px 0 14px}.cl-eq{display:flex;gap:12px;align-items:center;padding:10px 0;width:100%;text-align:left}.cl-eq+.cl-eq{border-top:1px solid var(--line)}.cl-eq>span:first-child{font-size:20px}.cl-eq small{display:block;color:var(--mute)}
+.cl-falta{margin:0;color:var(--gold);font-weight:700;font-size:14px}
+.cl-pasos{text-align:left;padding-left:20px;margin:4px 0;display:grid;gap:14px}.cl-pasos .btn{display:grid;place-items:center;margin-top:8px;text-decoration:none}
+.sheet.cl-hoja,.sheet.fi-hoja{z-index:30}.cl-lista h4{color:var(--gold);text-transform:uppercase;font-size:13px;margin:18px 0 2px}.cl-h{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.cl-h>span:first-child{font-size:20px;line-height:1.2}.cl-h small{display:block;color:var(--mute)}.cl-h b{overflow-wrap:anywhere}
+.sheet .fi-t{display:flex;align-items:baseline;gap:10px;padding-right:52px;min-height:44px}.fi-t h2{font-size:21px}.fi-t small{color:var(--mute);margin-left:auto}
+.fi-q{display:flex;gap:12px;align-items:center;margin:6px 0 14px}.fi-q b{font-size:20px;display:block}.fi-q small{color:var(--mute)}
+.fi-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fi-g>div,.fi-en{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}.fi-g small,.fi-en small{display:block;color:var(--mute);font-size:13px}.fi-g b{overflow-wrap:anywhere}.fi-g .mal{border-color:var(--red)}.fi-g .mal b{color:#ff9aa4;font-size:20px}
+.fi-en{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}.fi-en .btn{width:auto}.fi-en em{color:var(--gold);font-style:normal;font-weight:800}.fi-demo{display:block;margin:4px auto}
+.fi-p{padding:12px 0;border-bottom:1px solid var(--line)}.fi-p small{display:block;color:var(--mute)}.fi-p q{display:block;font-size:14px;color:var(--mute);overflow-wrap:anywhere}.fi-hoja .btn[data-fi=suspender],.fi-hoja .btn[data-fi=activar]{margin-top:16px}
+.fi-nom{min-height:0;padding:0;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+a.btn{display:grid;place-items:center;text-decoration:none}
+.ac-res{display:grid;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0;text-align:left}.ac-pag form{text-align:left}.ac-pag .ciu-btn{margin:4px 0 10px}
+.ac-q{display:flex;gap:10px;align-items:center}.ac-q small,.ac-us{display:block;color:var(--mute);font-weight:400}.btn.ac-si{background:#14532d;color:#bbf7d0}.ac-viejas summary{color:var(--gold);font-weight:700;padding:10px 0;cursor:pointer}
+/* Marca de agua: el @usuario de quien está viendo. No estorba al tocar */
+.marca{position:absolute;inset:0;z-index:4;pointer-events:none;background-repeat:repeat;opacity:.025}
+.marca-uno{pointer-events:none;font-size:12px;font-weight:700;color:#fff;opacity:.5;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet .marca-uno{display:block;position:relative;z-index:4;width:fit-content;height:16px;line-height:16px;margin:0 0 -16px 4px}.ch-top>.marca-uno{margin:4px 4px 0 auto;flex:none;align-self:flex-start}.ch-top .ch-quien{min-width:0}.ch-quien b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ch-caja{position:relative}.marca.fija{position:fixed;z-index:11}
+/* Administrador: poner y quitar líderes */
+.ro-tu,.ro-uno{display:flex;align-items:center;gap:12px}.ro-ico{font-size:28px}.ro-tu small,.ro-uno small,.ro-fila small{display:block;color:var(--mute);font-weight:400}.ro-uno>span:nth-child(2),.ro-fila>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.ro-uno .cm-btn{flex:none}
+.ro-nota{color:var(--gold);font-size:14px;font-weight:700;margin:0 0 18px}.ro-otro{color:var(--gold);font-weight:700}
+.ro-hoja #robusca{margin:0 0 8px}.ro-fila{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line)}.ro-fila em{font-style:normal;font-weight:800;color:var(--gold)}
+.ro-conf .av,.ro-conf .np-caja>:first-child{margin:0 auto}.ro-puede{list-style:none;padding:0;margin:0;text-align:left;display:grid;gap:8px;font-size:15px}
+.ro-menor{background:#3f1220;border:2px solid var(--red);border-radius:14px;padding:10px 12px;font-size:14px;color:#fecaca;text-align:left}.ro-menor b{display:block;color:#fff}
+.ac-nueva{border:2px solid var(--gold);margin-bottom:14px}.ac-nueva b{font-size:18px}.ac-nueva p{margin:6px 0 0;color:var(--mute)}.ac-tarde{color:var(--gold)!important;font-weight:700}.reporte .link[data-ficha]{display:block;margin:8px auto 0}
+/* ¿Seguro? antes de borrar */
+.sg-conf{z-index:80}.sg-conf .np-caja{text-align:center;padding:22px 18px;gap:10px}.sg-conf h3{font-size:21px;margin:0}.sg-conf p{margin:0 0 6px;color:var(--mute);line-height:1.4}.sg-conf p b{color:var(--ink)}
+
+/* Modo líder (2026-12-24) */
+.mo-card{border:2px solid var(--gold);margin:0 0 14px}.mo-card>b{font-size:18px}.mo-card p{color:var(--mute);margin:6px 0 12px}
+.mo-bar{position:sticky;top:0;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--gold);color:#1b1433;padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top))}.mo-bar button{background:#1b1433;color:var(--gold);font-weight:800;border-radius:20px;padding:0 16px;min-height:44px}
+.mo-cara{width:74px;height:74px;margin:0 auto;display:block;fill:none;stroke:var(--green);stroke-width:5;stroke-linecap:round}

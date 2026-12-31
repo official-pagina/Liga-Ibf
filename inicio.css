@@ -1,0 +1,31 @@
+/* Imagen inicial (Obed 2026-12-24): LIBF se abre a LIGA IBF mientras carga la app */
+@font-face{font-family:"Lilita Inicio";src:url(data:font/woff2;base64,d09GMgABAAAAAAO8AA8AAAAABvQAAANnAAEAgwAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbUBwaBmAATBEICoQMg0IBNgIkAxwLEAAEIAWDZAcgDAcblgVRVFCyyb5IsKmIXY4+xKuIuFIxnPRw0vAwPPyZi+GzfsHHeOgbo/2ZPTGLqMWD7o2oGjIN70c1i6LJ5HXoJG+6V2u6H7ZAKrMTRSCB0D/S3YWqdZWuEh3Mw9LNyZQOktLN7QQc7J9e0O+SAKG+/wunaw+cU5eESTbELpzYhsMG3kDqIAdPPGVRcBgfRP62YYXLYUvCIWIhEtHbCXQAUghNQqDNlCru8A7mQEwDVAJxaA9xIIZAaJAILUKHBoQ+nFCEqBdoMyRXZaLRGVfigkbyUZ7CGfkwPlvhn8T08LRbtl+uMDK2KzNVG5Q5nxAQv/MGZgSQKBgQFBgQsg5o0yKlDZbWdhXWW+jQ+qxerVfqpXu3CFHpBs2gC624hOeACQBSEfOMfeiEhsI0tHAxqxADo6Yge45KZfpBMnmTg2JgLYl6+Ja8gZDdofiZSYS4NIA4irkEowS8HC3kCIQAIbvl29wb98qMZe4j67Mgbu0NZN9RzHvEvdUfJ2+usBuPIPuGvOVieSGrMsMoLiJRTnmayM1ByIOWKeI2PfkZDjj/4UCQii1UI4tKjSkJZp94j9aEaKG9dcFEQVXFfKNnAkCpKS/emnKPXa5JLv2JYyQJykHfvqsut/OnuWmGGkr9b6MNW30CDcHmZXyMz1c04FmJxn9dAULyn/nFJiQeioLVF1S32JRkRrQ4r51znULI8PHlc7P7N2d8yhR8BI2Uw2KxSZvTJSh0KyQmF1T6vZHlGy/QMtIqwGE4wcrIKgF7Zi0MCwyg4esBP0fTj6W/z9BHdcz0WmkrmVFDgMX1uJSP9IK4SOC8Ra/nE4Fw8sQlp1+p3U4LofIF3iwWfiQzV7ZqlYtlDi0SBGXOYUn9GgDPKwR+tWYvyPO6c5t+fLA4i+VjX2+cmodDs40iIBECswDQYq+gaGjFIxQLA36x1OUjVsz6KzfEWKOxUMGa9IXdI3RZFQGmXJ4vQqfSMKhIVILamlpa0MYTz4H2XA7GRchWd49NI9RHnmoj1cITafusE+h+lFShNx2jQRcySka8yCRoURxFBzw7iqOCHZ2VAflBjhxy5+oC1fOyRV5OxvoOTJc7X8cfZASl07eopa6pqZ0SUNX0pzGejoYGSkToPAxVR+ksdS5C1XC0sBME6qzA4XtRu+ssAAA=) format("woff2")}
+#inicio{position:fixed;inset:0;z-index:99999;overflow:hidden;background:linear-gradient(#120d26,#1a1240 55%,#2b1c60 82%,#3a2474);transition:opacity .35s;cursor:pointer}
+#inicio.fuera{opacity:0;pointer-events:none}
+#inicio svg{position:absolute;left:0;right:0;margin:0 auto;width:min(100%,560px,60vh)}
+#inicio .in-cielo{top:0}#inicio .in-suelo{bottom:0}
+@media(min-width:561px),(orientation:landscape){#inicio svg{-webkit-mask:linear-gradient(90deg,transparent,#000 14% 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14% 86%,transparent)}}
+#inicio .in-c{position:absolute;left:0;right:0;top:51%;font-size:min(20.4vw,96px,13vh)}
+/* Todo se mueve solo con transform y opacity: así el celular lo anima aparte y no se atora aunque la app esté cargando.
+   .va lo pone app/inicio.js cuando la letra y los escudos ya están listos. Las letras IGA salen de detrás de la L. */
+#inicio .in-logo{position:absolute;left:0;right:0;top:-.57em;height:1.14em;display:flex;justify-content:center;font:400 1em/1.14 "Lilita Inicio","Lilita One",sans-serif;white-space:nowrap;transform:scale(1.14);will-change:transform}
+#inicio .in-logo>*,#inicio .in-iga i,#inicio .in-esc img,#inicio .in-bar i{will-change:transform}
+#inicio .in-logo span{color:#fff;margin-right:.035em;transform:translateX(calc(var(--iga)*.5))}
+#inicio .in-logo b{font-weight:400;background:linear-gradient(#ffe99a,#ffc83d 55%,#f0a020);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateX(calc(var(--iga)*-.5))}
+#inicio .in-iga{color:#fff;overflow:hidden;width:var(--iga);transform:translateX(calc(var(--iga)*-.5))}
+#inicio .in-iga i{font-style:normal;display:block;transform:translateX(var(--iga))}
+#inicio .in-esc img{position:absolute;max-width:none;opacity:0;transform:translateY(.22em) scale(.9)}
+#inicio .in-e1{width:1em;left:calc(50% - 1.625em);top:-1.68em}
+#inicio .in-e0{width:1.41em;left:calc(50% - .705em);top:-2.27em}
+#inicio .in-e2{width:1em;left:calc(50% + .6em);top:-1.68em}
+#inicio .in-bar{position:absolute;left:calc(50% - .91em);width:1.82em;top:.86em;height:5px;border-radius:9px;background:#ffffff1f;overflow:hidden}
+#inicio .in-bar i{display:block;height:100%;border-radius:9px;background:#ffc83d;transform-origin:0 50%;transform:scaleX(.06)}
+#inicio.va .in-logo,#inicio.va .in-logo>*,#inicio.va .in-iga i{animation:in-fin .9s cubic-bezier(.6,0,.25,1) .45s forwards}
+#inicio.va .in-esc img{animation:in-sube .55s cubic-bezier(.2,.8,.3,1) 1.2s forwards}
+#inicio.va .in-esc .in-e1{animation-delay:1.32s}#inicio.va .in-esc .in-e2{animation-delay:1.44s}
+#inicio.va .in-bar i{animation:in-carga 2s cubic-bezier(.3,.3,.3,1) forwards}
+#inicio.lista .in-bar i{animation:none;transform:none;transition:transform .2s}
+@keyframes in-fin{to{transform:none}}
+@keyframes in-sube{to{opacity:1;transform:none}}
+@keyframes in-carga{to{transform:scaleX(.92)}}
+@media(prefers-reduced-motion:reduce){#inicio .in-logo,#inicio .in-logo>*,#inicio .in-iga i,#inicio .in-esc img{animation:none!important;opacity:1;transform:none}}

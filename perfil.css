@@ -1,0 +1,33 @@
+/* Perfil: cada sección en su tarjeta de color y vitrina de premios de gala */
+.pf-sec.pc{--c:#a78bfa;margin:12px 12px 0;padding:12px 14px 14px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 20%,#120d2b),color-mix(in srgb,var(--c) 5%,#0b0819));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 6px 16px #0006}
+.pf-sec.pc h4{color:var(--c)}.pf-sec.pc h4 span{color:#fff}
+.pc-pub{--c:#ff6fa8!important}.pc-ins{--c:#fbbf24!important}.pc-col{--c:#a78bfa!important}.pc-port{--c:#38bdf8!important}
+.pf-stats div{--c:#facc15;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,#120d2b),color-mix(in srgb,var(--c) 6%,#0b0819))!important;border-color:color-mix(in srgb,var(--c) 50%,transparent)!important}
+.pf-stats div b{color:color-mix(in srgb,var(--c) 70%,#fff)}
+.pf-stats div:nth-child(2){--c:#fb923c}.pf-stats div:nth-child(3){--c:#4ade80}.pf-stats div:nth-child(4){--c:#2dd4bf}.pf-stats div:nth-child(5){--c:#f97316}.pf-stats div:nth-child(6){--c:#f87171}.pf-stats div:nth-child(7){--c:#60a5fa}
+/* Vitrina de gala: negro, orilla dorada fina */
+.pf-sec.vt{margin:14px 12px 0;padding:16px 14px;border-radius:20px;border:1.5px solid transparent;background:radial-gradient(ellipse 70% 40% at 50% 0,#ffd76a14,transparent 70%) padding-box,linear-gradient(180deg,#0b0910,#000) padding-box,linear-gradient(135deg,#f7e08a,#6b4c0c 35%,#e9c766 60%,#5a3f08) border-box;box-shadow:0 10px 26px #000c}
+.pf-sec.vt h4{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4px;font:700 14px "Chakra Petch",sans-serif;letter-spacing:.22em;color:#f3d27a}
+.pf-sec.vt h4::before,.pf-sec.vt h4::after{content:"";flex:1;max-width:46px;height:1px;background:linear-gradient(90deg,transparent,#f3d27a)}.pf-sec.vt h4::after{background:linear-gradient(90deg,#f3d27a,transparent)}
+.pf-sec.vt h4{flex-wrap:wrap}.pf-sec.vt h4::after{order:1}.pf-sec.vt h4 span{order:2;flex-basis:100%;text-align:center;margin:2px 0 0;font:600 12px Inter,sans-serif;letter-spacing:.04em;color:#b9a674;text-transform:none}
+.vt-c span{background:#000!important;border-color:color-mix(in srgb,var(--m) 55%,transparent)!important;color:#bdb6cc!important}
+.vt .btn.sec{background:#000;border:1px solid #c9a24a;color:#f3d27a}
+.vt .pf-vacio{text-align:center;color:#a79fb8}
+/* Color del perfil con los adornos de cada liga (como sus publicaciones, sin escudo) */
+.pf.pf-color,.pf-nom.pf-color{background:var(--lx,none) center bottom/100% auto no-repeat,var(--lx,none) center 150px/100% auto no-repeat,var(--lf),#171030!important;border-color:var(--lb)!important}
+.pf.pf-color.lg-bronce,.pf.pf-color.lg-plata,.pf.pf-color.lg-oro,.pf-nom.pf-color.lg-bronce,.pf-nom.pf-color.lg-plata,.pf-nom.pf-color.lg-oro{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 30%,#1a1338),#171030 60%,color-mix(in srgb,var(--c) 18%,#120d2b))!important}
+.pf.pf-color.lg-maestro,.pf-nom.pf-color.lg-maestro{background:url(fondos/chispas-maestro-ancha.svg) center bottom/100% auto no-repeat,url(fondos/chispas-maestro-ancha.svg) center 120px/100% auto no-repeat,var(--lx) center 150px/100% auto no-repeat,var(--lf),#171030!important}
+.pf.pf-color.lg-titan,.pf-nom.pf-color.lg-titan{outline:1.5px solid #ffcf33aa;outline-offset:-6px}
+.pf.pf-color.lg-leyenda,.pf-nom.pf-color.lg-leyenda{border:2.5px solid transparent!important;background:var(--lx) center bottom/100% auto no-repeat padding-box,var(--lx) center 150px/100% auto no-repeat padding-box,var(--lf) padding-box,conic-gradient(from var(--giro,0deg),#22d3ee,#a855f7,#ff4fd8,#ffd34d,#3ddc97,#22d3ee) border-box!important;animation:pbgira 7s linear infinite}
+.pf-color:not(.pf-simple) .pf-port::after,.pf-color:not(.pf-simple) .pf-nom-port::after{background:linear-gradient(180deg,transparent 30%,#0b082099)}
+/* Maestro: plateado metálico, solo la electricidad es morada (Obed) */
+.pf-color.lg-maestro{--lb:#c3cad8}
+.pf.pf-color.lg-maestro,.pf-nom.pf-color.lg-maestro{background:url(fondos/chispas-maestro-ancha.svg) center bottom/100% auto no-repeat,url(fondos/chispas-maestro-ancha.svg) center 120px/100% auto no-repeat,var(--lx) center 150px/100% auto no-repeat,linear-gradient(180deg,#0a0c1440 15%,#0a0c1480 45%,#0a0c14cc),linear-gradient(115deg,#3c4358 0 14%,#9aa3bb 24%,#4a5269 36% 56%,#8a93ad 68%,#30364a 84%,#6d7690)!important;box-shadow:0 0 18px #8b2cf555}
+.pf-color.lg-maestro .pf-port[style*="var(--lb)"]{background:linear-gradient(115deg,#5b647c,#d7dce8 35%,#6b748c 60%,#b9c0d0)!important}
+/* Opción "Simple": solo el color oscurito, sin adornos (Obed) */
+.pf-estilo{display:flex;gap:8px;margin:0 0 10px}.pf-estilo button{flex:1;min-height:38px;border-radius:99px;background:#0d0a1f99;border:1px solid #ffffff22;color:#d9d3f2;font-weight:700;font-size:14px}.pf-estilo button.sel{border-color:var(--c);color:#fff;box-shadow:inset 0 0 0 1px var(--c);background:color-mix(in srgb,var(--c) 22%,#0d0a1f)}
+.pf.pf-color.pf-simple,.pf-nom.pf-color.pf-simple{background:var(--pfbg)!important;border:1px solid var(--lb)!important;outline:0;animation:none}
+.pf.pf-color.pf-simple.lg-maestro,.pf-nom.pf-color.pf-simple.lg-maestro{background:linear-gradient(115deg,#1b2030,#3b4356 26%,#1f2433 48%,#343c4f 70%,#161a26)!important;box-shadow:none}
+.pf-estilo button{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;margin:0;line-height:1}
+.pf-fondos [data-colorliga].lg-maestro{background:linear-gradient(115deg,#3c4358 0 14%,#9aa3bb 30%,#4a5269 50%,#8a93ad 72%,#30364a)!important}
+.pf-simple.lg-maestro .pf-port::after,.pf-simple.lg-maestro .pf-nom-port::after{background:linear-gradient(180deg,transparent 30%,#1b2030)}

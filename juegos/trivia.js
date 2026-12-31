@@ -142,7 +142,7 @@ export const TRIVIA = [
 ];
 
 // [cita, texto, palabra que falta, incorrecta, incorrecta, incorrecta, nivel]
-// Texto (Reina-Valera 1960) del versículo de cada pregunta: Fácil lo ve antes, Intermedio al fallar, Difícil con «Ver cita» (Obed)
+// Texto (Reina-Valera 1960) del versículo de cada pregunta: Fácil lo ve como pista, Intermedio al fallar, Difícil con «Ver cita» (Obed)
 export const TEXTO_TRIVIA = {
   "Josué 6:16": "Y cuando los sacerdotes tocaron las bocinas la séptima vez, Josué dijo al pueblo: Gritad, porque Jehová os ha entregado la ciudad.",
   "Josué 2:1-4": "…entraron en casa de una ramera que se llamaba Rahab, y posaron allí… Pero la mujer había tomado a los dos hombres y los había escondido.",
@@ -274,10 +274,49 @@ export const TEXTO_TRIVIA = {
 };
 
 
+// Lo que sale en verde en la pista cuando la respuesta no está escrita igual en el versículo (si no está aquí, se marca la respuesta) (Obed 2026-12-27)
+export const VERDE_TRIVIA = {"¿Con cuántos panes y peces alimentó Jesús a los cinco mil?": ["cinco panes", "dos pececillos"],
+  "¿Cuántos apóstoles escogió Jesús?": ["doce"],
+  "¿Quién bautizó a Jesús?": ["Juan"],
+  "¿Cuántos días y noches llovió en el diluvio?": ["cuarenta días y cuarenta noches"],
+  "¿Cuál fue el primer milagro de Jesús?": ["el agua hecha vino"],
+  "¿Por cuántas piezas de plata entregó Judas a Jesús?": ["treinta piezas de plata"],
+  "¿En qué se convirtió la mujer de Lot cuando miró atrás?": ["estatua de sal"],
+  "¿Cuántos días ayunó Jesús en el desierto?": ["cuarenta días"],
+  "¿Qué trabajo tenía Mateo cuando Jesús lo llamó?": ["banco de los tributos públicos"],
+  "¿Qué gobernador romano entregó a Jesús para ser crucificado?": ["Pilato"],
+  "¿Cuántos años anduvo Israel por el desierto?": ["cuarenta años"],
+  "¿Con cuántos hombres venció Gedeón a los madianitas?": ["trescientos hombres"],
+  "¿Cuántas veces se zambulló Naamán en el Jordán?": ["siete veces"],
+  "¿Cuántos años vivió Matusalén?": ["novecientos sesenta y nueve años"],
+  "¿Cuántos años reinó David en total?": ["cuarenta años"],
+  "¿Cuántos hijos varones tuvo Jacob?": ["doce"],
+  "¿Qué oficio tenía Pablo para ganarse la vida?": ["hacer tiendas"],
+  "¿A quién le explicó Felipe el libro de Isaías en el camino a Gaza?": ["un etíope, eunuco"],
+  "¿Qué profeta vio un valle lleno de huesos secos?": ["un valle que estaba lleno de huesos"],
+  "¿Qué profeta anunció que el Mesías nacería en Belén?": ["Belén Efrata"],
+  "¿Cuántos años añadió Dios a la vida del rey Ezequías?": ["quince años"],
+  "¿Cuál fue la primera plaga de Egipto?": ["se convirtieron en sangre"],
+  "¿Cuántos años tenía Abraham cuando nació Isaac?": ["cien años"],
+  "¿Qué animal le habló al profeta Balaam?": ["asna"],
+  "¿Qué señal pidió Gedeón a Dios con un vellón de lana?": ["el rocío estuviere en el vellón solamente"],
+  "¿Cuántos años tenía Josías cuando comenzó a reinar?": ["ocho años"],
+  "¿Cómo se llamaban los dos hijos de José en Egipto?": ["Manasés", "Efraín"],
+  "¿Qué pareja mintió sobre el precio de su heredad y cayó muerta?": ["Ananías", "Safira"],
+  "¿A cuántas iglesias de Asia se escriben cartas en Apocalipsis?": ["siete iglesias"],
+  "¿Cuántos años duraría el cautiverio en Babilonia según Jeremías?": ["setenta años"],
+  "¿Cuántos años tenía Jesús cuando lo hallaron en el templo con los doctores?": ["doce años"],
+  "¿Cuántos en Israel no se habían arrodillado ante Baal, según Dios le dijo a Elías?": ["siete mil"]};
+// Preguntas de Fácil que no tienen versículo: su pista (no es texto bíblico)
+export const PISTA_TRIVIA = {
+  "¿Cuántos libros tiene la Biblia?": { txt: "El Antiguo Testamento tiene 39 libros y el Nuevo Testamento tiene 27. En total son 66.", frases: ["66"] },
+  "¿Cuál es el primer libro del Nuevo Testamento?": { txt: "El Nuevo Testamento empieza así: Mateo, Marcos, Lucas, Juan…", frases: ["Mateo"] },
+  "¿Cuál es el último libro de la Biblia?": { txt: "La Biblia termina así: …2 Juan, 3 Juan, Judas, Apocalipsis.", frases: ["Apocalipsis"] },
+};
 export function trivia(caja, dif, fin, extra) {
     const base = [...TRIVIA.map(([q, ok, m1, m2, m3, cita, nivel, exacta]) => ({ q, ok, m: [m1, m2, m3], cita, nivel, exacta })), ...(extra.trivia || [])];
     const GT = grupoDe(base, (x) => x.nivel, dif.id, 5, 'trivia', (x) => x.q);
-    const qs = GT.items.map(({ q, ok, m, cita, exacta }) => ({ pasar: () => GT.pasar(q), html: `<h3 class="jq">${esc(q)}</h3>`, txt: q, ok, cita: dondeLeer(dif.id, exacta, cita), verso: dif.id === 'facil' && TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, versoMal: dif.id === 'medio' && TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, libro: (dif.id === 'experto' || dif.id === 'dificil') && libroDe(cita) !== ok ? libroDe(cita) : '', conCap: dif.id === 'experto', dif, verCita: dif.id === 'medio' || (dif.id === 'dificil' && !!TEXTO_TRIVIA[exacta]), sinCita: dif.id === 'dificil', textoCita: TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, ops: mezclar([ok, ...m], Math.random) }));
+    const qs = GT.items.map(({ q, ok, m, cita, exacta }) => ({ pasar: () => GT.pasar(q), html: `<h3 class="jq">${esc(q)}</h3>`, txt: q, ok, cita: dondeLeer(dif.id, exacta, cita), frases: VERDE_TRIVIA[q] || [ok], pista: dif.id !== 'facil' ? undefined : TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : PISTA_TRIVIA[q] || null, versoMal: dif.id === 'medio' && TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, libro: (dif.id === 'experto' || dif.id === 'dificil') && libroDe(cita) !== ok ? libroDe(cita) : '', conCap: dif.id === 'experto', dif, verCita: dif.id === 'medio' || (dif.id === 'dificil' && !!TEXTO_TRIVIA[exacta]), sinCita: dif.id === 'dificil', textoCita: TEXTO_TRIVIA[exacta] ? { cita: exacta, txt: TEXTO_TRIVIA[exacta] } : null, ops: mezclar([ok, ...m], Math.random) }));
     // En Trivia, Difícil y Extremo tienen 1 segundo menos para responder (ya leyeron la pregunta antes)
     opciones(caja, qs, 'Pregunta', (b) => (b === 5 ? 3 : b >= 3 ? 2 : b >= 1 ? 1 : 0), fin, dif.seg - (dif.id === 'dificil' || dif.id === 'experto' ? 1 : 0), LEER_TRIVIA[dif.id]);
 }

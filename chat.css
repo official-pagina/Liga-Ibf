@@ -1,0 +1,64 @@
+/* Chat estilo videojuego: --c es el color de la liga de quien escribe */
+.ch-n{display:inline-block;min-width:22px;padding:1px 7px;border-radius:99px;background:#ff5d6c;color:#fff;font:900 12px/1.5 "Nunito Sans",sans-serif;text-align:center}
+.cm-tabs .ch-n{margin-left:4px;padding:0 6px;min-width:20px}
+nav .ch-n{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;padding:0 5px;font-size:11px}
+.ch-fila{--c:#ffc83d;--c3:#ffc83d40;--c6:#ffc83d73;width:100%;display:flex;align-items:center;gap:12px;padding:11px 12px;margin-bottom:9px;text-align:left;border-radius:6px 18px 6px 18px;border:2px solid var(--c6);background:linear-gradient(90deg,var(--c3),transparent 70%),var(--card)}
+.ch-fila.nuevo,.ch-fila.grupo{border-color:var(--c);box-shadow:0 0 12px var(--c3)}
+.ch-tx{flex:1;min-width:0}.ch-tx b{display:block;font-size:17px}.ch-tx small{display:block;color:#cfc9ee;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-h{display:flex;flex-direction:column;align-items:flex-end;gap:4px;color:#cfc9ee;font-size:12px;white-space:nowrap}
+.ch-ico{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#6d28d9;border:2px solid #fff3}
+.sheet.ch-hoja{bottom:auto;height:100dvh;background:#0b0718}
+.sheet.full.ch-hoja>div{height:100%;padding:0;border:0;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 0,#3b1d78,#0b0718 72%)}
+.ch-top{display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 4px;background:#0b071899;border-bottom:1px solid var(--line)}
+.ch-top>button:first-child{width:44px;font-size:34px;line-height:1}
+.ch-quien{display:flex;align-items:center;gap:10px;flex:1;text-align:left;padding:0}.ch-quien b{display:block;font-size:18px;line-height:1.2}.ch-quien small{color:var(--mute);font-size:13px}
+.ch-ms{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 16px;display:flex;flex-direction:column;gap:12px;touch-action:pan-y}
+.ch-ms>:first-child{margin-top:auto}
+.ch-l{display:flex;align-items:flex-end;gap:8px;max-width:88%}.ch-l.yo{align-self:flex-end}
+.ch-esc{flex:none;width:44px;padding:0}.ch-esc img{width:44px}.ch-esc .ley-wrap{display:block}
+.ch-b{position:relative;cursor:pointer;padding:8px 13px 6px;border-radius:5px 16px 5px 16px;border:2px solid var(--c);background:#120a2b;box-shadow:0 0 12px var(--c6);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-wrap:anywhere}
+.ch-l.yo .ch-b{background:#0f3a22;border-radius:16px 5px 16px 5px}
+.ch-b u{display:block;text-decoration:none;color:var(--c);font:700 13.5px/1.4 "Chakra Petch",sans-serif}
+.ch-b>span{white-space:pre-wrap}.ch-b>i{display:block;text-align:right;font-style:normal;font-size:11.5px;color:#c9c4e6}
+.ch-b q{display:block;quotes:none;margin:2px 0 5px;padding:4px 9px;border-left:3px solid var(--c);border-radius:4px;background:#ffffff14;font-size:13.5px;color:#d8d3f0}.ch-b q b{display:block;font-size:12.5px;color:#fff}
+.ch-re{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 4px}.ch-re em{font-style:normal;font-size:13px;font-weight:800;padding:1px 8px;border-radius:99px;background:#ffffff1f}.ch-re em.mi{background:#ffc83d;color:#241a00}
+.ch-dia,.ch-nota{align-self:center;text-align:center;font-size:13px;color:#c9c4e6;margin:0}.ch-dia{padding:2px 12px;border-radius:99px;background:#0006;font-weight:800}.ch-dia:first-letter{text-transform:uppercase}
+.ch-av{align-self:center;margin:0;text-align:center;font-size:13px;font-weight:700;color:#bfe3ff;background:#12304a;border:1px solid #38bdf866;border-radius:12px;padding:7px 14px}
+.ch-ms .ch-mas{align-self:center}
+.ch-pie{background:#0b0718cc;border-top:1px solid var(--line);padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.ch-emo{display:flex;gap:6px}.ch-emo button{flex:1;min-height:44px;padding:0;font-size:22px;border-radius:10px;background:var(--card)}.ch-emo button.mi{outline:2px solid var(--gold)}
+.ch-form{display:flex;gap:8px;margin-top:8px}.ch-form input{flex:1;margin:0;border-radius:12px}.ch-form button{width:50px;border-radius:12px;background:#39ff88;color:#05100a;font-size:20px}
+.ch-resp{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 6px 6px 12px;border-left:3px solid #39ff88;border-radius:6px;background:#ffffff12;font-size:14px}.ch-resp[hidden]{display:none}.ch-resp span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch-resp b{display:block;font-size:13px}.ch-resp button{width:44px}
+.ch-menu .ch-emo{margin:0 0 8px}.ch-cita{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#ffffff12;text-align:left;font-size:15px;max-height:96px;overflow:auto;overflow-wrap:anywhere}
+.ch-rev{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.ch-rev span{flex:1;min-width:0}.ch-rev b,.ch-rev small{display:block}.ch-rev small{color:var(--mute);font-size:13px}
+.pf-am{flex-wrap:wrap}.pf-am .ch-mandar{flex:1 0 100%;min-height:46px!important;font-size:16px!important}
+.ch-fila.local{--c:#38bdf8;--c3:#38bdf840;--c6:#38bdf873}.ch-fila.local .ch-ico{background:#0b5d8a}
+.ch-ciu{width:44px;font-size:18px}
+.ciu label{margin-top:4px}.ciu select,.ciu input{margin:0}.ciu-sug{display:flex;flex-wrap:wrap;gap:6px}.ciu-sug button{min-height:38px;padding:4px 12px;border-radius:99px;background:#38bdf82b;border:1px solid #38bdf873;font-weight:800;font-size:14px}
+.ciu-btn{display:flex;align-items:center;gap:6px;width:100%;margin:10px 0 14px;padding:10px 14px;text-align:left;border-radius:12px;background:#38bdf81f;border:1px solid #38bdf873}.ciu-btn span{margin-left:auto;font-size:22px}
+.ch-fila.global{--c:#8b86a8;--c3:#8b86a82e;--c6:#8b86a873;border-style:dashed}.ch-fila.global .ch-ico{background:#3a3558;filter:grayscale(.6)}.ch-fila.global .ch-tx{opacity:.8}.ch-cand{font-size:24px}
+.ch-sec{width:100%;display:flex;align-items:center;gap:10px;margin:12px 0 9px;padding:12px 14px;min-height:54px;border-radius:14px;background:#3b2d85;text-align:left}
+.ch-sec b{font:700 18px "Chakra Petch",sans-serif}.ch-sec small{color:#cfc9ee;font-weight:800}.ch-sec i{margin-left:auto;font-style:normal;font-size:28px;line-height:1;transition:transform .2s}.ch-sec .ch-n+i{margin-left:0}.ch-sec .ch-n{margin-left:auto}.ch-sec.ab i{transform:rotate(90deg)}
+.ch-den{animation:entra .2s ease-out}
+.ch-prox{text-align:center}.ch-prox>span{font-size:46px}.ch-prox>b{font-size:22px}.ch-prox p{margin:0 0 6px}
+/* Pestañas de Comunidad con su color (Obed 2026-12-22) */
+main .cm-tabs{gap:8px;padding:0;background:none;border:0}
+main .cm-tabs button{--t:#f472b6;--t1:#db2777;--t2:#f97316;min-height:52px;color:#fff;border:2px solid color-mix(in srgb,var(--t) 45%,transparent);border-radius:6px 16px 6px 16px;background:color-mix(in srgb,var(--t1) 24%,var(--card))}
+main .cm-tabs button[data-cmtab=amigos]{--t:#34d399;--t1:#047857;--t2:#0f766e}
+main .cm-tabs button[data-cmtab=chats]{--t:#a78bfa;--t1:#6d28d9;--t2:#2563eb}
+main .cm-tabs button.on{background:linear-gradient(120deg,var(--t1),var(--t2));border-color:var(--t);box-shadow:0 0 14px color-mix(in srgb,var(--t) 55%,transparent)}
+main .cm-tabs button[data-cmtab=pub].on{--t1:#be185d;--t2:#c2410c}
+@media(max-width:420px){main .cm-tabs{gap:6px}main .cm-tabs button{font-size:14px;padding:6px 2px}}
+@media(max-width:360px){main .cm-tabs button{font-size:12.5px;padding:6px 0}main .cm-tabs button .ch-n{font-size:11px}}
+/* Grupos y Privados: cada sección en su caja de color, bien separadas (Obed 2026-12-22) */
+.ch-fila.global,.ch-fila.local{margin-bottom:20px}
+.ch-grp{--g1:#b45309;--g2:#a16207;--g:#fbbf24;margin:0 0 28px;border-radius:18px;border:2px solid color-mix(in srgb,var(--g) 60%,transparent)}
+.ch-grp.privados{--g1:#a21caf;--g2:#be185d;--g:#f472b6}.ch-fila.local+.ch-grp{margin-top:30px}
+.ch-grp .ch-sec{margin:0;min-height:60px;border-radius:15px;background:linear-gradient(100deg,var(--g1),var(--g2))}.ch-grp .ch-sec small{padding:0 9px;border-radius:99px;background:#0005;color:#fff}
+.ch-grp.ab{background:color-mix(in srgb,var(--g1) 16%,var(--bg))}.ch-grp.ab .ch-sec{border-radius:15px 15px 0 0}
+.ch-grp .ch-den{padding:14px 10px 2px}.ch-grp .ch-den .ch-fila{margin-bottom:12px}
+.ciu-ubi,.ciu-cerca{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;margin:0 0 7px;text-align:left;border-radius:14px;background:#38bdf81f;border:2px solid #38bdf873}.ciu-ubi>span:first-child,.ciu-cerca>span:first-child{font-size:24px}.ciu-ubi b,.ciu-ubi small,.ciu-cerca b,.ciu-cerca small{display:block}.ciu-ubi small,.ciu-cerca small{color:#cfe8f7}
+.ciu-ubi,.ciu-cerca.uno{background:linear-gradient(100deg,#075985,#1d4ed8);border-color:#38bdf8}.ciu-cerca.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.ciu-msj{margin:0 0 8px;font-weight:800;font-size:15px}
+/* Frases de riesgo: recordatorio para quien recibe y alertas del líder */
+.ch-tip{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;border-radius:14px;background:#0ea5e926;border:1px solid #38bdf8;font-size:14px;color:#e0f2fe}.ch-tip span{flex:1}.ch-tip button{min-height:44px;padding:0 14px;border-radius:12px;background:#38bdf8;color:#04263a;font-weight:800}
+.ch-al.ayuda{border-color:#facc15}.ch-al .nr-btns .btn{padding:10px 6px;white-space:nowrap;flex:1 1 auto;width:auto;font-size:14px}.al-men{font-style:normal;font-weight:800;padding:1px 8px;border-radius:99px;background:#facc15;color:#241a00}

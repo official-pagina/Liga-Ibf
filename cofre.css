@@ -1,0 +1,131 @@
+/* Premio del día (regalo o cofre): mismo marco y colores de las tarjetas de minijuegos, según la dificultad */
+.pd.d-facil{--nc:#22c55e;--nf:#0c3a22;--m1:#d9ffe6;--m3:#0b5a2a}.pd.d-medio{--nc:#facc15;--nf:#46380a;--m1:#fff8c9;--m3:#7a5a00}.pd.d-dificil{--nc:#fb923c;--nf:#4a2408;--m1:#ffe1c4;--m3:#7a3300}.pd.d-experto{--nc:#ef4444;--nf:#5a0d14;--m1:#ffd0d5;--m3:#6e0b16}
+#mj .ar-cofre.pd{border:3.5px solid transparent;border-radius:18px;padding:8px 12px 8px 8px;gap:10px;min-height:0;--pf:linear-gradient(110deg,#6c47ff,#ff4d9d);--pm:linear-gradient(135deg,var(--m1),var(--nc) 22%,var(--m3) 42%,var(--m1) 55%,var(--nc) 72%,var(--m3) 88%,var(--m1));background:var(--pf) padding-box,var(--pm) border-box;box-shadow:0 0 12px color-mix(in srgb,var(--nc) 45%,transparent),inset 0 1px 0 #fff6;animation:none;font-family:inherit}
+/* Tarjeta de colores de antes + orillas metálicas del color de la dificultad (Obed 2026-12-25) */
+#mj .ar-cofre.pd.listo{--pf:linear-gradient(110deg,#f59e0b,#ef4444,#ec4899);box-shadow:0 0 16px color-mix(in srgb,var(--nc) 70%,transparent),0 6px 22px #f59e0b66,inset 0 1px 0 #fff6}#mj .ar-cofre.pd.abierto{--pf:linear-gradient(110deg,#16a34a,#0d9488)}
+.ar-cofre.pd .pd-t{text-shadow:0 2px 4px #0005}
+.pd .pd-img{width:84px;height:78px;object-fit:contain;flex:none}.pd.listo .pd-img{animation:sacude 1.1s infinite}
+.ar-cofre.pd .pd-d{flex:1;min-width:0}.ar-cofre.pd .pd-t{font:400 19px/1.1 "Lilita One",sans-serif;color:#fff;margin-bottom:3px}
+.ar-cofre.pd small{font-size:13.5px;line-height:1.3;opacity:1;color:#fff;font-weight:800}.ar-cofre.pd small strong{color:#fff3b0;font-weight:900}
+.pd.abierto .pd-t{white-space:nowrap}.pd .cf-pips i{background:#ffffff55}.pd .cf-pips i.on{background:#fff;box-shadow:0 0 6px var(--nc)}
+.pd.abierto .pd-go{color:#0d7a5f}
+.pd .pd-go{flex:none;border:0;padding:0 13px;min-height:44px;border-radius:99px;background:#fff;color:#e2385f;font:900 15.5px/44px "Nunito Sans",sans-serif;text-align:center}
+/* Días dobles: marco dorado, con el fondo de la dificultad */
+#mj.dd-todo .ar-cofre.pd.pd{border:3.5px solid transparent;background:var(--pf) padding-box,var(--dd-oro) border-box}
+/* Abrir el regalo: luz suave (sin rayos) y premios uno por uno */
+.ab{--nc:#22c55e;--nf:#0a3a20;display:block;background:radial-gradient(120% 75% at 50% 72%,var(--nf),#0b0719 72%);overflow:hidden}
+.ab.d-medio{--nc:#facc15;--nf:#4a3806}.ab.d-dificil{--nc:#fb923c;--nf:#52260a}.ab.d-experto{--nc:#ef4444;--nf:#5e0d16}
+.ab-r{position:absolute;left:50%;bottom:13%;width:320px;height:280px;margin-left:-160px;animation:ab-tiembla 1.1s ease-in-out infinite}
+.ab-r img{position:absolute;inset:0;width:100%;height:100%}.ab.abierto .ab-r{animation:none}.ab.abierto .ab-r.salta{animation:ab-salta .45s ease-out}
+.ab-tapa{transform-origin:78% 60%}.ab.abierto .ab-tapa{animation:ab-tapa .75s cubic-bezier(.25,.7,.4,1) forwards}
+.ab-foco{position:absolute;left:4%;top:-14%;width:92%;height:96%;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(closest-side,#fff7d0e6,#ffd45a99 34%,#ffb52a33 64%,#ffb52a00);mix-blend-mode:screen}
+.ab.abierto .ab-foco{animation:ab-prende .6s .25s ease-out forwards,ab-respira 2.2s .9s ease-in-out infinite}
+.ab-luz{position:absolute;left:50%;bottom:4%;width:760px;height:760px;margin-left:-380px;border-radius:50%;opacity:0;background:radial-gradient(closest-side,#ffcf5a66,#ff9f2a22 55%,#ff9f2a00)}.ab.abierto .ab-luz{animation:ab-prende .9s .3s ease-out forwards}
+.cofre-anim.ab .ab-r i{left:49%;top:44%;width:var(--t);height:var(--t);border-radius:50%;background:#ffe9a0;box-shadow:0 0 8px #ffd45a;opacity:0;animation:none}.cofre-anim.ab.abierto .ab-r i{animation:ab-chispa 2.2s calc(.5s + var(--d)) ease-out infinite}
+.ab-q{position:absolute;right:46px;bottom:34px;min-width:44px;height:44px;border-radius:14px;background:var(--nc);border:3px solid #fff;color:#160d05;font:400 25px/38px "Lilita One",sans-serif;text-align:center;box-shadow:0 5px 12px #0008}.ab-q[hidden]{display:none}
+.ab-p{position:absolute;left:0;right:0;bottom:6%;margin:0;text-align:center;color:#fff;font:800 18px "Nunito Sans",sans-serif;animation:ab-guino 1.6s ease-in-out infinite}
+.ab-sale{position:absolute;left:0;right:0;top:13%;text-align:center}
+.ab-c{position:relative;width:196px;padding:22px 10px 18px;margin:0 auto;border-radius:26px;border:3.5px solid transparent;color:#fff;box-shadow:0 18px 40px #000a,0 0 34px #ffcf5a55;background:linear-gradient(180deg,color-mix(in srgb,var(--cc) 70%,#fff0),#160d33 88%) padding-box,linear-gradient(#160d33,#160d33) padding-box,linear-gradient(145deg,#fff6c4,#f5b52a 18%,#8f4b05 34%,#ffe07a 50%,#c97a10 66%,#ffeaa0 82%,#8f4b05) border-box;animation:ab-sale .6s cubic-bezier(.2,.9,.3,1.15) backwards}
+.ab-puntos{--cc:var(--nc)}.ab-estrella{--cc:#6d3df0}.ab-dia{--cc:#0fa596}
+.ab-c .ab-i{display:block;font-size:78px;line-height:1.1;height:88px}.ab-c .ab-i img{display:block;height:88px;margin:0 auto}
+.ab-c b{display:block;font:400 62px/1.05 "Lilita One",sans-serif;color:#ffe08a}.ab-c .oro{font-size:1em}.ab-c small{font:800 20px "Nunito Sans",sans-serif}
+.ab-c em{position:absolute;left:50%;top:-17px;transform:translateX(-50%);white-space:nowrap;padding:5px 14px;border-radius:99px;background:#ffe08a;color:#3a1500;font:400 17px "Lilita One",sans-serif}
+.ab.fin .ab-sale{top:14%}.ab-sale h3{font:400 34px "Lilita One",sans-serif;color:#ffe08a;margin:0 0 30px}
+.ab-t{display:flex;justify-content:center;gap:10px;padding:0 14px}.ab-t .ab-c{margin:0;animation:ab-junta .4s calc(var(--i)*.1s) ease-out backwards}
+.ab-t:not(.n1) .ab-c{width:114px;padding:18px 4px 13px;border-radius:20px}.ab-t:not(.n1) .ab-i{font-size:46px;height:54px}.ab-t:not(.n1) .ab-i img{height:54px}.ab-t:not(.n1) b{font-size:36px}.ab-t:not(.n1) small{font-size:15px}.ab-t:not(.n1) em{font-size:12px;padding:4px 9px;top:-14px}
+.ab-n{display:block;margin-top:18px;color:#e8e3f7;font:700 15px "Nunito Sans",sans-serif}
+.ab.fin .ab-r{transform:scale(.62);transform-origin:50% 100%;bottom:30%}
+.ab-b{position:absolute;left:24px;right:24px;bottom:5%;text-align:center}.ab-b .ab-bt{display:block;width:100%;min-height:54px;border:0;border-radius:18px;font:900 18px "Nunito Sans",sans-serif}
+.ab-ad{background:var(--nc);color:#160d05}.ab-b small{display:block;color:#e8e3f7;font-weight:700;font-size:14px;margin:7px 0 12px}.ab-ok{background:#ffffff1f;color:#fff}
+@keyframes ab-tiembla{0%,55%,100%{transform:none}62%{transform:rotate(-3deg)}70%{transform:rotate(3deg) translateY(-6px)}78%{transform:rotate(-2deg)}86%{transform:rotate(2deg)}}
+@keyframes ab-salta{0%{transform:none}30%{transform:scale(1.05,.93)}60%{transform:scale(.97,1.04)}100%{transform:none}}
+@keyframes ab-tapa{0%{transform:none;opacity:1}25%{transform:translateY(-34px) rotate(-5deg)}70%{opacity:1}100%{transform:translate(210px,-260px) rotate(68deg);opacity:0}}
+@keyframes ab-prende{to{opacity:1}}@keyframes ab-respira{50%{opacity:.72}}@keyframes ab-guino{50%{opacity:.5}}
+@keyframes ab-chispa{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translate(var(--x),-190px)}}
+@keyframes ab-sale{0%{transform:translateY(300px) scale(.12);opacity:0}15%{opacity:1}100%{transform:none}}
+@keyframes ab-junta{0%{transform:scale(.6);opacity:0}}
+
+.ab-nota{max-width:300px;margin:16px auto 0;color:#fff;font:700 15.5px/1.35 "Nunito Sans",sans-serif}
+.ab-suma{display:inline-block;margin:0 auto 26px;padding:6px 20px;border-radius:99px;background:#0007;color:#fff;font:800 17px "Nunito Sans",sans-serif}.ab-suma b{font:400 25px "Lilita One",sans-serif;color:#ffe08a;vertical-align:-2px;margin-left:4px}
+.ab-b .ab-dx{background:linear-gradient(180deg,#22b8a6,#0d6f7d);color:#fff;margin-bottom:12px}
+/* Día extra */
+.dx-tj{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#fff;border-radius:18px;padding:9px 12px 9px 10px;margin:0 0 12px;border:2.5px solid transparent;background:radial-gradient(90% 160% at 0 0,#12b5a6d0,#12b5a600 62%) padding-box,linear-gradient(#17327a,#170a52) padding-box,linear-gradient(145deg,#fff6c4,#f5b52a 18%,#8f4b05 34%,#ffe07a 50%,#c97a10 66%,#ffeaa0 82%,#8f4b05) border-box}
+.dx-tj span{flex:1}.dx-tj b{display:block;font:400 20px/1.1 "Lilita One",sans-serif;color:#ffe08a}.dx-tj small{display:block;font:700 13.5px/1.3 "Nunito Sans",sans-serif;margin-top:3px}
+.dx-tj i,.dx-bt{font:900 16px "Nunito Sans",sans-serif;color:#3a1500;background:linear-gradient(180deg,#ffe58a,#f2ae24);border:1.5px solid #fff3c0;box-shadow:0 4px 0 #8a4a04}.dx-tj i{border-radius:13px;padding:11px 16px}.dx-tj i.no{opacity:.4;box-shadow:none}
+.dx-mo{flex:none;display:block}.dx-vn{width:min(100%,370px);max-height:92dvh;overflow:auto;border-radius:24px;padding:18px 16px 14px;text-align:center;color:#fff;border:2.5px solid transparent;background:radial-gradient(120% 60% at 0 0,#12b5a6cc,#12b5a600 62%) padding-box,radial-gradient(110% 60% at 100% 20%,#2a6cff99,#2a6cff00 60%) padding-box,linear-gradient(#17327a,#170a52) padding-box,linear-gradient(145deg,#fff6c4,#f5b52a 18%,#8f4b05 34%,#ffe07a 50%,#c97a10 66%,#ffeaa0 82%,#8f4b05) border-box}
+.dx-vn .dx-mo{margin:0 auto}.dx-vn h3{font:400 27px/1.1 "Lilita One",sans-serif;color:#ffe08a;margin:8px 0 5px}.dx-vn p{margin:0 0 12px;font:700 15px/1.4 "Nunito Sans",sans-serif}.dx-vn .dx-av{font-size:14px;color:#dfe9ff}
+.dx-li{background:#0b0a3ccc;border:1px solid #ffffff2e;border-radius:16px;padding:3px 13px;margin-bottom:12px;text-align:left}.dx-li div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font:700 14.5px "Nunito Sans",sans-serif;border-bottom:1px solid #ffffff24}.dx-li div:last-child{border:0}.dx-li b{white-space:nowrap;color:#7dffb0}.dx-li b.no{color:#ffd0a8}
+.dx-bt{display:block;width:100%;min-height:50px;border-radius:14px}.dx-no{display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#dfe9ff;font:800 15.5px "Nunito Sans",sans-serif}
+/* El premio sale más abajo, cerca del regalo */
+.ab:not(.fin) .ab-sale{top:auto;bottom:calc(13% + 208px)}.ab-suma{margin-bottom:32px}.ab-sale{z-index:2;pointer-events:none}
+/* Numerito de premios que faltan: del color de la dificultad, con brillito. El último alumbra de colores solo si trae premio chido */
+.ab-q{overflow:hidden;animation:ab-q 1.8s ease-in-out infinite}.ab-q.chido{background:linear-gradient(120deg,#ffe27a,#ff9fd2,#b9a6ff,#7fe6ff,#9dffc0,#ffe27a) 0 0/600% 100%;animation:ab-q 1.8s ease-in-out infinite,ab-qc 5s linear infinite,ab-ql 5s linear infinite}
+.ab-q::after{content:"";position:absolute;inset:-6px;background:linear-gradient(105deg,#fff0 38%,#ffffffd9 50%,#fff0 62%);transform:translateX(-110%);animation:ab-pasa 1.8s ease-in-out infinite}
+.ab.avisa .ab-q.chido{animation:ab-qf .32s ease-in-out infinite,ab-qc 1.1s linear infinite,ab-ql 1.1s linear infinite}
+@keyframes ab-q{50%{transform:scale(1.1);box-shadow:0 0 18px #fff9,0 0 30px var(--nc)}}@keyframes ab-qf{0%,100%{transform:scale(1.12)}50%{transform:scale(1.34)}}@keyframes ab-pasa{35%,100%{transform:translateX(110%)}}@keyframes ab-qc{to{background-position:120% 0}}
+@keyframes ab-ql{0%,100%{box-shadow:0 0 14px #ffe27a,0 0 34px #ffc83d}25%{box-shadow:0 0 14px #ff9fd2,0 0 34px #ff4fae}50%{box-shadow:0 0 14px #b9a6ff,0 0 34px #7d5cff}75%{box-shadow:0 0 14px #7fe6ff,0 0 34px #22c1ff}}
+/* Luz de color para los premios grandes (suave, sin rayos) */
+.ab .ab-l2{opacity:0!important;animation:none!important;transition:opacity .45s;width:980px;height:980px;margin-left:-490px;bottom:-6%}.ab[data-luz] .ab-l2{opacity:1!important}
+.ab[data-luz=mayor] .ab-l2{background:radial-gradient(closest-side,#ffe27acc,#ff8a1f77 45%,#ff2f6d33 72%,#ff2f6d00)}
+.ab[data-luz=estrella] .ab-l2{background:radial-gradient(closest-side,#c9a4ffcc,#7a35f099 45%,#3b6dff44 72%,#3b6dff00)}
+.ab[data-luz=dia] .ab-l2{background:radial-gradient(closest-side,#7dfff0d9,#22c1ff99 34%,#a03dff88 58%,#ff3da844 78%,#ff3da800);animation:ab-color 2.4s linear infinite!important}
+.ab[data-luz] .ab-foco{filter:var(--ff)}.ab[data-luz=estrella]{--ff:hue-rotate(215deg) saturate(1.4)}.ab[data-luz=dia] .ab-foco{animation:ab-prende .3s forwards,ab-color 2.4s linear infinite}
+.ab.viene .ab-r{animation:ab-fuerte .16s linear infinite!important}
+.ab-c.ab-dia,.ab-c.ab-estrella,.ab-c:has(em){overflow:visible}
+.ab:not(.fin) .ab-dia{box-shadow:0 18px 40px #000a,0 0 60px #4fe3ffaa;animation:ab-vuela 1.5s backwards,ab-gira 1.5s backwards,ab-aura 2.4s 1.5s linear infinite}
+.ab:not(.fin) .ab-estrella{box-shadow:0 18px 40px #000a,0 0 55px #a97bffbb}.ab:not(.fin) .ab-c:has(em){box-shadow:0 18px 40px #000a,0 0 55px #ffc83dbb}
+/* Brillo que cruza la tarjeta de los premios grandes */
+.ab-c::after{content:none}.ab:not(.fin) :is(.ab-dia,.ab-estrella,.ab-c:has(em))::after{content:"";position:absolute;inset:0;border-radius:22px;background:linear-gradient(110deg,#fff0 42%,#ffffff8c 50%,#fff0 58%) no-repeat 180% 0/260% 100%;animation:ab-cruza 2.2s 1.5s ease-in-out infinite}
+@keyframes ab-color{to{filter:hue-rotate(360deg)}}@keyframes ab-cruza{0%{background-position:180% 0}55%,100%{background-position:-80% 0}}
+@keyframes ab-fuerte{25%{transform:translate(-4px,2px) rotate(-1.6deg)}75%{transform:translate(4px,-3px) rotate(1.6deg)}}
+@keyframes ab-aura{0%,100%{box-shadow:0 18px 40px #000a,0 0 60px #4fe3ffaa}33%{box-shadow:0 18px 40px #000a,0 0 60px #b06bffcc}66%{box-shadow:0 18px 40px #000a,0 0 60px #ff6bc4bb}}
+/* La carta sale chiquita, sube hasta arriba creciendo, cae al centro y rebota (Obed 2026-12-24) */
+.ab{--up:clamp(24px,calc(87vh - 520px),240px)}.ab:not(.fin) .ab-c{animation:ab-vuela 1.5s backwards,ab-gira 1.5s backwards}.ab:not(.fin) .ab-suma{animation:ab-llega .25s 1.26s ease-out backwards}
+@keyframes ab-vuela{0%{transform:translateY(250px) scale(.02);animation-timing-function:cubic-bezier(.15,.7,.35,1)}44%{transform:translateY(calc(var(--up)*-1)) scale(.6,.66);animation-timing-function:ease-in-out}54%{transform:translateY(calc(var(--up)*-1 - 6px)) scale(.68);animation-timing-function:cubic-bezier(.55,0,.85,.5)}76%{transform:translateY(16px) scale(1.09,.9);animation-timing-function:ease-out}87%{transform:translateY(-16px) scale(.97,1.04);animation-timing-function:ease-in-out}95%{transform:translateY(4px) scale(1.02,.98)}100%{transform:none}}
+@keyframes ab-llega{0%{transform:translateY(12px) scale(.7);opacity:0}}
+.ab-sale.va{opacity:0;transform:translateY(-14px) scale(.9);transition:opacity .2s,transform .2s}
+.ab-es{position:absolute;left:50%;bottom:115px;z-index:-1}.cofre-anim.ab .ab-es i{position:absolute;left:0;top:0;width:var(--t);height:var(--t);border-radius:50%;background:#fff3c0;box-shadow:0 0 10px 2px #ffd45a;opacity:0;animation:ab-cae .75s 1.14s ease-out}
+.cofre-anim.ab .ab-es i.sube{animation:ab-estela .8s calc(.1s + var(--e)) ease-out}.ab[data-luz=estrella] .ab-es i{background:#efe2ff!important;box-shadow:0 0 10px 2px #a97bff!important}.ab[data-luz=dia] .ab-es i{background:#e0fbff!important;box-shadow:0 0 10px 2px #4fe3ff!important}
+@keyframes ab-cae{0%{transform:none;opacity:0}20%{opacity:1}100%{transform:translate(var(--a),var(--b)) scale(.3);opacity:0}}@keyframes ab-estela{0%{transform:translate(0,200px);opacity:0}30%{opacity:1}100%{transform:translate(var(--x),calc(var(--up)*-.6)) scale(.4);opacity:0}}
+/* Cerrado: grande y al centro. Al tocarlo se encoge, baja hacia atrás y ahí se queda para que salgan los premios (Obed 2026-12-25) */
+.ab-r{translate:0 calc(140px - 37vh);scale:1.2;transition:translate .8s cubic-bezier(.5,-.3,.3,1.18),scale .8s cubic-bezier(.45,0,.3,1)}.ab.abierto .ab-r{translate:none;scale:.94}
+.ab::before{content:"";position:absolute;inset:0;background:radial-gradient(100% 58% at 50% 52%,var(--nf),#0b0719 78%);transition:opacity .8s}.ab.abierto::before{opacity:0}
+.ab:not(.abierto) .ab-p{bottom:21%}.ab.abierto .ab-tapa{animation-duration:.85s;animation-delay:.12s}
+/* Cofres (para después de Navidad): la tapa no vuela, el cofre se abre en su lugar */
+.ab.f-cofre .ab-r{scale:1.04}.ab.f-cofre.abierto .ab-r{scale:.86;translate:0 14px}.ab.f-cofre .ab-caja{opacity:0}.ab.f-cofre.abierto .ab-caja{animation:ab-abre .5s .3s ease-out forwards}.ab.f-cofre.abierto .ab-tapa{animation:ab-cierra .42s .02s ease-in forwards}
+@keyframes ab-cierra{0%{transform:none}45%{transform:scale(1.06,.9)}99%{transform:scale(.97,1.07);opacity:1}100%{opacity:0;transform:scale(.97,1.07)}}@keyframes ab-abre{0%{opacity:0}27%{opacity:0;transform:scale(.97,1.07)}28%{opacity:1;transform:scale(.97,1.07)}62%{transform:scale(1.04,.96)}100%{opacity:1;transform:none}}
+.ab.f-cofre.fin .ab-r{bottom:33%}
+/* Sin opacity en la animación de la carta: aplana el 3D y se vería el premio al revés */
+/* La carta sale tapada y girando; en la última media vuelta se voltea y enseña el premio (Obed 2026-12-25) */
+.ab-sale{perspective:900px}.ab:not(.fin) .ab-c{transform-style:preserve-3d;overflow:visible}.ab-lomo{display:none}
+.ab:not(.fin) .ab-lomo{display:flex;align-items:center;justify-content:center;position:absolute;inset:-3.5px;border-radius:26px;border:3.5px solid transparent;text-decoration:none;font:400 50px "Lilita One",sans-serif;letter-spacing:1px;color:#ffe08a;text-shadow:0 3px 0 #0006;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg) translateZ(2px);background:radial-gradient(circle at 50% 50%,#0b0719 0 58px,#ffd766 59px 61px,#fff0 62px) padding-box,linear-gradient(160deg,var(--cc),#160d33) padding-box,linear-gradient(145deg,#fff6c4,#f5b52a 18%,#8f4b05 34%,#ffe07a 50%,#c97a10 66%,#ffeaa0 82%,#8f4b05) border-box}
+.ab:not(.fin) .ab-fr{transform:translateZ(2px);animation:ab-tapada 1.5s forwards}.ab:not(.fin) .ab-c em{animation:ab-asoma 1.5s backwards}
+@keyframes ab-gira{0%{rotate:y -900deg;animation-timing-function:linear}58%{rotate:y -270deg;animation-timing-function:cubic-bezier(.3,.5,.4,1)}88%,100%{rotate:y 0deg}}
+@keyframes ab-tapada{0%,59%{opacity:1}60%,100%{opacity:0}}@keyframes ab-asoma{0%,74%{opacity:0}84%{opacity:1}}
+/* Premios chidos: el fondo se vuelve un espacio de colores y llega una carta sorpresa (Obed 2026-12-25). Dibujo en app/espacio.js */
+.ab-esp,.ab-conf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.ab-esp{animation:ab-prende .6s backwards;transition:opacity .5s}.ab-esp{animation-name:ab-llegaesp}.ab-esp.fuera{opacity:0}.ab-conf{z-index:4}.ab.fin .ab-esp{opacity:.55}
+@keyframes ab-llegaesp{0%{opacity:0}}
+.ab-fl{position:absolute;inset:0;z-index:3;background:#fff;opacity:0;pointer-events:none}.ab[data-paso=ya] .ab-fl{animation:ab-fl .8s ease-out}@keyframes ab-fl{0%{opacity:.95}25%{opacity:.8}100%{opacity:0}}
+.ab[data-paso=tapa]:not(.fin) .ab-r,.ab[data-paso=ya]:not(.fin) .ab-r{translate:0 62vh;transition:translate .75s .75s cubic-bezier(.5,0,.8,.5),scale .8s}
+.ab[data-paso=viene] .ab-r{transition:translate .5s cubic-bezier(.2,.8,.3,1.1),scale .5s}
+.ab[data-paso]:not(.fin) .ab-sale{z-index:5}
+.ab[data-luz]:not(.fin) .ab-lomo{font-size:118px;background:radial-gradient(circle at 30% 22%,#ffffff66,#fff0 42%) padding-box,linear-gradient(150deg,var(--k1),var(--k2) 55%,#1b0f45) padding-box,linear-gradient(145deg,#fff,#fff8 30%,#ffffffd9 60%,#fff9) border-box;color:#fff;text-shadow:0 4px 0 #0005}
+.ab[data-luz=mayor]{--k1:#ffc23a;--k2:#ff4f6d}.ab[data-luz=estrella]{--k1:#c07bff;--k2:#4a35e0}.ab[data-luz=dia]{--k1:#2fd6ff;--k2:#b03dff}
+.ab[data-paso=tapa] .ab-fr{animation:none!important}.ab[data-paso=tapa] :is(em,.ab-suma,.ab-tit,.ab-nota){animation:none!important;opacity:0}.ab[data-paso=ya] .ab-fr{display:none!important}
+.ab[data-paso=tapa] .ab-fr::after{content:"";position:absolute;inset:-3.5px;border-radius:26px;background:#fff;opacity:0;animation:ab-blanca 1.25s 1.5s ease-in forwards}@keyframes ab-blanca{to{opacity:1}}
+.ab[data-paso=tapa] .ab-c{animation:ab-vuela 1.5s backwards,ab-gira 1.5s backwards,ab-late 1.25s 1.5s ease-in forwards!important}.ab[data-paso=ya]:not(.fin) .ab-c{animation:ab-pum .55s ease-out!important}
+@keyframes ab-late{0%{scale:1}20%{scale:1.05}35%{scale:1}52%{scale:1.07}66%{scale:1.01}82%{scale:1.1}100%{scale:1.16}}@keyframes ab-pum{0%{scale:1.3}45%{scale:.94}75%{scale:1.03}100%{scale:1}}
+.ab[data-paso=ya]:not(.fin) :is(em,.ab-suma,.ab-tit,.ab-nota){animation:ab-pop .4s .35s ease-out backwards!important}@keyframes ab-pop{0%{opacity:0;scale:.6}70%{scale:1.08}100%{opacity:1;scale:1}}
+.ab-tit{margin:0 0 26px;font:400 36px "Lilita One",sans-serif;color:#fff;text-shadow:0 3px 0 #0006,0 0 22px #0009}
+.ab[data-paso]:not(.fin) .ab-foco{filter:none;animation:none;opacity:.55}
+
+/* El último premio da más vueltas antes de caer: 2.1 s en vez de 1.5 (Obed 2026-12-25) */
+.ab.ult:not(.fin) .ab-c{animation:ab-vuela2 2.1s backwards,ab-gira2 2.1s backwards}.ab.ult:not(.fin) .ab-suma{animation-delay:1.86s}
+.ab.ult:not(.fin) .ab-fr{animation:ab-tapada2 2.1s forwards}.ab.ult:not(.fin) .ab-c em{animation:ab-asoma 2.1s backwards}
+.cofre-anim.ab.ult .ab-es i:not(.sube){animation-delay:1.74s}
+.ab.ult[data-paso=tapa] .ab-c{animation:ab-vuela2 2.1s backwards,ab-gira2 2.1s backwards,ab-late 1.25s 2.1s ease-in forwards!important}
+.ab.ult[data-paso=tapa] .ab-fr::after{animation-delay:2.1s}
+.ab.ult[data-paso=tapa]:not(.fin) .ab-r,.ab.ult[data-paso=ya]:not(.fin) .ab-r{transition-delay:1.35s,0s}
+@keyframes ab-gira2{0%{rotate:y -1620deg;animation-timing-function:linear}70%{rotate:y -270deg;animation-timing-function:cubic-bezier(.3,.5,.4,1)}91.5%,100%{rotate:y 0deg}}
+@keyframes ab-vuela2{0%{transform:translateY(250px) scale(.02);animation-timing-function:cubic-bezier(.15,.7,.35,1)}34%{transform:translateY(calc(var(--up)*-1)) scale(.6,.66);animation-timing-function:ease-in-out}67%{transform:translateY(calc(var(--up)*-1 - 8px)) scale(.7);animation-timing-function:cubic-bezier(.55,0,.85,.5)}83%{transform:translateY(16px) scale(1.09,.9);animation-timing-function:ease-out}91%{transform:translateY(-16px) scale(.97,1.04);animation-timing-function:ease-in-out}96.5%{transform:translateY(4px) scale(1.02,.98)}100%{transform:none}}
+@keyframes ab-tapada2{0%,71%{opacity:1}72%,100%{opacity:0}}

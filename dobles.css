@@ -1,0 +1,45 @@
+/* Días dobles: avisos, letrero, puntos dorados y repetir con estrellas (Obed 2026-12-24) */
+.oro{font:400 1.12em/1 "Lilita One",sans-serif;letter-spacing:.3px;color:transparent;display:inline-block;background:linear-gradient(180deg,#fff7c9 5%,#ffd84a 48%,#f09a14 56%,#ffd54d 95%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 1.5px 0 #4a1500)}
+.dd-m{display:block;flex:none;object-fit:contain;filter:drop-shadow(0 8px 12px #0a0220a0)}
+.dd-pop,.dd-ban{--dd-oro:linear-gradient(145deg,#fff6c4,#f5b52a 18%,#8f4b05 34%,#ffe07a 50%,#c97a10 66%,#ffeaa0 82%,#8f4b05)}
+.dd-pop .tp{border:2.5px solid transparent;padding:12px 16px 8px;box-shadow:0 14px 30px #0008;background:radial-gradient(120% 60% at 0 0,#ff2f9ecc,#ff2f9e00 62%) padding-box,radial-gradient(110% 60% at 100% 20%,#0fa3ffc0,#0fa3ff00 60%) padding-box,radial-gradient(120% 50% at 50% 100%,#7a22f0,#7a22f000 80%) padding-box,linear-gradient(#3a118c,#250a66) padding-box,var(--dd-oro) border-box}
+.dd-pop .dd-m{margin:0 auto}.dd-pop p,.dd-nor p{font-size:16px;line-height:1.35;margin:0 0 12px}.dd-pop p{color:#fff;font-weight:700}
+.dd-nor{--c:#8b5cf6}.dd-nor h3{font-size:25px}.dd-art{width:92px;height:92px;border-radius:22px;overflow:hidden;margin:0 auto 10px;border:2px solid #fff3}.dd-art .art{width:100%;height:100%;display:block}
+.tp .dd-h,.dd-ban h4{font:400 42px/1.05 "Lilita One",sans-serif;letter-spacing:.5px;color:transparent;background:linear-gradient(180deg,#fffbe0 8%,#ffd84a 46%,#e8850c 54%,#ffce3d 92%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 0 #4a1500) drop-shadow(0 4px 6px #0006);margin:4px 0 6px}
+.tp .dd-h.chico{font-size:30px}.dd-pre{display:block;font:400 23px/1.1 "Lilita One",sans-serif;color:#fff;margin-top:4px}
+.dd-rel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 7px}
+.dd-rel span{border:2px solid transparent;border-radius:14px;padding:8px 2px 6px;display:grid;justify-items:center;background:linear-gradient(180deg,#ffffff24,#fff0 48%,#0003 50%) padding-box,linear-gradient(#1c0a4d,#100430) padding-box,linear-gradient(160deg,#fff,#8f9bc4 30%,#444c74 55%,#e8edff 80%,#6a7299) border-box;box-shadow:0 4px 8px #0006}
+.dd-rel b{font:400 36px/1 "Lilita One",sans-serif;color:#fff}.dd-rel small{color:#cfe6ff;font-weight:800;font-size:12.5px;margin-top:3px}
+.dd-fin{color:#fff;font-weight:700;font-size:13.5px;margin-bottom:12px}
+.dd-rp,.dd-cu{background:#12053acc;border:1px solid #ffffff2e;border-radius:16px;margin-bottom:12px}
+.dd-rp{padding:11px}.dd-rp>b{display:block;font-size:16.5px}.dd-rp>small{display:block;color:#e6dcff;font-weight:700;font-size:13.5px;margin-top:8px}
+.dd-ps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
+.dd-ps span{border-radius:13px;padding:7px 2px 6px;display:grid;justify-items:center;font:400 23px/1.15 "Lilita One",sans-serif;color:#fff;border:2px solid transparent;background:linear-gradient(180deg,#ffffff1f,#fff0 50%) padding-box,linear-gradient(#6a45b8,#38207a) padding-box,linear-gradient(160deg,#cbb8f5,#6a45b8 35%,#38207a 65%,#a48bdd) border-box;text-shadow:0 2px 2px #0008;box-shadow:0 4px 8px #0005}
+.dd-ps span.no{opacity:.5}.dd-ps small{font:800 12.5px "Nunito Sans",sans-serif;color:#fff}
+.dd-cu{padding:3px 14px}.dd-cu div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;font-weight:700;color:#fff;border-bottom:1px solid #ffffff24}.dd-cu div:last-child{border:0}.dd-cu b{font-weight:900;white-space:nowrap}.dd-cu .mal{color:#ffb4bc}
+.dd-c{display:inline-block;background:#2a1163;color:#fff;border-radius:99px;padding:1px 9px;margin-left:3px}
+.btn.dd-cta,.ar-jugar.dd-star{background:linear-gradient(180deg,#ffe58a,#f2ae24)!important;color:#3a1500!important;border:1.5px solid #fff3c0}
+.btn.dd-cta{min-height:50px;font-size:18px;font-weight:900;margin-bottom:6px;box-shadow:0 4px 0 #8a4a04,0 8px 16px #0006}
+.ar-lista .ar-jugar.dd-star{font-size:13px;padding:4px 6px 4px 11px;line-height:1.3;min-height:34px;box-shadow:0 3px 0 #8a4a04!important}
+.dd-pop .tp-des{color:#fff}
+.dd-ban{display:flex;gap:10px;align-items:center;border-radius:20px;padding:6px 12px 6px 6px;margin:0 0 10px;border:2.5px solid transparent;color:#fff;box-shadow:0 4px 12px #0006;background:radial-gradient(90% 160% at 0 0,#ff2f9ed0,#ff2f9e00 60%) padding-box,radial-gradient(80% 170% at 100% 100%,#0fa3ffd0,#0fa3ff00 62%) padding-box,linear-gradient(#5a1cc4,#2c0b78) padding-box,var(--dd-oro) border-box}
+.dd-ban>div{flex:1}.dd-ban h4{font-size:28px;margin:0 0 3px;width:max-content}.dd-ban p{margin:0;font-weight:800;font-size:15px}.dd-ban p b{color:#ffe169}
+.dd-ban small{display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px;margin-top:4px}.dd-ban small i{width:12px;height:12px;border-radius:50%;background:linear-gradient(180deg,#fff0a8,#f2a51d);border:1px solid #7a4204}.dd-ban small i.no{background:#0006;border-color:#fff5}
+.dd-pie s,.ar-cofre s,.cj-tit s{opacity:.65}.dd-n{color:#fff3b0;font:inherit;font-weight:900}.mj-txt .dd-n{font:900 1em "Nunito Sans",sans-serif}
+.ar-cofre .oro{font-size:1.12em}.ar-jugar.ok .oro{font-size:19px;vertical-align:-1px}
+.ar-stats .ar-pts.dob{background:linear-gradient(160deg,#5a1cc4,#24095f)!important;border:1.5px solid #f2b63a!important}.ar-pts.dob small{color:#ffe9a8!important}.ar-pts.dob .oro{font-size:27px}
+.jfin>strong .oro{font-size:1.7em;vertical-align:-.1em}
+.dd-x2{display:inline-flex;align-items:center;gap:8px;background:#ffffff14;border-radius:99px;padding:3px 14px 3px 5px;font-weight:800;font-size:15px;color:#fff;margin:4px auto}
+
+/* Marco dorado en toda la pantalla de Minijuegos, dentro de los juegos y en equipo (Obed 2026-12-24) */
+.dd-todo{--dd-oro:linear-gradient(145deg,#fff6c4,#f5b52a 18%,#8f4b05 34%,#ffe07a 50%,#c97a10 66%,#ffeaa0 82%,#8f4b05)}
+.dd-todo::after{content:"";position:absolute;inset:0;z-index:60;pointer-events:none;padding:5px;border-radius:26px;background:var(--dd-oro);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.sheet.dd-todo{background:#0a0616}.sheet.full.dd-todo>div{border-radius:26px}
+.sheet.arcade.dd-todo>div,.sheet.arcade.dd-todo .ar-top{background:#1a1030}
+#mj.dd-todo .ar-card{height:204px;border:3px solid transparent;background:var(--dd-oro) border-box;box-shadow:0 8px 20px #0007;outline:0}
+#mj.dd-todo .ar-card>.art{border-radius:17px}#mj.dd-todo .ar-card .ar-pie{border-radius:0 0 17px 17px}
+#mj.dd-todo .ar-cofre{border:2.5px solid transparent;background:linear-gradient(110deg,#6c47ff,#ff4d9d) padding-box,var(--dd-oro) border-box}
+#mj.dd-todo .ar-cofre.listo{background:linear-gradient(110deg,#f59e0b,#ef4444,#ec4899) padding-box,var(--dd-oro) border-box}
+#mj.dd-todo .ar-cofre.abierto{background:linear-gradient(110deg,#16a34a,#0d9488) padding-box,var(--dd-oro) border-box}
+#mj.dd-todo .ar-stats>div{border:2px solid #f2b63a!important;padding-left:0;padding-right:0}
+#mj.dd-todo .ar-tit{color:transparent;background:linear-gradient(180deg,#fffbe0 8%,#ffd84a 46%,#e8850c 54%,#ffce3d 92%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 0 #4a1500)}

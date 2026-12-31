@@ -1,10 +1,12 @@
 import { toast, esc } from './utiles.js';
 import { S, D } from './estado.js';
-import { jugarJuego, COFRE } from './minijuegos.js';
+import { sinDoble, esDoble } from './dias-dobles.js';
+import { jugarJuego } from './minijuegos.js';
+import { COFRE, NOMBRE } from './cofre.js';
 // ---------- Anuncios con recompensa (Obed): 5 al día para todos, nadie puede pasar de ahí ----------
 // 2 "Repetir" (cuenta el mejor resultado), 2 "Volver a jugar" (se suman los puntos), 1 "Duplicar cofre".
 export const ANUNCIOS = { repetir: 2, otra: 2, doble: 1 };
-export const MODO_TXT = { repetir: 'repetido con anuncio', otra: 'otra vez con anuncio', doble: 'cofre doble con anuncio' };
+export const MODO_TXT = { repetir: 'repetido con anuncio', otra: 'otra vez con anuncio', doble: 'doble con anuncio', estrella: 'repetido con estrellas' };
 export function anunciosUsados() {
   const l = Object.values(S.juegos);
   return { repetir: l.filter((x) => x.rep).length, otra: l.reduce((a, x) => a + (x.otras || 0), 0), doble: S.juegos.cofre?.doble ? 1 : 0 };
@@ -12,7 +14,7 @@ export function anunciosUsados() {
 export const quedan = (tipo) => Math.max(0, ANUNCIOS[tipo] - anunciosUsados()[tipo]);
 export function vAnuncios() {
   const u = anunciosUsados(), total = u.repetir + u.otra + u.doble;
-  return `<div class="ar-ads"><b>🎬 Anuncios de hoy: ${total} de 5</b><span>Repetir ${u.repetir}/2</span><span>Volver a jugar ${u.otra}/2</span><span>Duplicar cofre ${u.doble}/1</span></div>`;
+  return `<div class="ar-ads"><b>🎬 Anuncios de hoy: ${total} de 5</b><span>Repetir ${u.repetir}/2</span><span>Volver a jugar ${u.otra}/2</span><span>Duplicar ${NOMBRE.toLowerCase()} ${u.doble}/1</span></div>`;
 }
 export async function otraVez(J) {
   if (!quedan('otra')) return toast('Ya usaste tus 2 "Jugar otra vez" de hoy.');
@@ -36,8 +38,9 @@ export function confirmarAd(tit, txt, si) {
 }
 export async function duplicarCofre() {
   const c = S.juegos.cofre; if (!c || c.doble || !quedan('doble')) return;
-  if (!(await verAnuncio(`duplicar tu cofre (+${c.puntos})`, `🎁 Duplicar premio (+${c.puntos})`))) return;
-  try { await D.jugar(COFRE, c.puntos, 'Cofre doble', undefined, 'doble'); toast(`🎉 ¡Cofre duplicado! +${c.puntos} puntos más`); } catch (x) { console.error(x); toast('No se pudo duplicar. Revisa tu internet.'); }
+  const n = sinDoble(c.puntos), d = esDoble(); // en Días dobles: x3 en total
+  if (!(await verAnuncio(d ? `hacer que tu ${NOMBRE.toLowerCase()} valga x3 (+${n} más)` : `duplicar tu ${NOMBRE.toLowerCase()} (+${n})`, d ? `🎁 ${NOMBRE} x3 (+${n})` : `🎁 Duplicar premio (+${n})`))) return;
+  try { await D.jugar(COFRE, n, `${NOMBRE} doble`, undefined, 'doble'); toast(`🎉 ${d ? `¡${NOMBRE} x3!` : `¡${NOMBRE} duplicado!`} +${n} puntos más`); } catch (x) { console.error(x); toast('No se pudo duplicar. Revisa tu internet.'); }
 }
 // Anuncio de EJEMPLO para la vista previa. Con AdSense se cambia por su anuncio con recompensa
 // (adBreak type 'reward'): mismo resultado, true si lo vio completo y false si lo cerró antes.
@@ -69,7 +72,7 @@ export function verAnuncio(para, boton = '🎁 Recibir premio') {
       const f = s.querySelector('.an-repf');
       f.onsubmit = async (ev) => {
         ev.preventDefault(); const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Enviando…';
-        try { await D.reportar({ juego: 'Anuncio', motivo: f.mot.value, texto: f.txt.value.trim(), pregunta: `Anuncio visto el ${visto.toLocaleDateString('es-MX')} a las ${visto.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} (para ${para})`, anuncio: true }); f.outerHTML = '<p class="jprog">✓ Gracias, tu líder va a revisar este anuncio.</p>'; }
+        try { await D.reportar({ juego: 'Anuncio', motivo: f.mot.value, texto: f.txt.value.trim(), pregunta: `Anuncio visto el ${visto.toLocaleDateString('es-MX')} a las ${visto.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} (para ${para})`, anuncio: true }); f.outerHTML = '<p class="jprog">✓ Gracias, un administrador va a revisar este anuncio.</p>'; }
         catch (x) { console.error(x); b.disabled = false; b.textContent = 'Enviar reporte'; }
       };
     };

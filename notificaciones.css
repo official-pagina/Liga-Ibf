@@ -1,0 +1,57 @@
+/* Notificaciones (Obed 2026-12-22): campana y tarjetas con el color de cada aviso (--k) */
+.nt-der{display:flex;align-items:center;gap:14px}
+.nt-camp{position:relative;width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#ffc83d22;border:1.5px solid var(--gold);box-shadow:0 0 14px #ffc83d33}
+.nt-camp svg{width:24px;height:24px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nt-camp i{position:absolute;right:-5px;top:-5px;min-width:20px;height:20px;padding:0 4px;border-radius:99px;background:#e11d48;color:#fff;font:800 12px/20px system-ui;text-align:center;border:2px solid #110d24}
+.nt-h{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;margin:0 -16px;padding:calc(8px + env(safe-area-inset-top)) 16px 6px 8px;background:var(--bg)}
+.nt-h h1{font-size:24px;margin:0}.nt-h button{width:44px;height:44px;font-size:34px;line-height:1;color:#fff;background:none}
+.nt-hoja h3{font-size:17px;margin:16px 0 8px;text-align:left}.nt-lista{max-width:620px;margin:0 auto}
+.nt{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;margin-bottom:8px;cursor:pointer;background:#1f1840;border:1px solid var(--k);-webkit-tap-highlight-color:transparent}
+.nt.nuevo{background:#2a2058;border-width:1.5px}
+@supports (background:color-mix(in srgb,red 50%,blue)){
+.nt{border-color:color-mix(in srgb,var(--k) 38%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--k) 26%,#17122e),color-mix(in srgb,var(--k) 9%,#17122e))}
+.nt.nuevo{border-color:var(--k);background:linear-gradient(100deg,color-mix(in srgb,var(--k) 55%,#17122e),color-mix(in srgb,var(--k) 20%,#17122e));box-shadow:0 0 12px color-mix(in srgb,var(--k) 30%,transparent)}}
+.nt:active{filter:brightness(1.15)}
+.nt-a{position:relative;flex:none}.nt-a .av{width:46px;height:46px}
+.nt-a i{position:absolute;right:-6px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:var(--k);border:2px solid #17122e}
+.nt-g{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:var(--k)}
+.nt p{flex:1;min-width:0;margin:0;font-size:15px;line-height:1.35;text-align:left;color:#fff;overflow-wrap:anywhere}.nt p small{color:#ffffffb8;white-space:nowrap}
+.nt em{font-style:normal;font-weight:800;color:var(--gold)}.nt em.gano{color:#4ade80}.nt em.perdio{color:#fca5a5}.nt em.empate{color:#cbd5e1}
+.nt-dos{display:flex;gap:6px;flex:none}.nt-bt{flex:none;min-height:40px;min-width:40px;padding:4px 11px;border-radius:11px;background:#ffffff24;color:#fff;font-weight:800;font-size:14px}.nt-bt.si{background:var(--gold);color:#241a00}.nt-bt:disabled{opacity:.5}
+.nt-esc{flex:none;width:46px}.nt-esc img,.nt-esc .ley-wrap{width:46px;display:block}
+.nt-mini{flex:none;width:54px;height:54px;border-radius:12px;overflow:hidden;display:grid;place-items:center;font-size:24px;background:linear-gradient(150deg,#7b35e0,#2b1161);border:1.5px solid var(--m)}
+.nt-mini img{width:100%;height:100%;object-fit:cover}.nt-mini span{font-size:9.5px;line-height:1.25;font-weight:800;text-align:center;color:#fff;padding:3px;max-height:48px;overflow:hidden;overflow-wrap:anywhere}
+.nt-nada{text-align:center;padding:70px 20px;color:var(--mute)}.nt-nada span{font-size:46px;display:block}.nt-nada b{color:var(--ink);font-size:18px}
+/* Lo que abriste desde un aviso brilla un momento */
+@keyframes ntFoco{0%,70%{outline-color:#ffd34d;box-shadow:0 0 22px #ffd34d88}100%{outline-color:transparent;box-shadow:none}}
+.nt-foco{outline:3px solid transparent;outline-offset:3px;animation:ntFoco 2.8s ease-out}
+/* Aviso chiquito, igual que el de los retos (Obed 2026-12-22) */
+#nt-chip{position:fixed;top:calc(52px + env(safe-area-inset-top));left:0;z-index:9001;max-width:calc(100% - 16px);min-height:0;display:flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--k);border-left:0;border-radius:0 99px 99px 0;background:#2a2058;color:#fff;font-size:13px;line-height:1.3;white-space:nowrap;transform:translateX(-110%);transition:transform .35s ease}
+@supports (background:color-mix(in srgb,red 50%,blue)){#nt-chip{border-color:color-mix(in srgb,var(--k) 60%,transparent);background:linear-gradient(90deg,color-mix(in srgb,color-mix(in srgb,var(--k) 62%,#0b0718) 84%,transparent),color-mix(in srgb,color-mix(in srgb,var(--k) 42%,#0b0718) 78%,transparent));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}}
+#nt-chip.on{transform:none}#nt-chip::after{content:"";position:absolute;inset:-4px -8px -12px 0}
+#nt-chip i{font-style:normal;font-weight:600;overflow:hidden;text-overflow:ellipsis}#nt-chip b{font-weight:800}#nt-chip small{font-size:12px;font-weight:700;opacity:.8}
+@media (prefers-reduced-motion:reduce){#nt-chip{transition:none}}
+
+/* Ventana de la foto en revisión (Obed 2026-12-23) */
+.nf{text-align:center;border:1.5px solid var(--k);box-shadow:0 0 28px color-mix(in srgb,var(--k) 35%,transparent)}
+.nf .nf-ico{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 4px;border-radius:50%;background:var(--k);font-size:28px}
+.nf>b{font-size:19px}.nf p{margin:0;line-height:1.45}
+.nf-img{display:block;width:100%;max-height:200px;object-fit:cover;border-radius:14px}.nf-img[hidden]{display:none}
+.nf .nf-pt{padding:9px 12px;border-radius:12px;background:#ffc83d22;color:#ffd970;font-weight:800}
+.nf .nf-mot{padding:9px 12px;border-radius:12px;background:#ef444422}.nf .nf-mot small{display:block;opacity:.8}
+.nf-msj{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
+
+/* Todo aviso se quita deslizándolo hacia un lado (app/deslizar.js, Obed 2026-12-23) */
+#nt-chip,#slv-aviso,#rt-aviso,#lnaviso,.toast,.ln-pop>.ln,.tp-pop>.tp{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.av-x{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:26px;height:26px;margin:-2px -5px -2px 2px;border-radius:50%;background:#ffffff26;color:#fff;font-size:19px;line-height:1;font-weight:800}.av-x::after{content:"";position:absolute;inset:-9px -10px -9px -5px}
+/* Con una ventana abierta los avisos se esconden: se veían atrás y no se podían quitar (Obed 2026-12-24). Al cerrarla regresan */
+body:has(.nivel-pop) :is(#lnaviso,#nt-chip,#slv-aviso,#rt-aviso){visibility:hidden}
+.toast .tx{min-height:0;padding:0}.toast{pointer-events:auto}.nivel-pop:has(>.desliza){overflow-x:hidden}
+
+/* Ventanas de novedades (Obed 2026-12-24): la página de atrás no se mueve, y botón para ir a la sección con el color de su tarjeta (app/ir-a.js) */
+html:has(.nivel-pop){overflow:hidden}.nivel-pop{overscroll-behavior:contain}
+.ir-a{--ir:linear-gradient(120deg,#8b5cf6,#ec4899 55%,#f59e0b);--ib:#ffffff55;display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin:4px 0 8px;padding:8px 16px;border-radius:16px;border:1.5px solid var(--ib);background:var(--ir);color:#fff;text-align:left;box-shadow:0 5px 16px #0006}
+.ir-a span{font-size:24px;line-height:1}.ir-a b{flex:1;font:700 17.5px/1.2 "Chakra Petch",sans-serif;text-shadow:0 1px 3px #0007}.ir-a i{font:700 24px/1 "Chakra Petch",sans-serif}
+.ir-mis{--ir:linear-gradient(120deg,#1f7a45,#0f3d2a);--ib:#39ff88}.ir-arena{--ir:linear-gradient(120deg,#c2410c,#5b1a0c);--ib:#ffb36b}
+.ir-ranking{--ir:linear-gradient(120deg,#b7791f,#6b3f07);--ib:#ffd34d}.ir-perfil{--ir:linear-gradient(120deg,#7a55ee,#3b1f9c);--ib:#cbb8ff}.ir-ganar{--ir:linear-gradient(120deg,#15803d,#0f3d2a);--ib:#39ff88}
+.bt-v .btn.sec-ok{background:#ffffff1a;color:#fff;border:1px solid #ffffff33}.ln .ir-a{margin-top:auto}.ln .ir-a+.btn{margin-top:0}

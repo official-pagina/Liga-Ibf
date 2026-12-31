@@ -30,7 +30,7 @@ button{background:#29f0ff}
   const d = new AR.Dictionary('IBF'), n = document.getElementById('n');
   n.innerHTML = Array.from({length: 20}, (_, i) => `<option${i === 9 ? ' selected' : ''}>${i + 1}</option>`).join('');
   const pintar = () => document.getElementById('hojas').innerHTML = Array.from({length: +n.value}, (_, i) =>
-    `<div class="hoja">${d.generateSVG(i)}<p class="num">Código ${i + 1}</p><p class="pie">Duelo de luz · Liga IBF. No lo dobles ni lo tapes.</p></div>`).join('');
+    `<div class="hoja">${d.generateSVG(i)}<p class="num">Código ${i + 1}</p><p class="pie">Duelo de luz · LIBF. No lo dobles ni lo tapes.</p></div>`).join('');
   n.onchange = pintar; pintar();
 }
 </script>

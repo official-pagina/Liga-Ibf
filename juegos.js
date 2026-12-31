@@ -1,4 +1,7 @@
-import { mezclar, rng, NIVEL, leerMem, guardarMem, GRUPO, exacto, esc, DIFS, tope, porAciertos, ganarComodines, comodines, reglas } from './juegos/comun.js';
+import { mezclar, rng, NIVEL, leerMem, guardarMem, GRUPO, exacto, esc, DIFS, tope, porAciertos, ganarComodines, comodines, reglas, ponerAlRonda, ayudas, sinAyudas, MAX_COMODINES } from './juegos/comun.js';
+import { prepararEstrella, gameOver, quitarDorado } from './juegos/estrella-sorpresa.js';
+import { esDoble, mas } from './app/dias-dobles.js';
+import { sonar } from './app/sonidos.js';
 import { TRIVIA, trivia } from './juegos/trivia.js';
 import { VERSOS, versiculo } from './juegos/versiculo.js';
 import { libros } from './juegos/libros.js';
@@ -15,8 +18,8 @@ export const JUEGOS = [
   { id: 'versiculo', n: 'Completa el versículo', d: 'Completa las palabras que faltan en 5 versículos', max: 4, pts: '1 a 4',
     // Extremo (Obed): se cuenta por palabras (20 en total). 20 = 10, 19 = 9, 16-18 = 8, 14-15 = 7, y baja 1 punto cada 2 palabras hasta 0
     exp: (r) => { const b = Math.round(r * 20); return b >= 20 ? 10 : b === 19 ? 9 : b >= 16 ? 8 : Math.floor(b / 2); }, topExp: 10 },
-  { id: 'libros', n: 'Ordena los libros', d: '3 grupos: toca los libros en el orden de la Biblia', max: 5, pts: '1 a 5' },
-  { id: 'memorama', n: 'Memorama bíblico', d: '3 bloques: encuentra las parejas', max: 4, pts: '2 a 4' },
+  { id: 'libros', n: 'Ordena los libros', d: '5 grupos: toca los libros en el orden de la Biblia', max: 5, pts: '1 a 5' },
+  { id: 'memorama', n: 'Memorama bíblico', d: '5 bloques: encuentra las parejas', max: 4, pts: '2 a 4' },
   { id: 'quien', n: '¿Quién soy?', d: 'Adivina 5 personajes con pistas', max: 3, pts: '1 a 3' },
 ];
 
@@ -45,8 +48,10 @@ export function delNivel(lista, nivelDe, dif, n, clave, idDe) {
 // Trivia y ¿Quién soy?: igual que los versículos, cada persona tiene un grupo de 10 preguntas de su nivel (Obed).
 // Salen al azar de esas 10, primero las que aún no contesta bien. Cuando ya contestó bien las 10, entran 10 nuevas
 // (las anteriores se quedan en el grupo). Así no se abruman y repasan hasta aprenderlas.
-export function grupoDe(lista, nivelDe, dif, n, clave, idDe) {
-  const quiero = NIVEL[dif], dist = (x) => Math.min(...quiero.map((q) => Math.abs(q - (nivelDe(x) || 2))));
+// niveles (opcional): tabla propia del juego; al acabarse los de su nivel, primero entran los del nivel de ARRIBA
+// (Fácil→Intermedio, Intermedio→Difícil, Difícil→Extremo) y Extremo con Difícil (Obed 2026-12-22, ¿Quién soy?).
+export function grupoDe(lista, nivelDe, dif, n, clave, idDe, niveles) {
+  const quiero = (niveles || NIVEL)[dif], dist = (x) => Math.min(...quiero.map((q) => { const v = nivelDe(x) || 2; return Math.abs(q - v) + (niveles && v < q ? 0.5 : 0); }));
   if (enReto) return { items: delReto(lista, dist, n), pasar() {}, estado: () => '' };
   const k = `grupo_${clave}_${dif}`; let st = { ids: [], ok: [] };
   try { st = { ...st, ...JSON.parse(leerMem(k) || '{}') }; } catch { /* nuevo */ }
@@ -94,7 +99,7 @@ export const totalTrivia = () => TRIVIA.length;
 export const versosExtra = (l = []) => l.map((v) => [v.cita, v.txt, v.ok, ...(v.m || []).concat(['', '', '']).slice(0, 3), v.nivel || 2]);
 export const quienExtra = (l = []) => l.map((p) => [p.n, ...(p.p || []).slice(0, 3), ...(p.m || []).slice(0, 3), p.cita, p.nivel || 2]);
 export function contarBanco(cual, extra = []) {
-  const c = { 1: 0, 2: 0, 3: 0 };
+  const c = { 1: 0, 2: 0, 3: 0, 4: 0 };
   (cual === 'versos' ? [...VERSOS, ...versosExtra(extra)] : [...QUIEN, ...quienExtra(extra)]).forEach((x) => c[cual === 'versos' ? x[6] : x[8]]++);
   return c;
 }
@@ -113,13 +118,13 @@ export function estudio(juego, dif, leer) {
 }
 
 // Abre un juego. guardar(puntos, resumen, dificultad) se llama una sola vez, al terminar o al salir antes de tiempo.
-export function abrirJuego(id, guardar, { demo, extra = {}, full, estilo, arte, dif: difFija, alFinal, sinEstrellas, aviso, semilla } = {}) {
-  const J = JUEGOS.find((x) => x.id === id);
+export function abrirJuego(id, guardar, { demo, extra = {}, full, estilo, arte, dif: difFija, alFinal, sinEstrellas, aviso, semilla, equipo, directo, alTerminar } = {}) {
+  const J = JUEGOS.find((x) => x.id === id), doble = (semilla == null || !!equipo) && esDoble(); // los retos no se duplican
   // Reto: el azar sale de la semilla del reto mientras se juega, para que todos tengan las mismas preguntas
   const azar0 = Math.random; let t0 = 0;
-  const soltarAzar = () => { if (semilla != null) { Math.random = azar0; enReto = false; } };
+  const soltarAzar = () => { if (semilla != null) { Math.random = azar0; enReto = false; } ponerAlRonda(null); };
   let jugando = false, guardado = false, dif = DIFS.find((d) => d.id === difFija) || DIFS[0];
-  const s = document.createElement('div'); s.className = full ? 'sheet full' : 'sheet';
+  const s = document.createElement('div'); s.className = full ? `sheet full${doble ? ' dd-todo' : ''}` : 'sheet';
   s.innerHTML = full
     ? `<div role="dialog" aria-modal="true" style="--c1:${estilo[1]};--c2:${estilo[2]}"><div class="mj-top jg"><button class="mj-back x2" aria-label="Volver">‹</button><h2>${estilo[0]} ${esc(J.n)}</h2><span class="mj-pts"></span></div><div class="juego"></div></div>`
     : `<div role="dialog" aria-modal="true"><button class="x" aria-label="Cerrar">×</button><h2 style="font-size:26px">${esc(J.n)}</h2><p class="mj-pts" style="color:var(--gold);font-weight:800;margin:6px 0 12px"></p><div class="juego"></div></div>`;
@@ -127,31 +132,45 @@ export function abrirJuego(id, guardar, { demo, extra = {}, full, estilo, arte, 
   const ponerDif = (d) => {
     dif = d;
     s.classList.toggle('experto', d.id === 'experto');
-    s.querySelector('.mj-pts').textContent = `hasta +${tope(J, d.id)}`;
+    s.querySelector('.mj-pts').innerHTML = `hasta ${mas(tope(J, d.id), doble)}`;
     caja.querySelectorAll('[data-dif]').forEach((b) => b.classList.toggle('on', b.dataset.dif === d.id));
   };
-  const terminar = async (base, resumen, leer = [], r = base / J.max, menos = 0) => {
-    if (guardado) return; guardado = true; jugando = false; soltarAzar(); const ms = Date.now() - t0;
+  // bono: { n, txt } puntos extra que da el juego al final, sobre el tope (Memorama Difícil/Extremo por pocos errores, Obed 2026-12-22)
+  const terminar = async (base, resumen, leer = [], r = base / J.max, menos = 0, bono = null) => {
+    if (guardado) return; guardado = true; jugando = false; quitarDorado(caja); soltarAzar(); const ms = Date.now() - t0;
+    // Modo equipo: los puntos los calcula el equipo (app/equipo.js) cuando terminen los dos
+    if (equipo) return equipo.alFin(caja, { r, ms, salio: resumen === 'Saliste antes de terminar', estudio: estudio(J.id, dif.id, leer), cerrar: () => s.remove() });
     // menos: puntos que se restan al final (Intermedio: 1 por cada cita después de la primera)
-    const sinResta = porAciertos(J, dif.id, r), p = Math.max(0, Math.floor(sinResta - menos)), tabla = true, txt = `${dif.n} · ${resumen}`, falta = dif.id !== 'facil' && base > 0 && p <= base;
+    let sinResta = porAciertos(J, dif.id, r), p = Math.max(0, Math.floor(sinResta - menos)), tabla = true, txt = `${dif.n} · ${resumen}`, falta = dif.id !== 'facil' && base > 0 && p <= base;
     const pct = Math.round(r * 100);
     const nota = tabla ? `<small class="jbono${p ? '' : ' no'}">${p ? (dif.id !== 'experto' ? `${p} de ${tope(J, dif.id)} puntos: tuviste bien el ${pct}%${menos ? ` (${sinResta} − ${menos} por ${J.id === 'quien' ? 'pistas' : 'citas'})` : ''}` : J.id === 'trivia' ? `Extremo: ${p / 2} buenas × 2 = ${p} puntos 🔥` : `Extremo: ${p} de 10 puntos 🔥`) : (dif.id !== 'experto' ? 'Necesitas más aciertos para ganar puntos.' : J.id === 'trivia' ? 'En Extremo necesitas al menos 2 buenas para ganar puntos.' : J.id === 'versiculo' ? 'En Extremo necesitas al menos 2 palabras bien para ganar puntos.' : `En Extremo necesitas tener bien al menos el 40% para ganar puntos (tuviste ${pct}%).`)}</small>` : p > base ? `<small class="jbono">${dif.id === 'experto' && p === base * 2 ? `¡Perfecto! ${base} del juego × 2 en ${esc(dif.n)} 🔥` : `${base} del juego + ${p - base} extra por tener bien el ${pct}% en ${esc(dif.n)}`}</small>`
       : falta ? `<small class="jbono no">${dif.id === 'experto' && p === 0 ? `En Extremo necesitas tener bien al menos la mitad para ganar. Te salió bien el ${pct}%.` : `Sin extra: el extra empieza cuando tienes bien al menos la mitad (te salió bien el ${pct}%).`}</small>` : '';
+    const extraB = bono?.n && p > 0 ? bono.n : 0; p += extraB;
+    const notaB = extraB ? `<small class="jbono">${esc(bono.txt)}</small>` : '';
     const ganados = resumen === 'Saliste antes de terminar' || sinEstrellas ? [] : ganarComodines(J, dif, p); // Las partidas extra por anuncio no dan estrellas
+    if (ganados.length) sonar('mas-uno');
     const notaCom = ganados.length ? `<small class="jcom">🌟 ¡Ganaste ${ganados.length > 1 ? `${ganados.length} estrellas` : 'una estrella'}! (${esc(ganados.join(' · '))}). Tienes ${comodines()}.</small>` : '';
-    caja.innerHTML = `<div class="jfin"><b>${p > 0 ? '¡Bien hecho!' : '¡Buen intento!'}</b><span>${esc(txt)}</span><strong>${p > 0 ? `+${p}` : '0'} puntos</strong>${nota}${notaCom}${estudio(J.id, dif.id, leer)}<small>${semilla != null ? '⚔️ Tu resultado del reto quedó guardado. Cuando todos jueguen verás quién ganó.' : 'Vuelve mañana para jugar otra vez.'}</small><button class="btn" id="jcerrar">Listo</button></div>`;
+    const notaDob = doble && p > 0 ? `<span class="dd-x2"><img src="dobles/x2.webp" width="34" height="34" alt="">${p} puntos x2 por Días dobles</span>` : '';
+    // Desbloquear dificultades: solo partidas normales terminadas (app/desbloqueo.js)
+    const notaDes = alTerminar && resumen !== 'Saliste antes de terminar' ? alTerminar({ dif: dif.id, perfecto: r >= 1 - 1e-9, ayudas }) : null;
+    caja.innerHTML = `<div class="jfin${notaDes?.nota ? ' db-nor' : ''}">${notaDes?.nota ? '<div class="db-res">' : ''}<b>${p > 0 ? '¡Bien hecho!' : '¡Buen intento!'}</b><span>${esc(txt)}</span><strong>${p > 0 ? mas(p, doble) : '0'} puntos</strong>${notaDob}${nota}${notaB}${notaCom}${notaDes?.nota ? '</div>' : ''}${estudio(J.id, dif.id, leer)}${notaDes?.nota || ''}<small>${semilla != null ? '⚔️ Tu resultado del reto quedó guardado. Cuando todos jueguen verás quién ganó.' : 'Vuelve mañana para jugar otra vez.'}</small><button class="btn" id="jcerrar">Listo</button></div>`;
+    if (notaDes?.fiesta) { caja.innerHTML = notaDes.fiesta(doble ? p * 2 : p, `${notaDob}${notaB}${notaCom}`); s.scrollTop = 0; }
     caja.querySelector('#jcerrar').onclick = () => s.remove();
+    // GAME OVER si pierde la partida (0 puntos); al tocar "Ver resultado" queda su pantalla de siempre. No en equipo ni en la Arena
+    if (p === 0 && semilla == null && resumen !== 'Saliste antes de terminar') gameOver({ dif: esc(dif.n), det: `Tuviste bien el ${pct}% · 0 puntos` });
     if (alFinal && resumen !== 'Saliste antes de terminar') alFinal(caja.querySelector('.jfin'), { p, cerrar: () => s.remove() });
     try { await guardar(p, txt, dif.id, ms); } catch (x) { console.error(x); caja.querySelector('small:last-of-type').textContent = 'No se pudieron guardar los puntos. Revisa tu internet.'; }
   };
   caja.innerHTML = `${full ? `<div class="jintro">${arte ? `<div class="jintro-art">${arte}</div>` : `<span>${estilo[0]}</span>`}<b>${esc(J.n)}</b></div>` : ''}
-    <div class="jdifs"><div class="jdif d-${dif.id} on"><b>${dif.n}</b><small>${dif.d}</small><i>hasta +${tope(J, dif.id)}</i></div></div>
-    <p class="jreg-t">📋 Reglas</p><ul class="jreglas">${reglas(id, dif).map((x) => `<li>${x}</li>`).join('')}${['trivia', 'versiculo', 'quien'].includes(id) ? `<li>${dif.id === 'experto' ? '🌟 En Extremo <b>no se pueden usar estrellas</b>.' : dif.id === 'facil' ? '🌟 En Fácil no hacen falta estrellas: las ayudas no cuestan.' : `🌟 <b>Estrellas: tienes ${comodines()}</b>. Como la estrella que guio a los magos (Mateo 2:9), úsala en una ayuda <span class="tnar">naranja</span> para guiarte a la respuesta sin que la pregunta valga la mitad.`} Se ganan con 7 días de racha, un juego perfecto en Difícil o los 5 juegos perfectos en Intermedio (máximo 10).</li>` : ''}</ul>
+    <div class="jdifs"><div class="jdif d-${dif.id} on"><b>${dif.n}</b><small>${dif.d}</small><i>hasta ${mas(tope(J, dif.id), doble)}</i></div></div>
+    <p class="jreg-t">📋 Reglas</p><ul class="jreglas">${reglas(id, dif).map((x) => `<li>${x}</li>`).join('')}${['trivia', 'versiculo', 'quien'].includes(id) ? `<li>${dif.id === 'experto' ? '🌟 En Extremo <b>no se pueden usar estrellas</b>.' : dif.id === 'facil' ? '🌟 En Fácil no hacen falta estrellas: las ayudas no cuestan.' : `🌟 <b>Estrellas: tienes ${comodines()}</b>. Como la estrella que guio a los magos (Mateo 2:9), úsala en una ayuda <span class="tnar">naranja</span> para guiarte a la respuesta sin que la pregunta valga la mitad.`} Se ganan con 7 días de racha, un juego perfecto en Difícil o los 5 juegos perfectos en Intermedio (máximo ${MAX_COMODINES}).</li>` : ''}</ul>
     <p class="aviso" style="text-align:left">${aviso || `Tienes <b>un intento al día</b>. Si sales a la mitad, cuenta como jugado.${demo ? ' (En esta vista previa puedes repetir.)' : ''}`}</p><button class="btn" id="jempezar">Empezar</button>`;
   ponerDif(dif);
   caja.querySelector('#jempezar').onclick = () => {
-    jugando = true; t0 = Date.now();
+    jugando = true; t0 = Date.now(); sinAyudas(); prepararEstrella({ solo: semilla == null && !equipo, enPrueba: demo, dif: esc(dif.n) });
     if (semilla != null) { Math.random = rng(semilla); enReto = true; }
+    // Equipo: en cada ronda nueva el azar vuelve a la semilla, para que los dos sigan con las mismas preguntas aunque usen pistas distintas
+    if (equipo) ponerAlRonda((k, num, den) => { Math.random = rng(semilla + 7919 * (k + 1)); equipo.alRonda(k, num, den); });
     JUGAR[id](caja, dif, terminar, extra);
   };
   s.addEventListener('click', (e) => {
@@ -161,6 +180,8 @@ export function abrirJuego(id, guardar, { demo, extra = {}, full, estilo, arte, 
     soltarAzar(); s.remove();
   });
   document.body.append(s);
+  // Equipo: ya le dieron "Empezar los dos" en la sala, así que entra directo a la partida
+  if (directo) caja.querySelector('#jempezar').click();
 }
 
 // Pregunta dentro de la hoja (sin ventanas del navegador)
@@ -168,6 +189,8 @@ export function confirmarSalida(s) {
   if (s.dataset.salir) return true;
   s.dataset.salir = '1';
   const d = document.createElement('div'); d.className = 'toast mal largo'; d.innerHTML = '<span class="ti">!</span><span>Si sales ahora cuenta como jugado con 0 puntos. Toca otra vez para salir.</span>';
+  // Va debajo del botón de salir y deja pasar los toques, para no taparlo (Obed 2026-12-25)
+  const b = s.querySelector('.x2, .x'); if (b) d.style.top = `${Math.max(0, b.getBoundingClientRect().bottom) + 14}px`; d.style.pointerEvents = 'none';
   document.body.append(d); setTimeout(() => { d.remove(); delete s.dataset.salir; }, 3000);
   return false;
 }

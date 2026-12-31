@@ -1,0 +1,23 @@
+/* Premios del mes: premiación en Ranking, vitrina del perfil y fondo del número 1 */
+.g1{--m:#ffc83d}.g2{--m:#d5dae8}.g3{--m:#ef9058}
+.pr{position:relative;border-radius:22px;overflow:hidden;margin:4px 0 14px;border:1.5px solid #ffc83d99;background:#0a0716;box-shadow:0 10px 30px #0009}
+.pr h3{position:absolute;z-index:2;top:12px;left:0;right:0;margin:0;text-align:center;font:700 19px "Chakra Petch",sans-serif;color:#fff;text-shadow:0 2px 8px #000}
+.pr-es{position:relative}.pr-es img{display:block;width:100%;height:auto}.pr-es::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:22%;background:linear-gradient(#0a071600,#0a0716)}
+.pr-g{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:-40px;padding:0 4px 14px}
+.pr-g>div{min-width:0;display:grid;gap:12px;align-content:start}
+.pr-g button{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0;padding:0}
+.pr-g .av{width:58px;height:58px;font-size:20px;border:3px solid var(--m);box-shadow:0 0 0 2px #0a0716,0 6px 14px #000a}.pr-g .g1 button:first-child .av{width:68px;height:68px;margin-top:-10px;font-size:23px}
+.pr-g b,.pr-g small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pr-g b{margin-top:6px;font-size:15px;color:#fff}.pr-g small{color:#b9b0dc;font-size:12.5px}.pr-g i{font:700 14px "Chakra Petch",sans-serif;color:var(--m);margin-top:3px}
+.vt-c{display:flex;gap:8px;margin:8px 0 12px}.vt-c span{flex:1;text-align:center;padding:7px 2px;border-radius:12px;background:#ffffff0a;border:1px solid color-mix(in srgb,var(--m) 45%,transparent);color:#cfc8ee;font-size:12.5px;font-weight:700}.vt-c b{display:block;color:var(--m);font:700 20px "Chakra Petch",sans-serif}
+.vt-r{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.vt-r:not(.todas)>:nth-child(n+7){display:none}.vt .btn{margin-top:12px}
+.vc{display:block;position:relative;width:100%;min-height:0;border-radius:14px;padding:3px;background:linear-gradient(160deg,#fff,var(--m) 22%,color-mix(in srgb,var(--m) 35%,#000) 60%,var(--m));box-shadow:0 8px 16px #000a}
+.vc>span{display:block;position:relative;border-radius:11px;overflow:hidden}.vc img{display:block;width:100%;height:auto;margin:0}
+.vc>span::after{content:"";position:absolute;inset:0;border-radius:11px;background:linear-gradient(118deg,#ffffff38 0 16%,#fff0 16.5% 24%,#ffffff1c 24.5% 30%,#fff0 30.5%);box-shadow:inset 0 0 0 1.5px #ffffff30,inset 0 0 22px #000a}
+.vc small{display:block;text-align:center;font:700 13px/1 "Chakra Petch",sans-serif;color:#1d1300;padding:5px 0 4px}
+.pr-v{--c:var(--m)}.pr-v .vc{width:190px;margin:6px auto 16px}.pr-v .vc small{font-size:16px}
+/* Fondo "Número 1": azul con una corona apenas visible y orilla dorada */
+.pb.n1{--lb:#ffc83d;--lt:#ffe9a0;padding:3px;background:linear-gradient(135deg,#fff3b0,#ffc83d 30%,#a86a00 55%,#ffe58a 80%,#ffc83d);box-shadow:none;animation:none}
+.pb.n1 .pb-in{background:radial-gradient(ellipse at 50% 48%,#2450cf,#0f2488 45%,#060b33 85%)}.pb.n1 .pb-in::after{display:none}
+.pb.n1 .pb-in::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -40 100 62'%3E%3Cpath d='M-34 14L-40-20-18-5 0-32 18-5 40-20 34 14z' fill='%23ffd76a' opacity='.09'/%3E%3C/svg%3E") center/auto 86% no-repeat}
+.pb-hd>img.n1-m{width:52px;height:auto;filter:drop-shadow(0 3px 6px #000a)}
+.n1-t{align-self:center;background:linear-gradient(90deg,#ffe58a,#ffc83d);color:#3d2400;font-weight:900;border-radius:99px;padding:4px 16px;font-size:14px;margin:0 0 6px}.confoto .n1-t{margin-top:10px}

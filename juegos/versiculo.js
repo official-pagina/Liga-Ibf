@@ -1,4 +1,6 @@
-import { mezclar, leerMem, guardarMem, parecida, opcionesCita, esc, dondeLeer, ponerReporte, primeroLeer, reloj, puedeComodin, botonComodin, usarComodin } from './comun.js';
+import { mezclar, leerMem, guardarMem, parecida, opcionesCita, esc, dondeLeer, ponerReporte, primeroLeer, reloj, puedeComodin, botonComodin, usarComodin, ronda, usoAyuda, alLlegarRegalo, TU_PISTA, BOTON_PISTA, SEG_PISTA } from './comun.js';
+import { tocaEstrella, estrellaSorpresa, OTRA, quitarMalas, quitarDorado } from './estrella-sorpresa.js';
+import { sonar } from '../app/sonidos.js';
 import { grupoVersos, versosExtra } from '../juegos.js';
 // ---------- Completa el versículo: versículos y juego ----------
 export const VERSOS = [
@@ -75,8 +77,8 @@ export function versiculo(caja, dif, fin, extra = {}) {
     const PLAN = { facil: [[1, 2, 3, 4, 5]], medio: [[2], [2], [2], [2], [2]], dificil: [[3], [3], [3], [3], [3]], experto: [[4], [4], [4], [4], [4]] }[dif.id];
     const aprender = PLAN.length < 5;
     // Intermedio: 5 s para leer el versículo ya con sus huecos (sin verlo completo); puede usar «Ver versículo» (Obed)
-    const leerSegs = { facil: 15, medio: 10 }[dif.id] || 7, completo = dif.id === 'facil';
-    // Fácil e Intermedio: se lee el versículo completo y luego se quitan palabras. Difícil y Extremo: se lee ya con sus huecos.
+    const leerSegs = { facil: 10, medio: 10 }[dif.id] || 7, facil = dif.id === 'facil';
+    // En todos los niveles se lee ya con sus huecos. Fácil: el versículo completo es la pista (Obed 2026-12-27).
     const NO = new Set(['para', 'porque', 'como', 'sino', 'todo', 'toda', 'todos', 'todas', 'este', 'esta', 'estas', 'estos', 'ellos', 'ella', 'sobre', 'hasta', 'cuando', 'pues', 'también', 'aquí', 'entre', 'será', 'sean', 'esto', 'dijo', 'cual', 'cuales', 'nuestro', 'nuestra', 'nuestros', 'nuestras', 'vuestro', 'vuestra', 'vuestros', 'vuestras', 'aquel', 'aunque', 'nada', 'mismo', 'sí']);
     const otras = VERSOS.map((v) => v[2]);
     const G = grupoVersos([...VERSOS, ...versosExtra(extra.versos)], dif.id, 5);
@@ -115,77 +117,109 @@ export function versiculo(caja, dif, fin, extra = {}) {
       falsas = falsas.filter((w) => !correctas.includes(w.toLowerCase()));
       return { cita, txt, partes, huecos, banco: mezclar([...huecos.map(([w]) => w), ...falsas], Math.random) };
     }
-    let k = 0, bien = 0, palabras = 0, vistos = 0; const leer = [], totalPal = rondas.reduce((a, x) => a + x.huecos.length, 0);
+    let k = 0, bien = 0, palabras = 0, vistos = 0, rep = 0, antes = 0; const leer = [], totalPal = rondas.reduce((a, x) => a + x.huecos.length, 0);
     const paso = () => {
-      if (k >= rondas.length) return fin([0, 1, 2, 3, 3, 4][bien], `${palabras} de ${totalPal} palabras${vistos ? ` · viste el versículo ${vistos} ${vistos > 1 ? 'veces' : 'vez'}` : ''} · ${bien} de ${rondas.length} ${aprender ? 'fases completas' : 'versículos completos'} · ${G.estado()}`, [...new Map(leer.map((x) => [x.clave, x])).values()], palabras / totalPal);
+      quitarDorado(caja);
+      if (k > rep) { ronda(k - 1, palabras - antes, rondas[k - 1].huecos.length); antes = palabras; rep = k; } // modo equipo
+      if (k >= rondas.length) return fin([0, 1, 2, 3, 3, 4][bien], `${palabras} de ${totalPal} palabras${vistos ? ` · viste ${facil ? 'la pista' : 'el versículo'} ${vistos} ${vistos > 1 ? 'veces' : 'vez'}` : ''} · ${bien} de ${rondas.length} ${aprender ? 'fases completas' : 'versículos completos'} · ${G.estado()}`, [...new Map(leer.map((x) => [x.clave, x])).values()], palabras / totalPal);
       const R = rondas[k], pos = R.huecos.map(([, i]) => i); let cur = 0, parar = () => {}, pend = 0;
       // Extremo: las palabras del versículo completo solo cuentan si también acierta la cita (Obed)
       const conCita = dif.id === 'experto' && opcionesCita(R.cita);
       const verso = () => R.partes.map((w, i) => { const h = pos.indexOf(i); return h < 0 ? esc(w) : h < cur ? `<span class="hueco lleno">${esc(w)}</span>` : `<span class="hueco${h === cur ? ' actual' : ''}">${h + 1}·____</span>`; }).join('');
+      // El versículo completo, con las palabras que faltaban en verde (en las pistas y al fallar)
+      const enVerde = () => R.partes.map((w, i) => (pos.includes(i) ? `<span class="hueco lleno">${esc(w)}</span>` : esc(w))).join('');
       caja.innerHTML = `<p class="jprog">${aprender ? `${PLAN.length > 1 ? `Versículo ${R.v} de ${PLAN.length} · ` : ''}Fase ${R.fase} de ${R.fases} · faltan ${R.huecos.length}` : `Versículo ${k + 1} de ${rondas.length}`}</p>
-        <blockquote class="jverso"><span class="jvtxt">${completo ? esc(R.txt) : verso()}</span><cite>${dif.id === 'experto' ? '¿?' : esc(R.cita)}</cite></blockquote>
+        <blockquote class="jverso"><span class="jvtxt">${verso()}</span><cite>${dif.id === 'experto' ? '¿?' : esc(R.cita)}</cite></blockquote>
         <div class="jops jbanco">${R.banco.map((w, i) => `<button class="jop" data-i="${i}">${esc(w)}</button>`).join('')}</div>`;
       const fallo = (txt, elegida, citaMal = false) => {
-        parar(); caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; }); caja.querySelector('#jvver')?.remove();
+        parar();
+        // Estrella sorpresa: vuelve a dar los segundos para leer y sigue en el mismo versículo con la palabra que va iluminada (o, en la cita, con 2 malas menos)
+        if (tocaEstrella()) return estrellaSorpresa(() => {
+          if (!caja.isConnected) return; caja.querySelectorAll(':scope > .jetq, .jreloj, #jvver, #jvverc').forEach((x) => x.remove());
+          if (citaMal) { quitarMalas(caja, R.cita, elegida); return leerCita(true); }
+          const va = [...caja.querySelectorAll('.jbanco .jop:not(.bien)')]; va.forEach((x) => { x.disabled = false; x.classList.remove('mal'); });
+          va.find((x) => x.textContent.toLowerCase() === R.huecos[cur][0].toLowerCase())?.classList.add('jpista');
+          leerlo(true);
+        });
+        caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; }); caja.querySelector('#jvver')?.remove(); caja.querySelector('#jvverc')?.remove();
         palabras += citaMal ? pend / 2 : pend; pend = 0; // Segunda parte mal: vale la mitad (Obed)
         const donde = dif.id === 'dificil' ? R.cita : dondeLeer(dif.id, R.cita); // Difícil: capítulo y versículo, para memorizar la cita (Obed)
         leer.push({ q: R.partes.map((w, i) => (pos.includes(i) ? '____' : w)).join(''), cita: donde, clave: R.cita });
         // Intermedio: al fallar se muestra el versículo completo, con las palabras que faltaban marcadas (Obed)
-        if (dif.id === 'medio') caja.querySelector('.jvtxt').innerHTML = R.partes.map((w, i) => (pos.includes(i) ? `<span class="hueco lleno">${esc(w)}</span>` : esc(w))).join('');
+        if (dif.id === 'medio') caja.querySelector('.jvtxt').innerHTML = enVerde();
         caja.insertAdjacentHTML('beforeend', `<p class="jleer">${txt} 📖 Descubre las palabras en <b class="cita">${esc(donde)}</b></p><button class="btn" id="jsig">${k + 1 < rondas.length ? 'Siguiente' : 'Ver resultado'}</button>`);
         caja.querySelector('#jsig').onclick = () => { k++; paso(); };
         ponerReporte(caja, { juego: 'Completa el versículo', pregunta: R.txt, elegida, correcta: R.huecos.map(([w]) => w).join(', '), cita: R.cita });
       };
       // Extremo, segunda parte: "¿Cuál es la cita exacta?" — 3 s para leer y 4 s para responder
+      const P2 = '¿Cuál es la cita exacta de este versículo?';
+      const contestarCita = () => { parar = reloj(caja, 4, () => fallo('¡Se acabó el tiempo! No elegiste la cita. Las palabras valen la mitad.', '(cita: se acabó el tiempo)', true), P2); };
+      const leerCita = (otra) => primeroLeer(caja, 3, contestarCita, { texto: P2, etiqueta: otra ? OTRA + ' Lee la pregunta' : '🔥 Segunda parte', despues: otra ? OTRA : '⏱ ¡Responde!' });
       const preguntaCita = () => {
-        const P2 = '¿Cuál es la cita exacta de este versículo?';
         caja.querySelector('.jbanco').outerHTML = `<div class="jops">${conCita.map((o) => `<button class="jop" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
         caja.querySelector('.jprog').textContent = `Versículo ${k + 1} de ${rondas.length} · 🔥 Segunda parte`;
         caja.querySelector('.jreloj')?.remove();
-        primeroLeer(caja, 3, () => { parar = reloj(caja, 4, () => fallo('¡Se acabó el tiempo! No elegiste la cita. Las palabras valen la mitad.', '(cita: se acabó el tiempo)', true), P2); }, { texto: P2, etiqueta: '🔥 Segunda parte', despues: '⏱ ¡Responde!' });
+        leerCita();
         caja.querySelectorAll('.jops .jop').forEach((b) => b.onclick = () => {
           parar(); caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; });
-          if (b.dataset.o === R.cita) { b.classList.add('bien'); caja.querySelector('cite').textContent = R.cita; palabras += pend; pend = 0; bien++; if (R.fase === R.fases) G.pasar(R.cita); return setTimeout(() => { k++; paso(); }, 1300); }
-          b.classList.add('mal'); fallo('Completaste las palabras, pero no es esa cita. Valen la mitad.', `(cita) ${b.dataset.o}`, true);
+          if (b.dataset.o === R.cita) { sonar('correcta'); b.classList.add('bien'); caja.querySelector('cite').textContent = R.cita; palabras += pend; pend = 0; bien++; if (R.fase === R.fases) G.pasar(R.cita); return setTimeout(() => { k++; paso(); }, 1300); }
+          sonar('mal'); b.classList.add('mal'); fallo('Completaste las palabras, pero no es esa cita. Valen la mitad.', `(cita) ${b.dataset.o}`, true);
         });
       };
-      // Intermedio: botón "Ver versículo": 5 s para verlo completo, una vez por fase; el primero es gratis y con cada uno después ese versículo vale la mitad (Obed)
+      // Intermedio: botón "Ver versículo": 3 s (Obed 2026-12-17) para verlo completo, una vez por fase; el primero es gratis y con cada uno después ese versículo vale la mitad (Obed)
       // Intermedio: si vio el versículo pagado (después del gratis), las palabras de ese versículo valen la mitad (Obed)
-      let usado = dif.id !== 'medio', pagoV = false, porCom = false;
+      // Difícil: también tiene «Ver versículo» (1 por versículo), pero SIEMPRE vale la mitad, salvo que pague con una estrella (Obed 2026-12-17)
+      let usado = dif.id !== 'medio' && dif.id !== 'dificil', pagoV = false, porCom = false, vioPista = false;
+      const abrirPista = () => {
+        vioPista = true; vistos++; usoAyuda(); parar(); caja.querySelectorAll(':scope > .jetq, .jreloj, #jvver').forEach((x) => x.remove());
+        caja.querySelector('.jvtxt').innerHTML = enVerde();
+        primeroLeer(caja, SEG_PISTA, () => { caja.querySelector('.jvtxt').innerHTML = verso(); reloj1(); }, { etiqueta: TU_PISTA, boton: 'Volver a responder' });
+      };
+      const paga = () => dif.id === 'dificil' || vistos >= 2;
+      // Botón de la estrella (al leer y al responder). Se vuelve a pintar si llega una estrella regalada a medio versículo (modo equipo)
+      const pintarCom = () => {
+        caja.querySelectorAll('#jvverc, #jvverc0').forEach((x) => x.remove());
+        const leyendo = caja.querySelector('#jvver0'), ver = caja.querySelector('#jvver');
+        if (!(leyendo || ver) || !paga() || !puedeComodin(dif)) return;
+        caja.insertAdjacentHTML('beforeend', botonComodin(ver ? 'jvverc' : 'jvverc0', 'Usa una estrella para guiarte'));
+        if (ver) caja.querySelector('#jvverc').onclick = () => { if (usarComodin()) { porCom = true; ver.click(); } };
+        else caja.querySelector('#jvverc0').onclick = () => { leyendo.remove(); caja.querySelector('#jvverc0')?.remove(); caja.querySelector('#jya')?.click(); caja.querySelector('#jvverc')?.click(); };
+      };
+      alLlegarRegalo(pintarCom);
       const reloj1 = () => {
-        parar(); caja.querySelector('.jreloj')?.remove(); parar = reloj(caja, dif.seg, () => fallo('¡Se acabó el tiempo!', '(se acabó el tiempo)'));
+        parar(); caja.querySelector('.jreloj')?.remove(); parar = reloj(caja, dif.seg, () => (facil && !vioPista ? abrirPista() : fallo('¡Se acabó el tiempo!', '(se acabó el tiempo)')));
+        if (facil && !vioPista && !caja.querySelector('#jvver')) { caja.insertAdjacentHTML('beforeend', `<button class="btn sec" id="jvver">${BOTON_PISTA}</button>`); caja.querySelector('#jvver').onclick = abrirPista; }
         if (usado || caja.querySelector('#jvver')) return;
-        caja.insertAdjacentHTML('beforeend', `<button class="btn sec${vistos >= 2 ? ' paga' : ''}" id="jvver">📖 Ver versículo (${vistos >= 2 ? 'vale la mitad' : 'gratis'})</button>`);
-        if (vistos >= 2 && puedeComodin(dif)) caja.insertAdjacentHTML('beforeend', botonComodin('jvverc', 'Usa una estrella para guiarte'));
-        const conCom = caja.querySelector('#jvverc'); if (conCom) conCom.onclick = () => { if (usarComodin()) { porCom = true; caja.querySelector('#jvver').click(); } };
+        caja.insertAdjacentHTML('beforeend', `<button class="btn sec${paga() ? ' paga' : ''}" id="jvver">📖 Ver versículo (${paga() ? 'vale la mitad' : 'gratis'})</button>`);
+        pintarCom();
         caja.querySelector('#jvver').onclick = () => {
-          usado = true; pagoV = vistos >= 2 && !porCom; vistos++; parar(); caja.querySelector('#jvver').remove(); caja.querySelector('#jvverc')?.remove(); caja.querySelector('.jreloj')?.remove();
-          const banco = caja.querySelector('.jbanco'); banco.hidden = true; caja.querySelector('.jvtxt').textContent = R.txt; caja.querySelector('.jvtxt').closest('.jverso')?.classList.toggle('paga', pagoV);
-          reloj(caja, 5, () => { caja.querySelector('.jreloj')?.remove(); banco.hidden = false; caja.querySelector('.jvtxt').closest('.jverso')?.classList.remove('paga'); caja.querySelector('.jvtxt').innerHTML = verso(); reloj1(); });
+          usado = true; pagoV = paga() && !porCom; vistos++; usoAyuda(); parar(); caja.querySelector('#jvver').remove(); caja.querySelector('#jvverc')?.remove(); caja.querySelector('.jreloj')?.remove();
+          const banco = caja.querySelector('.jbanco'); banco.hidden = true; caja.querySelector('.jvtxt').innerHTML = enVerde(); caja.querySelector('.jvtxt').closest('.jverso')?.classList.toggle('paga', pagoV);
+          reloj(caja, 3, () => { caja.querySelector('.jreloj')?.remove(); banco.hidden = false; caja.querySelector('.jvtxt').closest('.jverso')?.classList.remove('paga'); caja.querySelector('.jvtxt').innerHTML = verso(); reloj1(); });
           caja.querySelector('.jreloj').classList.add('jleyendo');
         };
       };
-      primeroLeer(caja, leerSegs, () => { caja.querySelector('#jvver0')?.remove(); caja.querySelector('#jvverc0')?.remove(); caja.querySelector('.jvtxt').innerHTML = verso(); reloj1(); }, { etiqueta: completo ? '📖 Lee el versículo completo' : '📖 Lee el versículo' });
-      // Intermedio: «Ver versículo» también está disponible desde que empieza a leer (Obed)
-      if (!usado) {
-        caja.insertAdjacentHTML('beforeend', `<button class="btn sec${vistos >= 2 ? ' paga' : ''}" id="jvver0">📖 Ver versículo (${vistos >= 2 ? 'vale la mitad' : 'gratis'})</button>`);
+      const leerlo = (otra) => {
+        primeroLeer(caja, leerSegs, () => { caja.querySelector('#jvver0')?.remove(); caja.querySelector('#jvverc0')?.remove(); caja.querySelector('.jvtxt').innerHTML = verso(); reloj1(); }, { despues: otra ? OTRA : '', etiqueta: otra ? OTRA + ' Lee el versículo' : '📖 Lee el versículo' });
+        // Intermedio: «Ver versículo» también está disponible desde que empieza a leer (Obed)
+        if (usado) return;
+        caja.insertAdjacentHTML('beforeend', `<button class="btn sec${paga() ? ' paga' : ''}" id="jvver0">📖 Ver versículo (${paga() ? 'vale la mitad' : 'gratis'})</button>`);
         caja.querySelector('#jvver0').onclick = () => { caja.querySelector('#jvver0')?.remove(); caja.querySelector('#jya')?.click(); caja.querySelector('#jvver')?.click(); };
-        if (vistos >= 2 && puedeComodin(dif)) {
-          caja.insertAdjacentHTML('beforeend', botonComodin('jvverc0', 'Usa una estrella para guiarte'));
-          caja.querySelector('#jvverc0').onclick = () => { caja.querySelector('#jvver0')?.remove(); caja.querySelector('#jvverc0')?.remove(); caja.querySelector('#jya')?.click(); caja.querySelector('#jvverc')?.click(); };
-        }
-      }
+        pintarCom();
+      };
+      leerlo();
       caja.querySelectorAll('.jbanco .jop').forEach((b) => b.onclick = () => {
         if (b.textContent.toLowerCase() === R.huecos[cur][0].toLowerCase()) {
-          b.disabled = true; b.classList.add('bien'); cur++; if (conCita) pend++; else palabras += pagoV ? 0.5 : 1;
+          b.disabled = true; b.classList.remove('jpista'); b.classList.add('bien'); cur++; if (conCita) pend++; else palabras += pagoV ? 0.5 : 1;
+          if (cur < R.huecos.length || conCita) sonar(`libro-${Math.min(6, cur)}`); // cada palabra sube un tono; al completar suena "correcta"
           caja.querySelector('.jvtxt').innerHTML = verso();
           if (cur < R.huecos.length) return reloj1();
-          parar(); caja.querySelector('#jvver')?.remove(); caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; });
+          parar(); caja.querySelector('#jvver')?.remove(); caja.querySelector('#jvverc')?.remove(); caja.querySelectorAll('.jop').forEach((x) => { x.disabled = true; });
           if (conCita) return setTimeout(preguntaCita, 900);
-          bien++; if (R.fase === R.fases) G.pasar(R.cita);
+          bien++; sonar('correcta'); if (R.fase === R.fases) G.pasar(R.cita);
           return setTimeout(() => { k++; paso(); }, 1600);
         }
-        b.classList.add('mal'); fallo('No es esa palabra.', b.textContent);
+        sonar('mal'); b.classList.add('mal'); fallo('No es esa palabra.', b.textContent);
       });
     };
     paso();

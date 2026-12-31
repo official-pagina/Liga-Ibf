@@ -8,7 +8,6 @@ export const ART = {
     <text x="38" y="170" font-family="Lilita One" font-size="34" fill="#ffffff55" transform="rotate(-15 38 170)">?</text>`,
   versiculo: `<defs><radialGradient id="g2" cx=".5" cy=".4"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#c2410c"/></radialGradient></defs>
     <rect width="200" height="200" fill="url(#g2)"/>
-    <g stroke="#fff6" stroke-width="5">${[...Array(12)].map((_, i) => `<line x1="100" y1="95" x2="${100 + 120 * Math.cos(i * Math.PI / 6)}" y2="${95 + 120 * Math.sin(i * Math.PI / 6)}"/>`).join('')}</g>
     <path d="M100 70c-20-12-46-14-66-8v86c20-6 46-4 66 8 20-12 46-14 66-8V62c-20-6-46-4-66 8z" fill="#fff8ec" stroke="#7c2d12" stroke-width="4"/>
     <path d="M100 70v86" stroke="#7c2d12" stroke-width="4"/>
     <g stroke="#c2410c88" stroke-width="3" stroke-linecap="round"><path d="M46 84h40M46 96h40M46 108h30M114 84h40M114 96h26M114 108h40"/></g>
